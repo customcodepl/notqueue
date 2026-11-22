@@ -8,6 +8,7 @@ Pure domain: entities, value objects, state machines, domain events and policies
 - Fully unit-testable without mocks of infrastructure.
 
 ## Folders
+- `auth/`: `UserId`, `AuthIdentity` and `Profile` ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0030](../../docs/adr/0030-user-scoped-transactions.md)), the password policy and the post-sign-in redirect sanitizer.
 - `events/`: `DomainEvent`, the shape every state change writes to the outbox ([ADR-0006](../../docs/adr/0006-transactional-outbox.md)).
 - `i18n/`: the supported locales and `LocalizedText` with its fallback resolver ([ADR-0019](../../docs/adr/0019-locales-and-localized-text-in-core.md)).
 - `tenancy/`: organizations and venues (`Venue`, `VenueSettings` and their defaults), branded `OrgId` / `VenueId`, the venue slug rule, contact-field policies and `TimeOfDay`.

@@ -4,9 +4,18 @@ import type { ContentfulStatusCode } from "hono/utils/http-status";
 // `title` is English and meant for developers only.
 const PROBLEMS = {
   validation_failed: { status: 400, title: "Request validation failed" },
+  unauthenticated: { status: 401, title: "Authentication required" },
+  invalid_credentials: { status: 401, title: "Invalid email or password" },
+  email_not_confirmed: { status: 403, title: "Email address not confirmed" },
+  origin_mismatch: { status: 403, title: "Request origin not allowed" },
   not_found: { status: 404, title: "Resource not found" },
+  rate_limited: { status: 429, title: "Too many requests" },
   internal_error: { status: 500, title: "Internal server error" },
   service_unavailable: { status: 503, title: "Service unavailable" },
+  auth_unavailable: {
+    status: 503,
+    title: "Authentication service unavailable",
+  },
 } as const satisfies Record<
   string,
   { status: ContentfulStatusCode; title: string }

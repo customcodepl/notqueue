@@ -61,9 +61,15 @@
             "type": "string",
             "enum": [
               "validation_failed",
+              "unauthenticated",
+              "invalid_credentials",
+              "email_not_confirmed",
+              "origin_mismatch",
               "not_found",
+              "rate_limited",
               "internal_error",
-              "service_unavailable"
+              "service_unavailable",
+              "auth_unavailable"
             ],
             "description": "Stable machine code. Clients translate messages by it."
           },
