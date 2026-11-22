@@ -15,6 +15,13 @@
       "when": 1794478742395,
       "tag": "0001_tenants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1795372816806,
+      "tag": "0002_profiles",
+      "breakpoints": true
     }
   ]
 }

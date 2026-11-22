@@ -85,6 +85,21 @@ export function asTenant<T>(
   });
 }
 
+/** Runs `fn` as `app_user` (ADR-0030); `userId` null means no user context. */
+export function asUser<T>(
+  tx: Tx,
+  userId: string | null,
+  fn: (sp: Tx) => Promise<T>,
+): Promise<T> {
+  return inSavepoint(tx, async (sp) => {
+    await sp.execute(sql`set local role app_user`);
+    await sp.execute(
+      sql`select set_config('app.user_id', ${userId ?? ""}, true)`,
+    );
+    return fn(sp);
+  });
+}
+
 /** Runs `fn` as `app_platform`, without a tenant context. */
 export function asPlatform<T>(tx: Tx, fn: (sp: Tx) => Promise<T>): Promise<T> {
   return inSavepoint(tx, async (sp) => {
