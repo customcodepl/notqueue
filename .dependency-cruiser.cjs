@@ -122,6 +122,26 @@ module.exports = {
       to: { path: "^src/infra/db/user-transaction\\.ts$" },
     },
     {
+      name: "auth-adapter-outside-composition-root",
+      comment:
+        "The Supabase Auth adapter, verifier and admin calls are wired only in the composition root (ADR-0015, ADR-0029); the local seed and tests may use them directly.",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot:
+          "^src/(server/|infra/auth/|infra/db/seed\\.ts$)|\\.(int\\.)?test\\.ts$",
+      },
+      to: { path: "^src/infra/auth/" },
+    },
+    {
+      name: "jose-outside-auth-adapter",
+      comment:
+        "Token handling stays in infra/auth (ADR-0029), so no JWT library reaches other layers or the browser bundle.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/infra/auth/" },
+      to: { path: "node_modules/jose/" },
+    },
+    {
       name: "platform-port-outside-platform-module",
       comment:
         "Cross-tenant queries only in the platform module (src/application/platform/), wired by the composition root (ADR-0005, ADR-0022).",

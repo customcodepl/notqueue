@@ -43,11 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      # Postgres plus Auth (for the auth schema); nothing else is used yet (ADR-0012).
+      # Postgres, Auth, Kong (the gateway on port 54321 that serves Auth) and
+      # Mailpit (the inbox for sign-in links, F-AUTH-LOGIN); nothing else is
+      # used yet (ADR-0012).
       - name: Start Supabase local stack
         run: >-
           pnpm exec supabase start
-          -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm db:migrate
       - run: pnpm test:integration
       - name: Check that migrations match the schema

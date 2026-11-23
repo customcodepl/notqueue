@@ -140,8 +140,11 @@ Set by the product owner, never committed (values never appear here).
 | Vercel (preview) | `DATABASE_URL` | secret | Supabase staging, transaction pooler URL (port 6543), user `notqueue_api.<project-ref>` from F-TENANT-CORE; added in F-FOUND-DB |
 | Vercel (production) | `DATABASE_URL` | secret | Supabase production, transaction pooler URL (port 6543), user `notqueue_api.<project-ref>` from F-TENANT-CORE; added in F-FOUND-DB |
 | Vercel (optional) | `DATABASE_POOL_MAX` | variable | Pool size per function instance, default 5 (F-FOUND-DB); not set |
+| Vercel (preview) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase staging project URL and publishable key, used server-side only (F-AUTH-LOGIN, ADR-0029) |
+| Vercel (production) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase production project URL and publishable key, used server-side only (F-AUTH-LOGIN) |
+| Local `.env.local` (optional) | `SUPABASE_SECRET_KEY` | secret | Only for the seed and the E2E setup against a hosted project; never in Vercel (F-AUTH-LOGIN) |
 
-Sentry org and project slugs live in `next.config.ts` (not secret). Supabase app keys (URL, publishable and secret keys) are added by F-AUTH-LOGIN when code uses them. Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
+Sentry org and project slugs live in `next.config.ts` (not secret). Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
 
 ## Documentation
 

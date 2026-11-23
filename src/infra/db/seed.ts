@@ -1,4 +1,6 @@
 import { parseOrgId } from "@/core/tenancy/ids";
+import { ensureConfirmedUser } from "@/infra/auth/admin";
+import { LOCAL_SECRET_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
 import { DEFAULT_VENUE_SETTINGS } from "@/core/tenancy/venue";
 
 import { createDb, isLocalDatabaseUrl, type Db } from "./client";
@@ -33,6 +35,19 @@ export async function seedDemo(executor: Db | Tx): Promise<void> {
     .onConflictDoNothing();
 }
 
+/** The local staff account (F-AUTH-LOGIN): local stack only, a fixed development password. */
+export const DEMO_STAFF_EMAIL = "staff@demo.local";
+export const DEMO_STAFF_PASSWORD = "notqueue-demo-1";
+
+/** Creates the demo staff user on the local stack, or resets its password. */
+export async function seedDemoStaff(): Promise<void> {
+  await ensureConfirmedUser(
+    { url: LOCAL_SUPABASE_URL, secretKey: LOCAL_SECRET_KEY },
+    DEMO_STAFF_EMAIL,
+    DEMO_STAFF_PASSWORD,
+  );
+}
+
 if (import.meta.url === `file://${process.argv[1]}`) {
   const url = readDatabaseUrl("MIGRATIONS_DATABASE_URL", process.env, {
     localFallback: true,
@@ -43,7 +58,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const { db, pool } = createDb(url, 1);
   seedDemo(db)
-    .then(() => console.log("Demo tenant seeded."))
+    .then(seedDemoStaff)
+    .then(() =>
+      console.log(
+        `Demo tenant seeded. Staff sign-in: ${DEMO_STAFF_EMAIL} / ${DEMO_STAFF_PASSWORD}`,
+      ),
+    )
     .catch((error: unknown) => {
       // Only the message: errors from pg can include connection details.
       console.error(

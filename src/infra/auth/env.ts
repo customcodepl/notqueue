@@ -1,0 +1,60 @@
+import { z } from "zod";
+
+// Supabase Auth settings are read and validated only here. Error messages
+// name the variable but never print its value.
+
+/** The local stack (`pnpm db:start`). Its keys are the CLI's fixed, public development keys. */
+export const LOCAL_SUPABASE_URL = "http://127.0.0.1:54321";
+export const LOCAL_PUBLISHABLE_KEY =
+  "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
+export const LOCAL_SECRET_KEY = "sb_secret_N7UND0UgjKTVK-Uodkm0Hg_xSvEMPvz";
+
+type Env = Record<string, string | undefined>;
+
+export interface AuthConfig {
+  /** The project URL, e.g. https://<ref>.supabase.co, without a trailing slash. */
+  readonly url: string;
+  /** Public; sent as `apikey`, server-side only (ADR-0029). */
+  readonly publishableKey: string;
+}
+
+const httpUrl = z
+  .string()
+  .min(1)
+  .refine((value) => {
+    try {
+      const url = new URL(value);
+      return url.protocol === "https:" || url.hostname === "127.0.0.1";
+    } catch {
+      return false;
+    }
+  });
+
+/** Outside CI and Vercel, a missing value falls back to the local stack. */
+function local(env: Env): boolean {
+  return !env.CI && !env.VERCEL;
+}
+
+export function readAuthConfig(env: Env = process.env): AuthConfig {
+  const url = env.SUPABASE_URL || (local(env) ? LOCAL_SUPABASE_URL : "");
+  const publishableKey =
+    env.SUPABASE_PUBLISHABLE_KEY || (local(env) ? LOCAL_PUBLISHABLE_KEY : "");
+  if (!url) throw new Error("SUPABASE_URL is not set. See .env.example.");
+  if (!httpUrl.safeParse(url).success) {
+    throw new Error(
+      "SUPABASE_URL must be an https:// URL (or the local stack).",
+    );
+  }
+  if (!publishableKey) {
+    throw new Error("SUPABASE_PUBLISHABLE_KEY is not set. See .env.example.");
+  }
+  return { url: url.replace(/\/+$/, ""), publishableKey };
+}
+
+/** The secret key, for the seed and the E2E setup only, never the request path. */
+export function readSecretKey(env: Env = process.env): string {
+  const key = env.SUPABASE_SECRET_KEY || (local(env) ? LOCAL_SECRET_KEY : "");
+  if (!key)
+    throw new Error("SUPABASE_SECRET_KEY is not set. See .env.example.");
+  return key;
+}
