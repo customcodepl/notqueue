@@ -4,7 +4,7 @@ import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("metadata");
-  return { title: t("title") };
+  return { title: { default: t("title"), template: `%s · ${t("title")}` } };
 }
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {

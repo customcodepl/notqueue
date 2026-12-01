@@ -203,6 +203,23 @@ describe("originCheck", () => {
     }
   });
 
+  it("compares with the Host header, which `next dev` doesn't put in the URL", async () => {
+    const res = await app().request("http://localhost:3000/action", {
+      method: "POST",
+      headers: {
+        Host: "127.0.0.1:3000",
+        Origin: "http://127.0.0.1:3000",
+        Cookie: `nq_at=${FAKE_VALID_TOKEN}`,
+      },
+    });
+    expect(res.status).toBe(200);
+    const foreign = await app().request("http://localhost:3000/action", {
+      method: "POST",
+      headers: { Host: "127.0.0.1:3000", Origin: "http://localhost:3000" },
+    });
+    expect(await foreign.json()).toEqual({ error: "origin_mismatch" });
+  });
+
   it("rejects a cookie POST without an Origin", async () => {
     const res = await post({ Cookie: cookie(FAKE_VALID_TOKEN) });
     expect(await res.json()).toEqual({ error: "origin_mismatch" });

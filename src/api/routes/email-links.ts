@@ -1,4 +1,5 @@
 import { createRoute, type RouteHandler, z } from "@hono/zod-openapi";
+import type { Context } from "hono";
 
 import type {
   CompleteEmailLink,
@@ -10,6 +11,7 @@ import type { Clock } from "@/core/time/clock";
 import type { ApiEnv } from "../context";
 import { ApiProblem, PROBLEM_CONTENT_TYPE } from "../problems";
 import { Locale } from "../schemas/locale";
+import { requestOrigin } from "../request-origin";
 import { Problem } from "../schemas/problem";
 import { setSessionCookies } from "../session-cookies";
 import { DEFAULT_SIGNED_IN_PATH } from "./auth";
@@ -70,8 +72,8 @@ export const passwordResetRoute = createRoute({
   responses: linkResponses,
 });
 
-function callbackUrl(requestUrl: string): string {
-  return `${new URL(requestUrl).origin}${CALLBACK_PATH}`;
+function callbackUrl(c: Context): string {
+  return `${requestOrigin(c)}${CALLBACK_PATH}`;
 }
 
 export function emailLinkHandler(deps: {
@@ -82,7 +84,7 @@ export function emailLinkHandler(deps: {
     const result = await deps.sendSignInLink({
       email,
       locale,
-      callbackUrl: callbackUrl(c.req.url),
+      callbackUrl: callbackUrl(c),
     });
     if (!result.ok) throw new ApiProblem("rate_limited");
     return c.body(null, 202);
@@ -97,7 +99,7 @@ export function passwordResetHandler(deps: {
     const result = await deps.sendPasswordReset({
       email,
       locale,
-      callbackUrl: callbackUrl(c.req.url),
+      callbackUrl: callbackUrl(c),
     });
     if (!result.ok) throw new ApiProblem("rate_limited");
     return c.body(null, 202);

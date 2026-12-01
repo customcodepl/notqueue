@@ -46,6 +46,28 @@ describe.each([
     });
   });
 
+  it("uses the Host the browser asked for, not the server's own hostname", async () => {
+    const send = vi.fn(() => Promise.resolve({ ok: true as const }));
+    const res = await createApi(fakeApiDeps({ [useCase]: send })).request(
+      `http://localhost:3000/api/v1${path}`,
+      {
+        method: "POST",
+        headers: {
+          Host: "127.0.0.1:3000",
+          Origin: "http://127.0.0.1:3000",
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ email: "staff@example.com", locale: "pl" }),
+      },
+    );
+    expect(res.status).toBe(202);
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({
+        callbackUrl: "http://127.0.0.1:3000/api/v1/auth/callback",
+      }),
+    );
+  });
+
   it("answers 429 when the provider limits emails", async () => {
     const send = vi.fn(() =>
       Promise.resolve({ ok: false as const, reason: "rate_limited" as const }),

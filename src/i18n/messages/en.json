@@ -25,6 +25,49 @@
       "en": "English"
     }
   },
+  "login": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "forgotPassword": "Forgot your password?",
+    "or": "Or sign in without a password",
+    "sendLink": "Email me a sign-in link",
+    "emailRequired": "Enter your email address first.",
+    "linkInvalid": "This link has expired or was already used. Ask for a new one."
+  },
+  "checkEmail": {
+    "title": "Check your inbox",
+    "sentLink": "If {email} has a notqueue account, we've sent a sign-in link to it.",
+    "sentReset": "If {email} has a notqueue account, we've sent a link to set a new password.",
+    "yourAddress": "your address",
+    "validity": "The link works once, within {minutes, plural, one {# minute} other {# minutes}}.",
+    "spam": "Can't see the email? Check your spam folder.",
+    "resend": "Send again",
+    "resendIn": "Send again in {seconds, plural, one {# second} other {# seconds}}",
+    "resent": "We've sent another link.",
+    "back": "Back to sign in"
+  },
+  "accountPassword": {
+    "title": "Set a new password",
+    "newPassword": "New password",
+    "hint": "At least {min} characters, with letters and digits.",
+    "submit": "Save password",
+    "saved": "Your password has been changed.",
+    "continue": "Continue",
+    "problems": {
+      "too_short": "The password is too short. Use at least {min} characters.",
+      "too_long": "The password is too long.",
+      "needs_letter_and_digit": "The password needs both letters and digits.",
+      "weak_password": "Choose a different password."
+    }
+  },
+  "staffHome": {
+    "title": "Home",
+    "signedInAs": "Signed in as {email}",
+    "changePassword": "Change password",
+    "signOut": "Sign out"
+  },
   "globalError": {
     "heading": "Something went wrong.",
     "retry": "Try again"

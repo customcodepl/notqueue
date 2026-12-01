@@ -1,1 +1,32 @@
 @import "tailwindcss";
+
+/*
+ * Stage 1 screens are unstyled until F-DESIGN-SYSTEM. Tailwind's preflight
+ * strips borders and outlines, so keep form controls visible, focusable and
+ * at the staff target size (DESIGN.md §4: ≥ 48×48 px).
+ */
+@layer base {
+  input,
+  button,
+  a {
+    min-height: 3rem;
+  }
+  input,
+  button {
+    min-width: 3rem;
+    padding-inline: 0.75rem;
+    border: 1px solid currentColor;
+  }
+  a {
+    display: inline-flex;
+    align-items: center;
+    text-decoration: underline;
+  }
+  button:disabled {
+    opacity: 0.6;
+  }
+  :focus-visible {
+    outline: 3px solid currentColor;
+    outline-offset: 2px;
+  }
+}

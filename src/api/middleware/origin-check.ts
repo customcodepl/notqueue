@@ -2,6 +2,7 @@ import type { MiddlewareHandler } from "hono";
 
 import type { ApiEnv } from "../context";
 import { ApiProblem } from "../problems";
+import { requestOrigin } from "../request-origin";
 import { hasSessionCookie } from "../session-cookies";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
@@ -18,7 +19,7 @@ export const originCheck: MiddlewareHandler<ApiEnv> = async (c, next) => {
   if (c.get("authMethod") === "bearer") return next();
 
   const origin = c.req.header("Origin");
-  const own = new URL(c.req.url).origin;
+  const own = requestOrigin(c);
   if (origin !== undefined && origin !== own) {
     throw new ApiProblem("origin_mismatch");
   }

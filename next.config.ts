@@ -3,6 +3,9 @@ import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
 const nextConfig: NextConfig = {
+  // The dev server is opened on 127.0.0.1 (Supabase Auth redirect URLs,
+  // F-AUTH-LOGIN); without this, `next dev` blocks its client scripts there.
+  allowedDevOrigins: ["127.0.0.1"],
   // Off: the locale is read from the request in the root layout, and with
   // Cache Components on, switching the language rendered both pages (ADR-0018).
   cacheComponents: false,
