@@ -131,6 +131,33 @@
           "password"
         ]
       },
+      "LinkRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 254,
+            "format": "email",
+            "example": "staff@example.com"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "email",
+          "locale"
+        ]
+      },
+      "Locale": {
+        "type": "string",
+        "enum": [
+          "pl",
+          "en"
+        ],
+        "description": "A supported locale code.",
+        "example": "pl"
+      },
       "Me": {
         "type": "object",
         "properties": {
@@ -149,7 +176,18 @@
             ]
           },
           "locale": {
-            "$ref": "#/components/schemas/Locale"
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "The language the user chose, or null until they choose one."
+              }
+            ]
           }
         },
         "required": [
@@ -159,18 +197,18 @@
           "locale"
         ]
       },
-      "Locale": {
-        "type": [
-          "string",
-          "null"
-        ],
-        "enum": [
-          "pl",
-          "en",
-          null
-        ],
-        "description": "The language the user chose, or null until they choose one.",
-        "example": "pl"
+      "ChangePasswordRequest": {
+        "type": "object",
+        "properties": {
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "password"
+        ]
       }
     },
     "parameters": {}
@@ -329,6 +367,163 @@
         }
       }
     },
+    "/api/v1/auth/email-link": {
+      "post": {
+        "summary": "Email a sign-in link",
+        "description": "Public. The link signs the user in once, within 15 minutes.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted. The same answer whether or not the address has an account."
+          },
+          "400": {
+            "description": "Malformed request (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A request from another origin (`origin_mismatch`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many emails (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password-reset": {
+      "post": {
+        "summary": "Email a password reset link",
+        "description": "Public. The link signs the user in and opens `/account/password`.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted. The same answer whether or not the address has an account."
+          },
+          "400": {
+            "description": "Malformed request (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A request from another origin (`origin_mismatch`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many emails (`rate_limited`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/callback": {
+      "get": {
+        "summary": "Complete an email link",
+        "description": "Where sign-in and reset links point. Sets the session cookies and answers 303 to `/app` (a reset link: `/account/password`); a used or expired link goes to `/login?error=link_invalid`.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 512
+            },
+            "required": true,
+            "name": "token_hash",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "magiclink",
+                "recovery"
+              ]
+            },
+            "required": true,
+            "name": "type",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "Signed in, or back to `/login` with an error"
+          }
+        }
+      }
+    },
     "/api/v1/me": {
       "get": {
         "summary": "The signed-in user",
@@ -346,6 +541,67 @@
           },
           "401": {
             "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/password": {
+      "put": {
+        "summary": "Set a new password",
+        "description": "Needs a session cookie or a Bearer token. At least 10 characters with a letter and a digit; a refused password answers `validation_failed` with the rule in `errors[0].code` (`too_short`, `too_long`, `needs_letter_and_digit` or `weak_password`).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Password changed"
+          },
+          "400": {
+            "description": "The password breaks the policy (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in, or the session expired (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A request from another origin (`origin_mismatch`)",
             "content": {
               "application/problem+json": {
                 "schema": {

@@ -58,6 +58,12 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
         profile: { userId: identity.userId, displayName: null, locale: null },
       }),
     ),
+    sendSignInLink: vi.fn(() => Promise.resolve({ ok: true as const })),
+    sendPasswordReset: vi.fn(() => Promise.resolve({ ok: true as const })),
+    completeEmailLink: vi.fn(() =>
+      Promise.reject(new Error("unexpected completeEmailLink")),
+    ),
+    changePassword: vi.fn(() => Promise.resolve({ ok: true as const })),
     ...overrides,
   } satisfies ApiDeps;
 }

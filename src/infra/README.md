@@ -10,6 +10,7 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `supabase-auth.ts`: `supabaseAuthProvider`, plain `fetch` calls to the Supabase Auth REST API with the publishable key; stateless, no SDK session. Unknown addresses get the same answer as known ones.
 - `verify.ts`: `jwksAccessTokenVerifier`, local verification of access tokens against the project's JWKS (ES256 or RS256, issuer, audience, expiry against the injected `Clock`).
 - `admin.ts`: `ensureConfirmedUser` and `deleteUser` with the secret key, for the seed and the E2E setup only.
+- `mailpit.ts`: test helper that reads sign-in and reset emails from the local stack's Mailpit inbox.
 - `env.ts`: reads `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; outside CI and Vercel they fall back to the local stack's fixed development keys.
 
 ## `db/`

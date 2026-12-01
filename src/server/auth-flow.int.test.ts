@@ -2,9 +2,16 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import { createApi } from "@/api/app";
 import { fakeApiDeps } from "@/api/testing";
+import { changePassword } from "@/application/auth/change-password";
+import {
+  completeEmailLink,
+  sendPasswordReset,
+  sendSignInLink,
+} from "@/application/auth/email-links";
 import { getMe } from "@/application/auth/get-me";
 import { signInWithPassword } from "@/application/auth/sign-in";
 import { signOut } from "@/application/auth/sign-out";
+import { linkFrom, waitForEmail } from "@/infra/auth/mailpit";
 import { supabaseAuthProvider } from "@/infra/auth/supabase-auth";
 import { jwksAccessTokenVerifier } from "@/infra/auth/verify";
 import { LOCAL_PUBLISHABLE_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
@@ -43,6 +50,10 @@ const api = createApi({
   signIn: signInWithPassword({ provider, users }),
   signOut: signOut({ provider }),
   getMe: getMe({ users }),
+  sendSignInLink: sendSignInLink({ provider }),
+  sendPasswordReset: sendPasswordReset({ provider }),
+  completeEmailLink: completeEmailLink({ provider, users }),
+  changePassword: changePassword({ provider }),
 });
 
 const ORIGIN = "http://127.0.0.1:3000";
@@ -105,5 +116,82 @@ describe("the sign-in flow on the local stack", () => {
     });
     expect(res.status).toBe(401);
     expect((await res.json()).code).toBe("invalid_credentials");
+  });
+
+  it("signs in with an emailed link", async () => {
+    await seedDemoStaff();
+    const since = Date.now() - 1000;
+    const asked = await api.request(`${ORIGIN}/api/v1/auth/email-link`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: DEMO_STAFF_EMAIL, locale: "pl" }),
+    });
+    expect(asked.status).toBe(202);
+
+    const { html } = await waitForEmail(
+      DEMO_STAFF_EMAIL,
+      "Link do logowania",
+      since,
+    );
+    const link = linkFrom(html, "magiclink");
+    expect(link.origin).toBe(ORIGIN);
+
+    const landed = await api.request(link.toString());
+    expect(landed.status).toBe(303);
+    expect(landed.headers.get("Location")).toBe("/app");
+    const me = await api.request(`${ORIGIN}/api/v1/me`, {
+      headers: { Cookie: cookieHeader(landed.headers.getSetCookie()) },
+    });
+    expect(me.status).toBe(200);
+  });
+
+  it("resets a password with an emailed link", async () => {
+    await seedDemoStaff();
+    // Supabase sends one email per address per second (max_frequency).
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    const since = Date.now() - 1000;
+    const asked = await api.request(`${ORIGIN}/api/v1/auth/password-reset`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: DEMO_STAFF_EMAIL, locale: "en" }),
+    });
+    expect(asked.status).toBe(202);
+
+    const { html } = await waitForEmail(
+      DEMO_STAFF_EMAIL,
+      "Ustaw nowe hasło",
+      since,
+    );
+    const landed = await api.request(linkFrom(html, "recovery").toString());
+    expect(landed.headers.get("Location")).toBe("/account/password");
+    const cookies = cookieHeader(landed.headers.getSetCookie());
+
+    const next = "nowe-haslo-2026";
+    const changed = await api.request(`${ORIGIN}/api/v1/me/password`, {
+      method: "PUT",
+      headers: {
+        Origin: ORIGIN,
+        Cookie: cookies,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ password: next }),
+    });
+    expect(changed.status).toBe(204);
+
+    const withNew = await api.request(`${ORIGIN}/api/v1/auth/sign-in`, {
+      method: "POST",
+      headers: { Origin: ORIGIN, "Content-Type": "application/json" },
+      body: JSON.stringify({ email: DEMO_STAFF_EMAIL, password: next }),
+    });
+    expect(withNew.status).toBe(204);
+    // Back to the documented local password.
+    await seedDemoStaff();
+  });
+
+  it("sends a used link back to the login page", async () => {
+    const res = await api.request(
+      `${ORIGIN}/api/v1/auth/callback?token_hash=used-or-forged&type=magiclink`,
+    );
+    expect(res.headers.get("Location")).toBe("/login?error=link_invalid");
   });
 });

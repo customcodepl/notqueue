@@ -11,13 +11,13 @@ import {
   LOCAL_SECRET_KEY,
   LOCAL_SUPABASE_URL,
 } from "./env";
+import { linkFrom, waitForEmail } from "./mailpit";
 import { supabaseAuthProvider } from "./supabase-auth";
 import { jwksAccessTokenVerifier } from "./verify";
 
 // Against the real Supabase Auth of the local stack (ADR-0012), with Mailpit
 // (port 54324) as the inbox for sign-in and reset links.
 
-const MAILPIT = "http://127.0.0.1:54324";
 const REDIRECT_TO = "http://127.0.0.1:3000/api/v1/auth/callback";
 const admin = { url: LOCAL_SUPABASE_URL, secretKey: LOCAL_SECRET_KEY };
 const auth = supabaseAuthProvider({
@@ -39,40 +39,6 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteUser(admin, userId);
 });
-
-interface MailpitSummary {
-  ID: string;
-  Subject: string;
-}
-
-/** Waits for the newest email to `to` with a subject containing `subject`. */
-async function waitForEmail(to: string, subject: string, since: number) {
-  for (let attempt = 0; attempt < 40; attempt++) {
-    const search = await fetch(
-      `${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${to}"`)}`,
-    );
-    const { messages } = (await search.json()) as {
-      messages: (MailpitSummary & { Created: string })[];
-    };
-    const match = messages.find(
-      (m) => m.Subject.includes(subject) && Date.parse(m.Created) >= since,
-    );
-    if (match) {
-      const full = await fetch(`${MAILPIT}/api/v1/message/${match.ID}`);
-      return (await full.json()) as { HTML: string };
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`No "${subject}" email arrived`);
-}
-
-function tokenHashFrom(html: string, type: string): string {
-  const match = html.match(
-    new RegExp(`token_hash=([^&"]+)&(?:amp;)?type=${type}`),
-  );
-  if (!match?.[1]) throw new Error("No token hash in the email");
-  return match[1];
-}
 
 describe("Supabase Auth on the local stack", () => {
   it("signs in with a password; the token verifies against the JWKS", async () => {
@@ -118,8 +84,9 @@ describe("Supabase Auth on the local stack", () => {
       }),
     ).toEqual({ ok: true });
     const message = await waitForEmail(email, "Link do logowania", since);
-    expect(message.HTML).toContain(REDIRECT_TO);
-    const hash = tokenHashFrom(message.HTML, "magiclink");
+    const link = linkFrom(message.html, "magiclink");
+    expect(`${link.origin}${link.pathname}`).toBe(REDIRECT_TO);
+    const hash = link.searchParams.get("token_hash")!;
 
     const completed = await auth.completeEmailLink(hash, "magiclink");
     if (!completed.ok) throw new Error(`link failed: ${completed.reason}`);
@@ -153,7 +120,7 @@ describe("Supabase Auth on the local stack", () => {
     ).toEqual({ ok: true });
     const message = await waitForEmail(email, "Ustaw nowe hasło", since);
     const recovered = await auth.completeEmailLink(
-      tokenHashFrom(message.HTML, "recovery"),
+      linkFrom(message.html, "recovery").searchParams.get("token_hash")!,
       "recovery",
     );
     if (!recovered.ok) throw new Error(`recovery failed: ${recovered.reason}`);

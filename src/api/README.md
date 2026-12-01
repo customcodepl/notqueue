@@ -9,7 +9,7 @@ The versioned HTTP API at `/api/v1` (Hono): routing, Zod contracts, OpenAPI, pro
 - `app.ts`: `createApi(deps)`, middleware order, error handling; `problems.ts`: the problem code registry; `context.ts`: `ApiEnv`.
 - `middleware/`: request ID, `Cache-Control: no-store`, `authenticate` (identity from a Bearer token or the session cookies, refreshing an expired cookie session), `requireAuth` and `identityOf` for protected routes, and `originCheck` for unsafe cookie requests ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)).
 - `session-cookies.ts`: the HttpOnly session cookies (`__Host-` prefix on HTTPS); the only place that reads or writes them.
-- `routes/`: one file per route group: `createRoute` declaration and handler factory. `auth.ts` (sign-in, sign-out, refresh) and `me.ts` from F-AUTH-LOGIN.
+- `routes/`: one file per route group: `createRoute` declaration and handler factory. `auth.ts` (sign-in, sign-out, refresh), `email-links.ts` (sign-in and reset links, callback) and `me.ts` (`/me`, `/me/password`) from F-AUTH-LOGIN.
 - `schemas/`: shared Zod schemas (`Problem`, time formats, `Locale` and `LocalizedText`).
 - `spec.ts`: `pnpm api:spec`; `testing.ts`: `fakeApiDeps` for tests.
 

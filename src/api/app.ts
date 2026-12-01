@@ -2,6 +2,12 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
+import type { ChangePassword } from "@/application/auth/change-password";
+import type {
+  CompleteEmailLink,
+  SendPasswordReset,
+  SendSignInLink,
+} from "@/application/auth/email-links";
 import type { GetMe } from "@/application/auth/get-me";
 import type { SignInWithPassword } from "@/application/auth/sign-in";
 import type { SignOut } from "@/application/auth/sign-out";
@@ -28,8 +34,21 @@ import {
   signOutHandler,
   signOutRoute,
 } from "./routes/auth";
+import {
+  callbackHandler,
+  callbackRoute,
+  emailLinkHandler,
+  emailLinkRoute,
+  passwordResetHandler,
+  passwordResetRoute,
+} from "./routes/email-links";
 import { type BuildInfo, healthHandler, healthRoute } from "./routes/health";
-import { meHandler, meRoute } from "./routes/me";
+import {
+  changePasswordHandler,
+  changePasswordRoute,
+  meHandler,
+  meRoute,
+} from "./routes/me";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
 
 export const API_BASE_PATH = "/api/v1";
@@ -45,6 +64,10 @@ export interface ApiDeps {
   signIn: SignInWithPassword;
   signOut: SignOut;
   getMe: GetMe;
+  sendSignInLink: SendSignInLink;
+  sendPasswordReset: SendPasswordReset;
+  completeEmailLink: CompleteEmailLink;
+  changePassword: ChangePassword;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -113,7 +136,11 @@ export function createApi(deps: ApiDeps) {
   app.openapi(signInRoute, signInHandler(deps));
   app.openapi(signOutRoute, signOutHandler(deps));
   app.openapi(refreshRoute, refreshHandler);
+  app.openapi(emailLinkRoute, emailLinkHandler(deps));
+  app.openapi(passwordResetRoute, passwordResetHandler(deps));
+  app.openapi(callbackRoute, callbackHandler(deps));
   app.openapi(meRoute, meHandler(deps));
+  app.openapi(changePasswordRoute, changePasswordHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

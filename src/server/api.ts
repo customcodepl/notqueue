@@ -1,4 +1,10 @@
 import { createApi } from "@/api/app";
+import { changePassword } from "@/application/auth/change-password";
+import {
+  completeEmailLink,
+  sendPasswordReset,
+  sendSignInLink,
+} from "@/application/auth/email-links";
 import { getMe } from "@/application/auth/get-me";
 import { signInWithPassword } from "@/application/auth/sign-in";
 import { signOut } from "@/application/auth/sign-out";
@@ -30,4 +36,11 @@ export const api = createApi({
   signIn: signInWithPassword({ provider: authProvider, users: userUnitOfWork }),
   signOut: signOut({ provider: authProvider }),
   getMe: getMe({ users: userUnitOfWork }),
+  sendSignInLink: sendSignInLink({ provider: authProvider }),
+  sendPasswordReset: sendPasswordReset({ provider: authProvider }),
+  completeEmailLink: completeEmailLink({
+    provider: authProvider,
+    users: userUnitOfWork,
+  }),
+  changePassword: changePassword({ provider: authProvider }),
 });
