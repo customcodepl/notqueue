@@ -50,6 +50,14 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
     build: { version: "abc1234", region: "test" },
     clock: new FakeClock("2026-03-29T01:00:00Z"),
     auth: { verifier: fakeVerifier, provider: fakeAuthProvider() },
+    signIn: vi.fn(() => Promise.reject(new Error("unexpected signIn"))),
+    signOut: vi.fn(() => Promise.resolve()),
+    getMe: vi.fn((identity: AuthIdentity) =>
+      Promise.resolve({
+        identity,
+        profile: { userId: identity.userId, displayName: null, locale: null },
+      }),
+    ),
     ...overrides,
   } satisfies ApiDeps;
 }

@@ -18,6 +18,9 @@ export function generateSpec(): string {
         get: () => () => Promise.reject(new Error("Not wired for the spec")),
       }),
     },
+    signIn: () => Promise.reject(new Error("Not wired for the spec")),
+    signOut: () => Promise.resolve(),
+    getMe: () => Promise.reject(new Error("Not wired for the spec")),
   });
   const document = api.getOpenAPI31Document(OPENAPI_DOCUMENT);
   return `${JSON.stringify(document, null, 2)}\n`;

@@ -2,6 +2,9 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
+import type { GetMe } from "@/application/auth/get-me";
+import type { SignInWithPassword } from "@/application/auth/sign-in";
+import type { SignOut } from "@/application/auth/sign-out";
 import type { CheckHealth } from "@/application/health/check-health";
 import {
   AuthUnavailableError,
@@ -17,7 +20,16 @@ import { noStore } from "./middleware/no-store";
 import { originCheck } from "./middleware/origin-check";
 import { requestId, requestIdOf } from "./middleware/request-id";
 import { ApiProblem, PROBLEM_CONTENT_TYPE, toProblemBody } from "./problems";
+import {
+  refreshHandler,
+  refreshRoute,
+  signInHandler,
+  signInRoute,
+  signOutHandler,
+  signOutRoute,
+} from "./routes/auth";
 import { type BuildInfo, healthHandler, healthRoute } from "./routes/health";
+import { meHandler, meRoute } from "./routes/me";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
 
 export const API_BASE_PATH = "/api/v1";
@@ -30,6 +42,9 @@ export interface ApiDeps {
   clock: Clock;
   /** Supabase Auth behind ports (ADR-0029). */
   auth: { verifier: AccessTokenVerifier; provider: AuthProvider };
+  signIn: SignInWithPassword;
+  signOut: SignOut;
+  getMe: GetMe;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -95,6 +110,10 @@ export function createApi(deps: ApiDeps) {
   });
 
   app.openapi(healthRoute, healthHandler(deps));
+  app.openapi(signInRoute, signInHandler(deps));
+  app.openapi(signOutRoute, signOutHandler(deps));
+  app.openapi(refreshRoute, refreshHandler);
+  app.openapi(meRoute, meHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

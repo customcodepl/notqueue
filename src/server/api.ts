@@ -1,4 +1,7 @@
 import { createApi } from "@/api/app";
+import { getMe } from "@/application/auth/get-me";
+import { signInWithPassword } from "@/application/auth/sign-in";
+import { signOut } from "@/application/auth/sign-out";
 import { checkHealth } from "@/application/health/check-health";
 import { getDb } from "@/infra/db/client";
 import { drizzleDatabaseHealth } from "@/infra/db/database-health";
@@ -7,6 +10,7 @@ import { systemClock } from "@/infra/time/system-clock";
 
 import { accessTokenVerifier, authProvider } from "./auth";
 import { buildInfo } from "./build-info";
+import { userUnitOfWork } from "./units-of-work";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
 // into use cases and the API. Nothing here touches the database at import.
@@ -23,4 +27,7 @@ export const api = createApi({
   }),
   clock: systemClock,
   auth: { verifier: accessTokenVerifier, provider: authProvider },
+  signIn: signInWithPassword({ provider: authProvider, users: userUnitOfWork }),
+  signOut: signOut({ provider: authProvider }),
+  getMe: getMe({ users: userUnitOfWork }),
 });
