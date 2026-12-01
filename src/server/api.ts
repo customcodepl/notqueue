@@ -5,6 +5,7 @@ import { drizzleDatabaseHealth } from "@/infra/db/database-health";
 import { reportErrorToSentry } from "@/infra/observability/report-error";
 import { systemClock } from "@/infra/time/system-clock";
 
+import { accessTokenVerifier, authProvider } from "./auth";
 import { buildInfo } from "./build-info";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
@@ -20,4 +21,6 @@ export const api = createApi({
     NOTQUEUE_COMMIT_SHA: process.env.NOTQUEUE_COMMIT_SHA,
     VERCEL_REGION: process.env.VERCEL_REGION,
   }),
+  clock: systemClock,
+  auth: { verifier: accessTokenVerifier, provider: authProvider },
 });

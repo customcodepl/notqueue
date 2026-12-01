@@ -49,6 +49,24 @@ describe("scrubEvent", () => {
     expect(scrubbed.request).toEqual({ url: "https://app.test/join" });
   });
 
+  it("drops the session cookies and Bearer tokens of F-AUTH-LOGIN", () => {
+    const scrubbed = scrubEvent({
+      ...event,
+      request: {
+        url: "https://app.test/api/v1/me",
+        cookies: { "__Host-nq_at": "access", "__Host-nq_rt": "refresh" },
+        headers: {
+          cookie: "__Host-nq_at=access; __Host-nq_rt=refresh",
+          authorization: "Bearer access",
+        },
+      },
+    });
+    const serialized = JSON.stringify(scrubbed);
+    for (const secret of ["nq_at", "nq_rt", "access", "refresh"]) {
+      expect(serialized).not.toContain(secret);
+    }
+  });
+
   it("strips URLs in breadcrumbs and keeps other fields", () => {
     const scrubbed = scrubEvent(event);
 

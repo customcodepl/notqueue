@@ -1,6 +1,45 @@
 import { vi } from "vitest";
 
+import type {
+  AccessTokenVerifier,
+  AuthProvider,
+} from "@/application/ports/auth-provider";
+import { parseUserId, type AuthIdentity } from "@/core/auth/identity";
+import { FakeClock } from "@/core/time/clock";
+
 import type { ApiDeps } from "./app";
+
+/** The identity behind `FAKE_VALID_TOKEN` in `fakeApiDeps`. */
+export const FAKE_IDENTITY: AuthIdentity = {
+  userId: parseUserId("11111111-1111-4111-8111-111111111111"),
+  email: "staff@example.com",
+  sessionId: "session-1",
+};
+export const FAKE_VALID_TOKEN = "valid-access-token";
+
+/** Accepts only `FAKE_VALID_TOKEN`. */
+export const fakeVerifier: AccessTokenVerifier = {
+  verify: (token) =>
+    Promise.resolve(token === FAKE_VALID_TOKEN ? FAKE_IDENTITY : null),
+};
+
+/** Every call fails the test unless a test overrides it. */
+export function fakeAuthProvider(
+  overrides: Partial<AuthProvider> = {},
+): AuthProvider {
+  const unexpected = (name: string) =>
+    vi.fn(() => Promise.reject(new Error(`unexpected ${name}`)));
+  return {
+    signInWithPassword: unexpected("signInWithPassword"),
+    sendSignInLink: unexpected("sendSignInLink"),
+    sendPasswordReset: unexpected("sendPasswordReset"),
+    completeEmailLink: unexpected("completeEmailLink"),
+    refresh: unexpected("refresh"),
+    signOut: unexpected("signOut"),
+    updatePassword: unexpected("updatePassword"),
+    ...overrides,
+  };
+}
 
 /** Fakes for `createApi` in tests; override what a test needs. */
 export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
@@ -9,6 +48,8 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
     checkHealth: () =>
       Promise.resolve({ serverTime: new Date("2026-03-29T01:00:00Z") }),
     build: { version: "abc1234", region: "test" },
+    clock: new FakeClock("2026-03-29T01:00:00Z"),
+    auth: { verifier: fakeVerifier, provider: fakeAuthProvider() },
     ...overrides,
   } satisfies ApiDeps;
 }
