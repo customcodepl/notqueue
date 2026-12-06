@@ -3,7 +3,11 @@ import { z } from "zod";
 // Supabase Auth settings are read and validated only here. Error messages
 // name the variable but never print its value.
 
-/** The local stack (`pnpm db:start`). Its keys are the CLI's fixed, public development keys. */
+/**
+ * The local stack (`pnpm db:start`). Its keys are the CLI's fixed, public
+ * development keys; the secret key is used only by the seed and the E2E
+ * setup, both local only.
+ */
 export const LOCAL_SUPABASE_URL = "http://127.0.0.1:54321";
 export const LOCAL_PUBLISHABLE_KEY =
   "sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH";
@@ -49,12 +53,4 @@ export function readAuthConfig(env: Env = process.env): AuthConfig {
     throw new Error("SUPABASE_PUBLISHABLE_KEY is not set. See .env.example.");
   }
   return { url: url.replace(/\/+$/, ""), publishableKey };
-}
-
-/** The secret key, for the seed and the E2E setup only, never the request path. */
-export function readSecretKey(env: Env = process.env): string {
-  const key = env.SUPABASE_SECRET_KEY || (local(env) ? LOCAL_SECRET_KEY : "");
-  if (!key)
-    throw new Error("SUPABASE_SECRET_KEY is not set. See .env.example.");
-  return key;
 }

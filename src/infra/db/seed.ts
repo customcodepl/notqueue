@@ -1,6 +1,9 @@
 import { parseOrgId } from "@/core/tenancy/ids";
-import { ensureConfirmedUser } from "@/infra/auth/admin";
-import { LOCAL_SECRET_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
+import {
+  DEMO_STAFF_EMAIL,
+  DEMO_STAFF_PASSWORD,
+  seedDemoStaff,
+} from "@/infra/auth/demo-staff";
 import { DEFAULT_VENUE_SETTINGS } from "@/core/tenancy/venue";
 
 import { createDb, isLocalDatabaseUrl, type Db } from "./client";
@@ -33,19 +36,6 @@ export async function seedDemo(executor: Db | Tx): Promise<void> {
       }),
     })
     .onConflictDoNothing();
-}
-
-/** The local staff account (F-AUTH-LOGIN): local stack only, a fixed development password. */
-export const DEMO_STAFF_EMAIL = "staff@demo.local";
-export const DEMO_STAFF_PASSWORD = "notqueue-demo-1";
-
-/** Creates the demo staff user on the local stack, or resets its password. */
-export async function seedDemoStaff(): Promise<void> {
-  await ensureConfirmedUser(
-    { url: LOCAL_SUPABASE_URL, secretKey: LOCAL_SECRET_KEY },
-    DEMO_STAFF_EMAIL,
-    DEMO_STAFF_PASSWORD,
-  );
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) {

@@ -105,12 +105,12 @@ Requires Node 24 (see `.nvmrc`), corepack and Docker (local Supabase stack).
 corepack enable
 pnpm install                                  # also installs the commit-msg hook
 pnpm exec playwright install chromium webkit  # once, for E2E
-pnpm db:start && pnpm db:migrate              # local Supabase stack with the app schema
+pnpm db:start && pnpm db:migrate              # local Supabase stack with the app schema (Auth, Postgres, Mailpit)
 pnpm db:seed                                  # optional: one demo tenant
 pnpm dev                                      # http://localhost:3000, API at /api/v1 (health: /api/v1/health)
 pnpm check                                    # every check and test (list in CLAUDE.md "Commands")
 pnpm docs:map                                 # docs mapped to this branch's changes (a hint for the docs reviewer)
-pnpm e2e                                      # Playwright on desktop, phone and tablet profiles
+pnpm e2e                                      # Playwright on desktop, phone and tablet profiles (needs the local stack)
 ```
 
 All scripts are listed in [CLAUDE.md](CLAUDE.md#commands).
@@ -142,7 +142,7 @@ Set by the product owner, never committed (values never appear here).
 | Vercel (optional) | `DATABASE_POOL_MAX` | variable | Pool size per function instance, default 5 (F-FOUND-DB); not set |
 | Vercel (preview) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase staging project URL and publishable key, used server-side only (F-AUTH-LOGIN, ADR-0029) |
 | Vercel (production) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase production project URL and publishable key, used server-side only (F-AUTH-LOGIN) |
-| Local `.env.local` (optional) | `SUPABASE_SECRET_KEY` | secret | Only for the seed and the E2E setup against a hosted project; never in Vercel (F-AUTH-LOGIN) |
+| GitHub repo | `E2E_STAFF_EMAIL`, `E2E_STAFF_PASSWORD` | secrets | The staging test user "Preview E2E" signs in with (F-AUTH-LOGIN decision 8); created once in the staging project, with no other access. Repository secrets, so the job doesn't get the `staging` environment's database URL |
 
 Sentry org and project slugs live in `next.config.ts` (not secret). Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
 

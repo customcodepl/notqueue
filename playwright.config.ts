@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
 
+import { LOCAL_PUBLISHABLE_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
+import { LOCAL_API_DATABASE_URL } from "@/infra/db/env";
+
 // Fixed port, separate from `next dev` (3000), so both can run side by side.
 const PORT = 3100;
 const isCI = Boolean(process.env.CI);
@@ -12,8 +15,11 @@ export default defineConfig({
   reporter: isCI ? [["list"], ["html", { open: "never" }]] : "list",
   // @preview tests need a deployment (playwright.preview.config.ts).
   grepInvert: /@preview/,
+  // The local Supabase stack must be up (`pnpm db:start && pnpm db:migrate`).
+  globalSetup: "./e2e/local-setup.ts",
   use: {
-    baseURL: `http://localhost:${PORT}`,
+    // 127.0.0.1, as in Supabase Auth's redirect allow-list (supabase/config.toml).
+    baseURL: `http://127.0.0.1:${PORT}`,
     trace: "on-first-retry",
   },
   projects: [
@@ -27,12 +33,13 @@ export default defineConfig({
     command: isCI
       ? `pnpm start --port ${PORT}`
       : `pnpm build && pnpm start --port ${PORT}`,
-    url: `http://localhost:${PORT}`,
-    // No database in E2E: a closed local port makes /api/v1/health answer
-    // 503 deterministically. The 200 path is covered by unit and integration
-    // tests and by the deploy smoke check.
+    url: `http://127.0.0.1:${PORT}`,
+    // The local stack, as the runtime role (ADR-0022). Explicit, because in
+    // CI the app doesn't fall back to it.
     env: {
-      DATABASE_URL: "postgresql://postgres:postgres@127.0.0.1:1/postgres",
+      DATABASE_URL: LOCAL_API_DATABASE_URL,
+      SUPABASE_URL: LOCAL_SUPABASE_URL,
+      SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
     },
     reuseExistingServer: !isCI,
     timeout: 180_000,

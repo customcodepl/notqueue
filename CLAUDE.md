@@ -56,7 +56,7 @@ notqueue is a multi-tenant SaaS for virtual queues and waitlists at venues (rest
 - Write all code, comments, commit messages, PR descriptions and docs in **English**.
 
 ## Commands
-Setup on a fresh clone: `corepack enable && pnpm install` (also installs the commit-msg hook), then `pnpm exec playwright install chromium webkit` once for E2E. Integration tests and `pnpm check` need Docker and the local Supabase stack: `pnpm db:start && pnpm db:migrate`.
+Setup on a fresh clone: `corepack enable && pnpm install` (also installs the commit-msg hook), then `pnpm exec playwright install chromium webkit` once for E2E. Integration tests, E2E and `pnpm check` need Docker and the local Supabase stack: `pnpm db:start && pnpm db:migrate`.
 ```
 dev:              pnpm dev
 build:            pnpm build
@@ -68,8 +68,8 @@ docs:check:       pnpm docs:check        # links, paths, commands, ADR index, pr
 docs:map:         pnpm docs:map          # docs mapped to this branch's changes, a hint for the docs reviewer (ADR-0021)
 i18n:check:       pnpm i18n:check        # every key in every locale, valid ICU, same arguments, complete plurals
 test:             pnpm test              # unit + integration; test:unit (no Docker), test:integration, test:coverage, test:watch
-e2e:              pnpm e2e               # Playwright: builds and serves on port 3100
-e2e:preview:      pnpm e2e:preview       # same suite against a deployment: PLAYWRIGHT_BASE_URL, VERCEL_AUTOMATION_BYPASS_SECRET, EXPECTED_VERSION
+e2e:              pnpm e2e               # Playwright: builds and serves on 127.0.0.1:3100, on the local stack
+e2e:preview:      pnpm e2e:preview       # same suite against a deployment: PLAYWRIGHT_BASE_URL, VERCEL_AUTOMATION_BYPASS_SECRET, EXPECTED_VERSION, E2E_STAFF_EMAIL, E2E_STAFF_PASSWORD
 check:            pnpm check             # lint + typecheck + boundaries + docs + i18n + all tests
 db:start:         pnpm db:start          # local Supabase stack (Docker, default ports 543xx); db:stop to stop
 db:generate:      pnpm db:generate       # create a migration from src/infra/db/schema; --custom for hand-written SQL

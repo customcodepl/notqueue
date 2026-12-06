@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
 
 // The production build serves /api/v1 through the Next.js route handler.
-// Locally E2E runs without a database (see playwright.config.ts), so /health
-// is 503; on a preview it reaches Supabase staging and answers 200.
+// Locally E2E runs on the local Supabase stack (see playwright.config.ts); on
+// a preview /health reaches Supabase staging. The 503 path is unit-tested.
 
 test("serves the OpenAPI document", async ({ request }) => {
   const response = await request.get("/api/v1/openapi.json");
@@ -18,19 +18,18 @@ test("serves the OpenAPI document", async ({ request }) => {
 });
 
 test(
-  "health answers 503 problem+json without a database",
+  "health answers 200 on the local stack",
   { tag: "@local" },
   async ({ request }) => {
     const response = await request.get("/api/v1/health");
 
-    expect(response.status()).toBe(503);
+    expect(response.status()).toBe(200);
     const headers = response.headers();
-    expect(headers["content-type"]).toBe("application/problem+json");
     expect(headers["cache-control"]).toBe("no-store");
+    expect(headers["x-request-id"]).toBeTruthy();
     expect(await response.json()).toMatchObject({
-      code: "service_unavailable",
-      status: 503,
-      instance: `urn:uuid:${headers["x-request-id"]}`,
+      status: "ok",
+      serverTime: expect.stringMatching(/Z$/),
     });
   },
 );

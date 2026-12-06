@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   LOCAL_PUBLISHABLE_KEY,
-  LOCAL_SECRET_KEY,
   LOCAL_SUPABASE_URL,
   readAuthConfig,
-  readSecretKey,
 } from "./env";
 
 describe("readAuthConfig", () => {
@@ -45,14 +43,5 @@ describe("readAuthConfig", () => {
     } catch (error) {
       expect((error as Error).message).not.toContain("p.supabase.co");
     }
-  });
-});
-
-describe("readSecretKey", () => {
-  it("falls back to the local key only locally", () => {
-    expect(readSecretKey({})).toBe(LOCAL_SECRET_KEY);
-    expect(() => readSecretKey({ CI: "true" })).toThrow(
-      "SUPABASE_SECRET_KEY is not set",
-    );
   });
 });

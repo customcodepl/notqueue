@@ -21,7 +21,7 @@ import {
   DEMO_STAFF_EMAIL,
   DEMO_STAFF_PASSWORD,
   seedDemoStaff,
-} from "@/infra/db/seed";
+} from "@/infra/auth/demo-staff";
 import { drizzleUserUnitOfWork } from "@/infra/db/unit-of-work";
 import { systemClock } from "@/infra/time/system-clock";
 
