@@ -74,6 +74,21 @@ describe("Supabase Auth on the local stack", () => {
     });
   });
 
+  it("refreshes the same token twice in parallel, as two requests with an expired cookie do", async () => {
+    // Rotation is on; `refresh_token_reuse_interval` (10 s) lets the second
+    // request reuse the token instead of failing (plan risk "refresh races").
+    const signedIn = await auth.signInWithPassword(email, password);
+    if (!signedIn.ok) throw new Error("sign-in failed");
+    const results = await Promise.all([
+      auth.refresh(signedIn.session.refreshToken),
+      auth.refresh(signedIn.session.refreshToken),
+    ]);
+    for (const result of results) {
+      if (!result.ok) throw new Error(`refresh failed: ${result.reason}`);
+      expect(result.session.identity.userId).toBe(userId);
+    }
+  });
+
   it("sends a sign-in link that completes once", async () => {
     const since = Date.now() - 1000;
     expect(
