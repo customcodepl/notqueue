@@ -1,6 +1,6 @@
 import { writeFileSync } from "node:fs";
 
-import { createApi } from "./app";
+import { createApi, type ApiDeps } from "./app";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
 
 export const SPEC_PATH = "docs/api/openapi.json";
@@ -11,6 +11,22 @@ export function generateSpec(): string {
     reportError: () => {},
     checkHealth: () => Promise.reject(new Error("Not wired for the spec")),
     build: { version: "spec", region: "spec" },
+    clock: { now: () => new Date(0) },
+    auth: {
+      verifier: { verify: () => Promise.resolve(null) },
+      provider: new Proxy({} as ApiDeps["auth"]["provider"], {
+        get: () => () => Promise.reject(new Error("Not wired for the spec")),
+      }),
+    },
+    signIn: () => Promise.reject(new Error("Not wired for the spec")),
+    signOut: () => Promise.resolve(),
+    getMe: () => Promise.reject(new Error("Not wired for the spec")),
+    sendSignInLink: () => Promise.reject(new Error("Not wired for the spec")),
+    sendPasswordReset: () =>
+      Promise.reject(new Error("Not wired for the spec")),
+    completeEmailLink: () =>
+      Promise.reject(new Error("Not wired for the spec")),
+    changePassword: () => Promise.reject(new Error("Not wired for the spec")),
   });
   const document = api.getOpenAPI31Document(OPENAPI_DOCUMENT);
   return `${JSON.stringify(document, null, 2)}\n`;

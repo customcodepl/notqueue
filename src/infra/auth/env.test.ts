@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  LOCAL_PUBLISHABLE_KEY,
+  LOCAL_SUPABASE_URL,
+  readAuthConfig,
+} from "./env";
+
+describe("readAuthConfig", () => {
+  it("falls back to the local stack outside CI and Vercel", () => {
+    expect(readAuthConfig({})).toEqual({
+      url: LOCAL_SUPABASE_URL,
+      publishableKey: LOCAL_PUBLISHABLE_KEY,
+    });
+  });
+
+  it("requires both values in CI and on Vercel", () => {
+    expect(() => readAuthConfig({ CI: "true" })).toThrow(
+      "SUPABASE_URL is not set",
+    );
+    expect(() =>
+      readAuthConfig({ VERCEL: "1", SUPABASE_URL: "https://p.supabase.co" }),
+    ).toThrow("SUPABASE_PUBLISHABLE_KEY is not set");
+  });
+
+  it("accepts https URLs and strips a trailing slash", () => {
+    expect(
+      readAuthConfig({
+        VERCEL: "1",
+        SUPABASE_URL: "https://p.supabase.co/",
+        SUPABASE_PUBLISHABLE_KEY: "sb_publishable_p",
+      }),
+    ).toEqual({
+      url: "https://p.supabase.co",
+      publishableKey: "sb_publishable_p",
+    });
+  });
+
+  it("rejects plain http outside the local stack, without printing the value", () => {
+    try {
+      readAuthConfig({ SUPABASE_URL: "http://p.supabase.co" });
+      expect.unreachable();
+    } catch (error) {
+      expect((error as Error).message).not.toContain("p.supabase.co");
+    }
+  });
+});

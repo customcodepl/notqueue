@@ -32,11 +32,31 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 3. In the same editor, run `begin; set local role notqueue_api; select count(*) from app.venues; rollback;`.
    - **Expected:** `permission denied for schema app`: the runtime role sees nothing without the tenant helper.
 4. Locally: `pnpm db:start && pnpm db:migrate && pnpm test:integration`.
-   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced.
+   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced. From F-AUTH-LOGIN on, `profiles` is registered as a user-scoped table and covered by the user-isolation tests (`user-isolation.int.test.ts`).
 5. After `DATABASE_URL` for Preview was switched to `notqueue_api`, redeploy the latest preview and open its `/api/v1/health`.
    - **Expected:** 200 with `"status": "ok"`. Only then switch Production.
 6. Open https://notqueue.vercel.app/api/v1/health after `DATABASE_URL` for Production was switched to `notqueue_api` and production redeployed.
    - **Expected:** 200 with `"status": "ok"`; in the production SQL editor, `select usename, count(*) from pg_stat_activity where usename = 'notqueue_api' group by 1` shows the role's connections.
+
+### Staff authentication (F-AUTH-LOGIN)
+Test data: the staging test user (`E2E_STAFF_EMAIL`) for the automated steps; for the manual steps, a staging user with an inbox you can read on a phone (create it in Supabase → Authentication → Users → "Add user", "Auto Confirm User" on). Supabase Auth of the staging project is configured as in the README ("Secrets and variables").
+
+7. _Automated_ (`e2e/auth.spec.ts`): open `/app` on the preview while signed out.
+   - **Expected:** redirect to `/login?next=%2Fapp` with the heading "Zaloguj się".
+8. _Automated_: on `/login`, sign in with the test user's address and a wrong password.
+   - **Expected:** "Nieprawidłowy e-mail lub hasło." under the form; the URL stays `/login`.
+9. _Automated_: sign in with the right password, then press "Wyloguj" and open `/app` again.
+   - **Expected:** `/app` shows "Zalogowano jako <address>"; after signing out, `/app` redirects to `/login` again.
+10. On a phone, on `/login` with the language set to English, enter your address and press "Email me a sign-in link".
+    - **Expected:** "Check your inbox" with the masked address. Within a minute, an email "Link do logowania · Sign-in link — notqueue" arrives from the Brevo sender, in Polish and English, and is not in spam; its headers show `spf=pass` and `dkim=pass`. The link opens `/app` signed in. Opening the same link again lands on `/login` with "This link has expired or was already used".
+11. On `/login`, enter the address and press "Forgot your password?"; open the "Ustaw nowe hasło · Set a new password" email.
+    - **Expected:** the link opens "Set a new password". `abcdefghij` is refused with "The password needs both letters and digits."; a valid password is saved, and signing in with it works.
+12. Signed in on the phone, close the browser completely, reopen it and open `/app`.
+    - **Expected:** still signed in.
+13. Sign in on a second device (a laptop), then sign out on the phone.
+    - **Expected:** the laptop stays signed in; on the phone, `/app` redirects to `/login`.
+14. Signed out, open `/api/v1/me` on the preview.
+    - **Expected:** 401 problem+json with `"code": "unauthenticated"`.
 
 ## Runs
 | Date | Result | Notes |

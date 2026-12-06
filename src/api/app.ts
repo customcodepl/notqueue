@@ -2,14 +2,53 @@ import { OpenAPIHono } from "@hono/zod-openapi";
 import type { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 
+import type { ChangePassword } from "@/application/auth/change-password";
+import type {
+  CompleteEmailLink,
+  SendPasswordReset,
+  SendSignInLink,
+} from "@/application/auth/email-links";
+import type { GetMe } from "@/application/auth/get-me";
+import type { SignInWithPassword } from "@/application/auth/sign-in";
+import type { SignOut } from "@/application/auth/sign-out";
 import type { CheckHealth } from "@/application/health/check-health";
+import {
+  AuthUnavailableError,
+  type AccessTokenVerifier,
+  type AuthProvider,
+} from "@/application/ports/auth-provider";
 import type { ErrorReporter } from "@/application/ports/error-reporter";
+import type { Clock } from "@/core/time/clock";
 
 import type { ApiEnv } from "./context";
+import { authenticate } from "./middleware/authenticate";
 import { noStore } from "./middleware/no-store";
+import { originCheck } from "./middleware/origin-check";
 import { requestId, requestIdOf } from "./middleware/request-id";
 import { ApiProblem, PROBLEM_CONTENT_TYPE, toProblemBody } from "./problems";
+import {
+  refreshHandler,
+  refreshRoute,
+  signInHandler,
+  signInRoute,
+  signOutHandler,
+  signOutRoute,
+} from "./routes/auth";
+import {
+  callbackHandler,
+  callbackRoute,
+  emailLinkHandler,
+  emailLinkRoute,
+  passwordResetHandler,
+  passwordResetRoute,
+} from "./routes/email-links";
 import { type BuildInfo, healthHandler, healthRoute } from "./routes/health";
+import {
+  changePasswordHandler,
+  changePasswordRoute,
+  meHandler,
+  meRoute,
+} from "./routes/me";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
 
 export const API_BASE_PATH = "/api/v1";
@@ -19,6 +58,16 @@ export interface ApiDeps {
   reportError: ErrorReporter;
   checkHealth: CheckHealth;
   build: BuildInfo;
+  clock: Clock;
+  /** Supabase Auth behind ports (ADR-0029). */
+  auth: { verifier: AccessTokenVerifier; provider: AuthProvider };
+  signIn: SignInWithPassword;
+  signOut: SignOut;
+  getMe: GetMe;
+  sendSignInLink: SendSignInLink;
+  sendPasswordReset: SendPasswordReset;
+  completeEmailLink: CompleteEmailLink;
+  changePassword: ChangePassword;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -49,7 +98,15 @@ export function createApi(deps: ApiDeps) {
     },
   }).basePath(API_BASE_PATH);
 
-  app.use("*", requestId, noStore);
+  // Authentication right after the request ID (F-FOUND-API plan); the
+  // Origin check needs to know whether the request used cookies.
+  app.use(
+    "*",
+    requestId,
+    noStore,
+    authenticate({ ...deps.auth, clock: deps.clock }),
+    originCheck,
+  );
 
   // Hono answers an unsupported method on a known path with 404 as well.
   app.notFound((c) => problemResponse(c, new ApiProblem("not_found")));
@@ -58,6 +115,8 @@ export function createApi(deps: ApiDeps) {
     let problem: ApiProblem;
     if (error instanceof ApiProblem) {
       problem = error;
+    } else if (error instanceof AuthUnavailableError) {
+      problem = new ApiProblem("auth_unavailable", { cause: error });
     } else if (error instanceof HTTPException && error.status === 400) {
       // E.g. a malformed JSON body, rejected before the schema runs.
       problem = new ApiProblem("validation_failed", { errors: [] });
@@ -74,6 +133,14 @@ export function createApi(deps: ApiDeps) {
   });
 
   app.openapi(healthRoute, healthHandler(deps));
+  app.openapi(signInRoute, signInHandler(deps));
+  app.openapi(signOutRoute, signOutHandler(deps));
+  app.openapi(refreshRoute, refreshHandler);
+  app.openapi(emailLinkRoute, emailLinkHandler(deps));
+  app.openapi(passwordResetRoute, passwordResetHandler(deps));
+  app.openapi(callbackRoute, callbackHandler(deps));
+  app.openapi(meRoute, meHandler(deps));
+  app.openapi(changePasswordRoute, changePasswordHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

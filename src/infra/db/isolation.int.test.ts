@@ -14,6 +14,7 @@ import {
   seedTwoTenants,
   TENANT_TABLES,
   testDatabaseUrl,
+  USER_TABLES,
   type TenantTable,
 } from "./testing";
 import type { Tx } from "./transaction";
@@ -162,6 +163,7 @@ describe("the catalog of schema app", () => {
     `);
     const registered = new Set([
       ...TENANT_TABLES.map((table) => table.table),
+      ...USER_TABLES.map((table) => table.table),
       ...Object.keys(NON_TENANT_TABLES),
     ]);
     for (const row of rows) {
@@ -173,7 +175,7 @@ describe("the catalog of schema app", () => {
       );
       expect(
         registered.has(row.name),
-        `app.${row.name} is missing from TENANT_TABLES (src/infra/db/testing/tenant-tables.ts)`,
+        `app.${row.name} is missing from TENANT_TABLES (testing/tenant-tables.ts) or USER_TABLES (testing/users.ts)`,
       ).toBe(true);
     }
   });

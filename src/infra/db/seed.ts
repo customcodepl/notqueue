@@ -1,4 +1,9 @@
 import { parseOrgId } from "@/core/tenancy/ids";
+import {
+  DEMO_STAFF_EMAIL,
+  DEMO_STAFF_PASSWORD,
+  seedDemoStaff,
+} from "@/infra/auth/demo-staff";
 import { DEFAULT_VENUE_SETTINGS } from "@/core/tenancy/venue";
 
 import { createDb, isLocalDatabaseUrl, type Db } from "./client";
@@ -43,7 +48,12 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   }
   const { db, pool } = createDb(url, 1);
   seedDemo(db)
-    .then(() => console.log("Demo tenant seeded."))
+    .then(seedDemoStaff)
+    .then(() =>
+      console.log(
+        `Demo tenant seeded. Staff sign-in: ${DEMO_STAFF_EMAIL} / ${DEMO_STAFF_PASSWORD}`,
+      ),
+    )
     .catch((error: unknown) => {
       // Only the message: errors from pg can include connection details.
       console.error(

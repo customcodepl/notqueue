@@ -43,11 +43,13 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      # Postgres plus Auth (for the auth schema); nothing else is used yet (ADR-0012).
+      # Postgres, Auth, Kong (the gateway on port 54321 that serves Auth) and
+      # Mailpit (the inbox for sign-in links, F-AUTH-LOGIN); nothing else is
+      # used yet (ADR-0012).
       - name: Start Supabase local stack
         run: >-
           pnpm exec supabase start
-          -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: pnpm db:migrate
       - run: pnpm test:integration
       - name: Check that migrations match the schema
@@ -62,20 +64,33 @@ jobs:
   e2e:
     name: Build and E2E
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Browsers and their system packages come preinstalled; installing them
-    # with apt on the runner is slow and flaky. The tag must match the
-    # @playwright/test version in pnpm-lock.yaml.
-    container:
-      image: mcr.microsoft.com/playwright:v1.64.0-noble@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
-      options: --ipc=host
+    timeout-minutes: 25
     env:
-      HOME: /root
+      # The local stack started below; never a hosted database.
+      MIGRATIONS_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
+      # Sign-in E2E needs Auth, Postgres and Mailpit (F-AUTH-LOGIN): the same
+      # services as the integration job.
+      - name: Start Supabase local stack
+        run: >-
+          pnpm exec supabase start
+          -x realtime,storage-api,imgproxy,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+      - run: pnpm db:migrate
       - run: pnpm build
-      - run: pnpm e2e
+      # Browsers and their system packages come preinstalled in the Playwright
+      # image; installing them with apt on the runner is slow and flaky. The
+      # host network reaches the stack and the app on 127.0.0.1, and the
+      # checkout is mounted at the same path, so the build runs as built. The
+      # tag must match the @playwright/test version in pnpm-lock.yaml.
+      - name: Run E2E in the Playwright image
+        run: >-
+          docker run --rm --network host --ipc=host
+          -e CI=true -e HOME=/root
+          -v "$PWD:$PWD" -w "$PWD"
+          mcr.microsoft.com/playwright:v1.64.0-noble@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
+          bash -c "corepack enable && pnpm e2e"
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()

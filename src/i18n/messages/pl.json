@@ -10,7 +10,13 @@
     "validation_failed": "Sprawdź wprowadzone dane i spróbuj ponownie.",
     "not_found": "Nie znaleźliśmy tego, czego szukasz.",
     "internal_error": "Coś poszło nie tak. Spróbuj ponownie za chwilę.",
-    "service_unavailable": "Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę."
+    "service_unavailable": "Usługa jest chwilowo niedostępna. Spróbuj ponownie za chwilę.",
+    "unauthenticated": "Zaloguj się, aby kontynuować.",
+    "invalid_credentials": "Nieprawidłowy e-mail lub hasło.",
+    "email_not_confirmed": "Najpierw potwierdź adres e-mail, a potem się zaloguj.",
+    "origin_mismatch": "To żądanie zostało zablokowane. Odśwież stronę i spróbuj ponownie.",
+    "rate_limited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
+    "auth_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę."
   },
   "localeSwitcher": {
     "label": "Język",
@@ -18,6 +24,49 @@
       "pl": "Polski",
       "en": "English"
     }
+  },
+  "login": {
+    "title": "Zaloguj się",
+    "email": "E-mail",
+    "password": "Hasło",
+    "submit": "Zaloguj się",
+    "forgotPassword": "Nie pamiętasz hasła?",
+    "or": "Albo zaloguj się bez hasła",
+    "sendLink": "Wyślij link do logowania",
+    "emailRequired": "Najpierw wpisz adres e-mail.",
+    "linkInvalid": "Ten link wygasł albo został już użyty. Poproś o nowy."
+  },
+  "checkEmail": {
+    "title": "Sprawdź skrzynkę",
+    "sentLink": "Jeśli {email} ma konto w notqueue, wysłaliśmy na niego link do logowania.",
+    "sentReset": "Jeśli {email} ma konto w notqueue, wysłaliśmy na niego link do ustawienia nowego hasła.",
+    "yourAddress": "Twój adres",
+    "validity": "Link działa raz, przez {minutes, plural, one {# minutę} few {# minuty} many {# minut} other {# minuty}}.",
+    "spam": "Nie widzisz wiadomości? Sprawdź folder spam.",
+    "resend": "Wyślij ponownie",
+    "resendIn": "Wyślij ponownie za {seconds, plural, one {# sekundę} few {# sekundy} many {# sekund} other {# sekundy}}",
+    "resent": "Wysłaliśmy kolejny link.",
+    "back": "Wróć do logowania"
+  },
+  "accountPassword": {
+    "title": "Ustaw nowe hasło",
+    "newPassword": "Nowe hasło",
+    "hint": "Co najmniej {min} znaków, w tym litery i cyfry.",
+    "submit": "Zapisz hasło",
+    "saved": "Hasło zostało zmienione.",
+    "continue": "Przejdź dalej",
+    "problems": {
+      "too_short": "Hasło jest za krótkie. Użyj co najmniej {min} znaków.",
+      "too_long": "Hasło jest za długie.",
+      "needs_letter_and_digit": "Hasło musi zawierać litery i cyfry.",
+      "weak_password": "Wybierz inne hasło."
+    }
+  },
+  "staffHome": {
+    "title": "Start",
+    "signedInAs": "Zalogowano jako {email}",
+    "changePassword": "Zmień hasło",
+    "signOut": "Wyloguj"
   },
   "globalError": {
     "heading": "Coś poszło nie tak.",

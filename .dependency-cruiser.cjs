@@ -88,11 +88,11 @@ module.exports = {
     {
       name: "raw-transaction-outside-scoped-helpers",
       comment:
-        "Database access goes through withTenantTransaction or withPlatformTransaction (ADR-0022); the raw withTransaction is for them and for tests. Importing the Tx type is fine.",
+        "Database access goes through withTenantTransaction, withPlatformTransaction or withUserTransaction (ADR-0022, ADR-0030); the raw withTransaction is for them and for tests. Importing the Tx type is fine.",
       severity: "error",
       from: {
         pathNot:
-          "^src/infra/db/((tenant|platform)-transaction\\.ts$|testing/)|\\.int\\.test\\.ts$",
+          "^src/infra/db/((tenant|platform|user)-transaction\\.ts$|testing/)|\\.int\\.test\\.ts$",
       },
       to: {
         path: "^src/infra/db/transaction\\.ts$",
@@ -109,6 +109,37 @@ module.exports = {
           "^src/infra/db/(unit-of-work\\.ts$|testing/)|\\.int\\.test\\.ts$",
       },
       to: { path: "^src/infra/db/platform-transaction\\.ts$" },
+    },
+    {
+      name: "user-transaction-outside-its-unit-of-work",
+      comment:
+        "User-scoped access only through UserUnitOfWork (ADR-0030); tests may use the helper directly.",
+      severity: "error",
+      from: {
+        pathNot:
+          "^src/infra/db/(unit-of-work\\.ts$|testing/)|\\.int\\.test\\.ts$",
+      },
+      to: { path: "^src/infra/db/user-transaction\\.ts$" },
+    },
+    {
+      name: "auth-adapter-outside-composition-root",
+      comment:
+        "The Supabase Auth adapter, verifier and admin calls are wired only in the composition root (ADR-0015, ADR-0029); the local seed and tests may use them directly.",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot:
+          "^src/(server/|infra/auth/|infra/db/seed\\.ts$)|\\.(int\\.)?test\\.ts$",
+      },
+      to: { path: "^src/infra/auth/" },
+    },
+    {
+      name: "jose-outside-auth-adapter",
+      comment:
+        "Token handling stays in infra/auth (ADR-0029), so no JWT library reaches other layers or the browser bundle.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/infra/auth/" },
+      to: { path: "node_modules/jose/" },
     },
     {
       name: "platform-port-outside-platform-module",

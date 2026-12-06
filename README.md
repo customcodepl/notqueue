@@ -59,6 +59,11 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
   - The layering is `core` (pure domain) → `application` (use cases) → `infra` (DB, realtime, channels) → `api` / `app` (HTTP, UI).
   - A composition root (`src/server/`) creates the `infra` adapters and hands them to the use cases and the API, so `api` and `app` never import `infra` ([ADR-0015](docs/adr/0015-composition-root.md)).
   - The web UI uses the same API that native apps and integrations will use.
+- **Authentication.** Staff, admins and the operator have individual Supabase Auth accounts: email and password, or a one-time email link; a forgotten password is reset by email link ([F-AUTH-LOGIN](docs/features/F-AUTH-LOGIN/plan.md)).
+  - The browser never talks to Supabase. The API signs users in server-side and keeps the tokens in HttpOnly, `SameSite=Lax` cookies (`__Host-` prefix on HTTPS), refreshing an expired access token on the next request; other clients send `Authorization: Bearer` with the same token. Tokens are verified locally against the project's JWKS ([ADR-0029](docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)).
+  - Unsafe requests with session cookies must come from the app's own origin. Server Components read the same session through `src/server/session.ts`.
+  - Data that belongs to a person rather than a tenant (`profiles`) is reached as the role `app_user` with a transaction-local user ID ([ADR-0030](docs/adr/0030-user-scoped-transactions.md)).
+  - Sign-in and reset emails go through Brevo as Supabase Auth's custom SMTP ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)).
 - **Real-time.** State changes write domain events to an **outbox** in the same transaction. See [ADR-0006](docs/adr/0006-transactional-outbox.md) and [ADR-0007](docs/adr/0007-realtime-changed-signal.md).
   - A dispatcher sends a small "changed" broadcast to Supabase Realtime: a private channel per venue for staff and a public channel per queue for customers.
   - Clients refetch through the API. Polling and refetch-on-focus are the fallback.
@@ -81,7 +86,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 
 ## Data residency & GDPR
 
-- All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
+- All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU, Brevo (France) for auth emails. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
 - Each venue's organization is the **data controller**; the platform is the **processor**. We provide a DPA, a subprocessor list and a privacy notice template.
 - **Minimization:** each venue chooses which contact fields are required, optional or hidden. No PII appears in realtime payloads, URLs, logs or error reports.
 - **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept.
@@ -105,19 +110,19 @@ Requires Node 24 (see `.nvmrc`), corepack and Docker (local Supabase stack).
 corepack enable
 pnpm install                                  # also installs the commit-msg hook
 pnpm exec playwright install chromium webkit  # once, for E2E
-pnpm db:start && pnpm db:migrate              # local Supabase stack with the app schema
-pnpm db:seed                                  # optional: one demo tenant
+pnpm db:start && pnpm db:migrate              # local Supabase stack with the app schema (Auth, Postgres, Mailpit)
+pnpm db:seed                                  # optional: one demo tenant and the staff user staff@demo.local / notqueue-demo-1
 pnpm dev                                      # http://localhost:3000, API at /api/v1 (health: /api/v1/health)
 pnpm check                                    # every check and test (list in CLAUDE.md "Commands")
 pnpm docs:map                                 # docs mapped to this branch's changes (a hint for the docs reviewer)
-pnpm e2e                                      # Playwright on desktop, phone and tablet profiles
+pnpm e2e                                      # Playwright on desktop, phone and tablet profiles (needs the local stack)
 ```
 
 All scripts are listed in [CLAUDE.md](CLAUDE.md#commands).
 
 ### CI/CD
 
-- **Every PR:** GitHub Actions run format, lint, typecheck, layer boundaries, unit tests, integration tests on the Supabase local stack with a check that migrations match the schema, build and E2E, check the docs (`pnpm docs:check`) and the translation catalogs (`pnpm i18n:check`), and check that the PR title is a Conventional Commit. Before opening a PR, a hook stops the first `gh pr create` and asks for the read-only `docs-reviewer` agent, which compares the branch with the living docs; each finding is fixed or answered in the PR's "Docs" section ([ADR-0021](docs/adr/0021-documentation-review-by-a-reviewer-agent.md)). The Vercel Git integration deploys a preview (`fra1`, behind Vercel Authentication) against the Supabase staging project; once it is ready, "Preview E2E" runs the Playwright suite against it and reports a commit status on the PR ([ADR-0020](docs/adr/0020-stage-demos-partly-automated-on-previews.md)).
+- **Every PR:** GitHub Actions run format, lint, typecheck, layer boundaries, unit tests, integration tests on the Supabase local stack with a check that migrations match the schema, build and E2E (also on the local stack: Auth, Postgres and Mailpit, with Playwright run from its image on the host network), check the docs (`pnpm docs:check`) and the translation catalogs (`pnpm i18n:check`), and check that the PR title is a Conventional Commit. Before opening a PR, a hook stops the first `gh pr create` and asks for the read-only `docs-reviewer` agent, which compares the branch with the living docs; each finding is fixed or answered in the PR's "Docs" section ([ADR-0021](docs/adr/0021-documentation-review-by-a-reviewer-agent.md)). The Vercel Git integration deploys a preview (`fra1`, behind Vercel Authentication) against the Supabase staging project; once it is ready, "Preview E2E" runs the Playwright suite against it, signing in as the staging test user, and reports a commit status on the PR ([ADR-0020](docs/adr/0020-stage-demos-partly-automated-on-previews.md)).
 - **Merge to `main`:** the deploy workflow migrates the staging database (`pnpm db:migrate` over TLS with the pinned Supabase CA), waits for approval in the GitHub `production` environment, migrates the production database, then builds and deploys production with the Vercel CLI and runs a smoke check ([ADR-0010](docs/adr/0010-deploy-pipeline-without-staging-deployment.md)). Vercel never deploys `main` on its own (`vercel.json`).
 - **Monitoring:** errors go to Sentry EU without PII; a Sentry uptime monitor watches `/api/v1/health` in production, which also checks the database. The post-deploy smoke check requires `/api/v1/health` to answer 200 from `fra1` with the deployed commit.
 - Secrets and variables: see below.
@@ -140,8 +145,18 @@ Set by the product owner, never committed (values never appear here).
 | Vercel (preview) | `DATABASE_URL` | secret | Supabase staging, transaction pooler URL (port 6543), user `notqueue_api.<project-ref>` from F-TENANT-CORE; added in F-FOUND-DB |
 | Vercel (production) | `DATABASE_URL` | secret | Supabase production, transaction pooler URL (port 6543), user `notqueue_api.<project-ref>` from F-TENANT-CORE; added in F-FOUND-DB |
 | Vercel (optional) | `DATABASE_POOL_MAX` | variable | Pool size per function instance, default 5 (F-FOUND-DB); not set |
+| Vercel (preview) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase staging project URL and publishable key, used server-side only (F-AUTH-LOGIN, ADR-0029) |
+| Vercel (production) | `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` | variables | Supabase production project URL and publishable key, used server-side only (F-AUTH-LOGIN) |
+| GitHub repo | `E2E_STAFF_EMAIL`, `E2E_STAFF_PASSWORD` | secrets | The staging test user "Preview E2E" signs in with (F-AUTH-LOGIN decision 8); created once in the staging project, with no other access. Repository secrets, so the job doesn't get the `staging` environment's database URL |
 
-Sentry org and project slugs live in `next.config.ts` (not secret). Supabase app keys (URL, publishable and secret keys) are added by F-AUTH-LOGIN when code uses them. Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
+Sentry org and project slugs live in `next.config.ts` (not secret). Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
+
+Supabase Auth in the hosted projects is set by hand to match `supabase/config.toml` (F-AUTH-LOGIN):
+- sign-up off, email confirmations on, asymmetric (ECC P-256) JWT signing keys;
+- passwords of at least 10 characters with letters and digits; email OTP expiry 900 s;
+- site URL and redirect allow-list: production `https://notqueue.vercel.app/**`; staging the preview URLs `https://notqueue-*-notqueue.vercel.app/**`;
+- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md));
+- the "Magic link" and "Reset password" templates from `supabase/templates/` (one bilingual email each).
 
 ## Documentation
 

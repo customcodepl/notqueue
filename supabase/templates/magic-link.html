@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="pl">
+  <body
+    style="
+      margin: 0;
+      padding: 24px;
+      background: #fffbf5;
+      font-family: Inter, Arial, sans-serif;
+      color: #1c1917;
+    "
+  >
+    <h1 style="margin: 0 0 16px; font-size: 22px">Zaloguj się do notqueue</h1>
+    <p style="margin: 0 0 16px; font-size: 16px; line-height: 24px">
+      Kliknij przycisk, aby się zalogować. Link działa przez 15 minut i tylko
+      raz.
+    </p>
+    <p style="margin: 0 0 24px">
+      <a
+        href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=magiclink"
+        style="
+          display: inline-block;
+          padding: 14px 24px;
+          border-radius: 9999px;
+          background: #c2410c;
+          color: #ffffff;
+          font-weight: 700;
+          text-decoration: none;
+        "
+        >Zaloguj się</a
+      >
+    </p>
+    <p
+      style="
+        margin: 0 0 32px;
+        font-size: 14px;
+        line-height: 20px;
+        color: #57534e;
+      "
+    >
+      Jeśli to nie Ty prosiłeś o link, zignoruj tę wiadomość.
+    </p>
+    <hr style="border: none; border-top: 1px solid #e7e5e4; margin: 0 0 24px" />
+    <h2 lang="en" style="margin: 0 0 16px; font-size: 18px">
+      Sign in to notqueue
+    </h2>
+    <p lang="en" style="margin: 0 0 16px; font-size: 16px; line-height: 24px">
+      Use the button above or
+      <a
+        href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&amp;type=magiclink"
+        style="color: #9a3412"
+        >this link</a
+      >
+      to sign in. It works once, for 15 minutes.
+    </p>
+    <p
+      lang="en"
+      style="margin: 0; font-size: 14px; line-height: 20px; color: #57534e"
+    >
+      If you didn't ask for it, ignore this email.
+    </p>
+  </body>
+</html>
