@@ -59,6 +59,11 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
   - The layering is `core` (pure domain) → `application` (use cases) → `infra` (DB, realtime, channels) → `api` / `app` (HTTP, UI).
   - A composition root (`src/server/`) creates the `infra` adapters and hands them to the use cases and the API, so `api` and `app` never import `infra` ([ADR-0015](docs/adr/0015-composition-root.md)).
   - The web UI uses the same API that native apps and integrations will use.
+- **Authentication.** Staff, admins and the operator have individual Supabase Auth accounts: email and password, or a one-time email link; a forgotten password is reset by email link ([F-AUTH-LOGIN](docs/features/F-AUTH-LOGIN/plan.md)).
+  - The browser never talks to Supabase. The API signs users in server-side and keeps the tokens in HttpOnly, `SameSite=Lax` cookies (`__Host-` prefix on HTTPS), refreshing an expired access token on the next request; other clients send `Authorization: Bearer` with the same token. Tokens are verified locally against the project's JWKS ([ADR-0029](docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)).
+  - Unsafe requests with session cookies must come from the app's own origin. Server Components read the same session through `src/server/session.ts`.
+  - Data that belongs to a person rather than a tenant (`profiles`) is reached as the role `app_user` with a transaction-local user ID ([ADR-0030](docs/adr/0030-user-scoped-transactions.md)).
+  - Sign-in and reset emails go through Brevo as Supabase Auth's custom SMTP ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)).
 - **Real-time.** State changes write domain events to an **outbox** in the same transaction. See [ADR-0006](docs/adr/0006-transactional-outbox.md) and [ADR-0007](docs/adr/0007-realtime-changed-signal.md).
   - A dispatcher sends a small "changed" broadcast to Supabase Realtime: a private channel per venue for staff and a public channel per queue for customers.
   - Clients refetch through the API. Polling and refetch-on-focus are the fallback.
@@ -81,7 +86,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 
 ## Data residency & GDPR
 
-- All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
+- All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU, Brevo (France) for auth emails. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
 - Each venue's organization is the **data controller**; the platform is the **processor**. We provide a DPA, a subprocessor list and a privacy notice template.
 - **Minimization:** each venue chooses which contact fields are required, optional or hidden. No PII appears in realtime payloads, URLs, logs or error reports.
 - **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept.
@@ -145,6 +150,13 @@ Set by the product owner, never committed (values never appear here).
 | GitHub repo | `E2E_STAFF_EMAIL`, `E2E_STAFF_PASSWORD` | secrets | The staging test user "Preview E2E" signs in with (F-AUTH-LOGIN decision 8); created once in the staging project, with no other access. Repository secrets, so the job doesn't get the `staging` environment's database URL |
 
 Sentry org and project slugs live in `next.config.ts` (not secret). Add a row when a workflow or `.env.example` starts using a new name; `pnpm docs:check` fails until it's here. In the hosted Supabase projects, SSL enforcement is on and the Data API is off (F-FOUND-DB), and the `notqueue_api` role has a password set by the product owner (F-TENANT-CORE; never in migrations).
+
+Supabase Auth in the hosted projects is set by hand to match `supabase/config.toml` (F-AUTH-LOGIN):
+- sign-up off, email confirmations on, asymmetric (ECC P-256) JWT signing keys;
+- passwords of at least 10 characters with letters and digits; email OTP expiry 900 s;
+- site URL and redirect allow-list: production `https://notqueue.vercel.app/**`; staging the preview URLs `https://notqueue-*-notqueue.vercel.app/**`;
+- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md));
+- the "Magic link" and "Reset password" templates from `supabase/templates/` (one bilingual email each).
 
 ## Documentation
 

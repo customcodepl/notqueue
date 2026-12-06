@@ -1,7 +1,7 @@
 # F-AUTH-LOGIN: Staff authentication
 
 - **Stage:** 1 (Tenancy, auth & operator console)
-- **Status:** plan approved (2026-11-20)
+- **Status:** done (2026-12-06); plan approved 2026-11-20
 - **Depends on:** F-FOUND-API (done), F-FOUND-DB (done)
 - **Unblocks:** F-AUTH-RBAC, and through it F-AUTH-INVITES, F-PLATFORM-CONSOLE and every staff, admin and operator endpoint
 - **ADRs:** [ADR-0004](../../adr/0004-business-logic-in-own-api.md), [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0014](../../adr/0014-api-conventions.md), [ADR-0015](../../adr/0015-composition-root.md), [ADR-0018](../../adr/0018-locale-resolved-per-request-without-locale-in-url.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md); new: [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md) (decision 2), [ADR-0030](../../adr/0030-user-scoped-transactions.md) (decision 4), [ADR-0031](../../adr/0031-brevo-for-auth-emails.md) (decision 5)
@@ -180,4 +180,22 @@ All recommendations were accepted. Decision 5: the product owner chose **Brevo**
 8. **E2E on previews:** recommended: a dedicated staging user `e2e-staff@…` whose credentials are GitHub environment secrets, signed in by the Playwright setup; its password is reset by the setup with the secret key before each run. Alternative: run sign-in E2E `@local` only (no secrets, but the preview's real Auth configuration goes unchecked).
 
 ## Deviations
-_To be filled in after implementation._
+Two decisions were changed by the product owner on 2026-12-06, during step 8 (items 1 and 2). The rest are implementation findings; none changes an ADR.
+
+1. **Decision 8, without the secret key.** The "Preview E2E" job runs code from any branch, so it must not hold the staging project's secret key. The staging test user is created once by hand, and the specs only sign in. `E2E_STAFF_EMAIL` and `E2E_STAFF_PASSWORD` are repository secrets, not `staging` environment secrets, which would also hand the job the database URL. `SUPABASE_SECRET_KEY` is gone from `.env.example`, the README and the code: the seed and the E2E setup use the local stack's fixed key.
+2. **E2E runs on the local Supabase stack, in CI too.** The "Build and E2E" job starts the stack and migrates it, then runs Playwright from its image with `docker run --network host`. `e2e/local-setup.ts` checks the stack and creates the demo staff user. The E2E server uses the local database, so the `@local` health spec checks 200 instead of 503 (the 503 path stays unit-tested). E2E serves on `127.0.0.1:3100`, which is in the Auth redirect allow-list.
+3. **No `@supabase/supabase-js`.** The adapter calls the Supabase Auth REST API with `fetch`: `auth-js` keeps a client-side session, and `updateUser` needs one stored. It is stateless, which also suits serverless functions. The dependency-cruiser rule keeps `src/infra/auth/` reachable only from `src/server/`.
+4. **No `APP_ORIGIN`.** The Origin check and the callback URL in email links use the origin of the request: the protocol of the request URL with the `Host` header (`src/api/request-origin.ts`). `next dev` and `next start` put `localhost` in the request URL, so a page opened on `127.0.0.1` looked cross-origin until the `Host` header was used. Supabase Auth's redirect allow-list limits which origins get links.
+5. **`GET /api/v1/auth/refresh`**, not POST: pages reach it through a redirect.
+6. **The callback takes no `next`.** The link goes to `/app`, or to `/account/password` after a reset. A sign-in link from `/login?next=…` therefore lands on `/app`; password sign-in still honours `next`.
+7. **One bilingual email per type** (`supabase/templates/magic-link.html` and `recovery.html`) instead of one per locale: Supabase Auth has one template per type and project. Link requests still carry `locale`, which the adapter doesn't use yet; it is there for per-locale emails later.
+8. **Mailpit, not Inbucket**, is the local stack's mail catcher (same port, 54324). CI no longer excludes `kong` and `mailpit` when it starts the stack.
+9. **Forms post with `method="post"` and stay disabled until hydration.** Before hydration a click submitted the login form natively as a GET, which put the password in the URL. `next.config.ts` also allows `127.0.0.1` as a dev origin, or `next dev` blocks its client scripts there.
+10. **File layout:**
+    - `requireAuth` lives in `middleware/authenticate.ts`, not `require-auth.ts`.
+    - The use cases are `auth/sign-in.ts`, `auth/email-links.ts` (link, reset and completion), `auth/sign-out.ts`, `auth/change-password.ts` and `auth/get-me.ts`.
+    - Link routes are in `routes/email-links.ts`.
+    - The demo staff account is in `infra/auth/demo-staff.ts`: Playwright can't load `seed.ts`, which uses `import.meta`.
+    - Screen messages use the namespaces `login`, `checkEmail`, `accountPassword` and `staffHome` instead of `auth.*`.
+    - The browser-bundle check is a Playwright spec (`e2e/bundle.spec.ts`) that reads the build E2E serves.
+11. **Until `0002` reaches staging,** previews can't create profiles, so password sign-in on a preview answers 500. Staging is migrated only when `main` is deployed (ADR-0010), so the sign-in spec on this PR's own preview can't pass before the merge.
