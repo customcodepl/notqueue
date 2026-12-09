@@ -24,7 +24,8 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `platform-transaction.ts`: `withPlatformTransaction(db, fn)`, as `app_platform` across tenants; only `unit-of-work.ts` and tests may import it.
 - `user-transaction.ts`: `withUserTransaction(db, userId, fn)`, as `app_user` with `app.user_id` set transaction-locally ([ADR-0030](../../docs/adr/0030-user-scoped-transactions.md)); only `unit-of-work.ts` and tests may import it.
 - `unit-of-work.ts`: `drizzleTenantUnitOfWork`, `drizzlePlatformUnitOfWork` and `drizzleUserUnitOfWork`, the ports use cases run their transactions through. `runAs` reads the member's active membership first ([ADR-0032](../../docs/adr/0032-authorization-model.md)).
-- `memberships.ts`: `findActor(tx, userId, orgId)`, the `Actor` behind an active membership.
+- `memberships.ts`: `findActor(tx, userId, orgId)`, the `Actor` behind an active membership, and `drizzleMembershipRepository(tx)`, a user's own memberships.
+- `organizations.ts`: `drizzleOrganizationRepository(tx, orgId)` and `drizzleVenueRepository(tx)`, the tenant transaction's organization and venues.
 - `profiles.ts`: `drizzleProfileRepository(tx, userId)`, the signed-in user's own profile.
 - `venue-mapper.ts`: venue rows to the domain `Venue` and back; rejects locale codes `core` doesn't support.
 - `database-health.ts`: `drizzleDatabaseHealth`, the `DatabaseHealth` port behind `/api/v1/health` (`select 1` with a timeout).

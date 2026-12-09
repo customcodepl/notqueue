@@ -64,6 +64,11 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
       Promise.reject(new Error("unexpected completeEmailLink")),
     ),
     changePassword: vi.fn(() => Promise.resolve({ ok: true as const })),
+    listMyMemberships: vi.fn(() => Promise.resolve([])),
+    getOrganization: vi.fn(() =>
+      Promise.reject(new Error("unexpected getOrganization")),
+    ),
+    getVenue: vi.fn(() => Promise.reject(new Error("unexpected getVenue"))),
     ...overrides,
   } satisfies ApiDeps;
 }

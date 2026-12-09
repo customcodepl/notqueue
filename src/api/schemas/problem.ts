@@ -1,6 +1,6 @@
 import { z } from "@hono/zod-openapi";
 
-import { PROBLEM_CODES } from "../problems";
+import { PROBLEM_CODES, PROBLEM_CONTENT_TYPE } from "../problems";
 
 /** The shared error response of every endpoint (RFC 9457, ADR-0014). */
 export const Problem = z
@@ -29,3 +29,11 @@ export const Problem = z
       .openapi({ description: "Failed fields of a validation error." }),
   })
   .openapi("Problem");
+
+/** An error response of a route declaration, with the `Problem` schema. */
+export function problemResponse(description: string) {
+  return {
+    description,
+    content: { [PROBLEM_CONTENT_TYPE]: { schema: Problem } },
+  };
+}

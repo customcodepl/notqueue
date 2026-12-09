@@ -16,6 +16,7 @@ import {
   NotAMemberError,
   NotFoundError,
 } from "@/application/authz/errors";
+import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
 import type { CheckHealth } from "@/application/health/check-health";
 import {
   AuthUnavailableError,
@@ -23,6 +24,8 @@ import {
   type AuthProvider,
 } from "@/application/ports/auth-provider";
 import type { ErrorReporter } from "@/application/ports/error-reporter";
+import type { GetOrganization } from "@/application/tenancy/get-organization";
+import type { GetVenue } from "@/application/tenancy/get-venue";
 import type { Clock } from "@/core/time/clock";
 
 import type { ApiEnv } from "./context";
@@ -54,7 +57,14 @@ import {
   meHandler,
   meRoute,
 } from "./routes/me";
+import { myMembershipsHandler, myMembershipsRoute } from "./routes/memberships";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
+import {
+  organizationHandler,
+  organizationRoute,
+  venueHandler,
+  venueRoute,
+} from "./routes/organizations";
 
 export const API_BASE_PATH = "/api/v1";
 
@@ -73,6 +83,10 @@ export interface ApiDeps {
   sendPasswordReset: SendPasswordReset;
   completeEmailLink: CompleteEmailLink;
   changePassword: ChangePassword;
+  /** Memberships and tenant reads (F-AUTH-RBAC, ADR-0032). */
+  listMyMemberships: ListMyMemberships;
+  getOrganization: GetOrganization;
+  getVenue: GetVenue;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -154,6 +168,9 @@ export function createApi(deps: ApiDeps) {
   app.openapi(callbackRoute, callbackHandler(deps));
   app.openapi(meRoute, meHandler(deps));
   app.openapi(changePasswordRoute, changePasswordHandler(deps));
+  app.openapi(myMembershipsRoute, myMembershipsHandler(deps));
+  app.openapi(organizationRoute, organizationHandler(deps));
+  app.openapi(venueRoute, venueHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

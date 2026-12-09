@@ -1,7 +1,15 @@
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { parseOrgId, parseVenueId } from "@/core/tenancy/ids";
+
+import { drizzleMembershipRepository } from "./memberships";
 import {
+  drizzleOrganizationRepository,
+  drizzleVenueRepository,
+} from "./organizations";
+import {
+  asTenant,
   asUser,
   createTestDb,
   INSUFFICIENT_PRIVILEGE,
@@ -206,6 +214,82 @@ describe("membership constraints", () => {
         sql`select 1 from app.membership_venues where membership_id = ${a.staffMembershipId}`,
       );
       expect(left.rows).toHaveLength(0);
+    });
+  });
+});
+
+describe("drizzleMembershipRepository.listMine", () => {
+  it("lists active memberships with the venues in scope", async () => {
+    await inRollback(db, async (tx) => {
+      const { a, b } = await seedTwoTenants(tx);
+      // A's staff member also joins B as admin, then A's membership is
+      // disabled: only B is listed, with both of its venues.
+      await tx.execute(
+        sql`insert into app.memberships (org_id, user_id, role)
+            values (${b.orgId}, ${a.staffUserId}, 'admin')`,
+      );
+      const before = await asUser(tx, a.staffUserId, (sp) =>
+        drizzleMembershipRepository(sp).listMine(),
+      );
+      expect(before).toEqual([
+        {
+          orgId: a.orgId,
+          orgName: "Tenant a",
+          role: "staff",
+          venues: [
+            { venueId: a.venueId, name: { pl: "Lokal a1", en: "Venue a1" } },
+          ],
+        },
+        {
+          orgId: b.orgId,
+          orgName: "Tenant b",
+          role: "admin",
+          venues: [
+            { venueId: b.venueId, name: { pl: "Lokal b1", en: "Venue b1" } },
+            {
+              venueId: b.secondVenueId,
+              name: { pl: "Lokal b2", en: "Venue b2" },
+            },
+          ],
+        },
+      ]);
+
+      await tx.execute(
+        sql`update app.memberships set status = 'disabled'
+            where user_id = ${a.staffUserId} and org_id = ${a.orgId}`,
+      );
+      const after = await asUser(tx, a.staffUserId, (sp) =>
+        drizzleMembershipRepository(sp).listMine(),
+      );
+      expect(after.map((membership) => membership.orgId)).toEqual([b.orgId]);
+    });
+  });
+});
+
+describe("tenant repositories", () => {
+  it("read the transaction's organization and its venues only", async () => {
+    await inRollback(db, async (tx) => {
+      const { a, b } = await seedTwoTenants(tx);
+      const orgId = parseOrgId(a.orgId);
+      await asTenant(tx, a.orgId, async (sp) => {
+        expect(await drizzleOrganizationRepository(sp, orgId).get()).toEqual({
+          id: orgId,
+          name: "Tenant a",
+          status: "active",
+        });
+        expect(
+          await drizzleOrganizationRepository(sp, parseOrgId(b.orgId)).get(),
+        ).toBeNull();
+        const venues = drizzleVenueRepository(sp);
+        expect((await venues.list()).map((venue) => venue.id)).toEqual([
+          a.venueId,
+          a.secondVenueId,
+        ]);
+        expect((await venues.get(parseVenueId(a.venueId)))?.slug).toMatch(
+          /^tenant-a1-/,
+        );
+        expect(await venues.get(parseVenueId(b.venueId))).toBeNull();
+      });
     });
   });
 });

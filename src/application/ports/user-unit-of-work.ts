@@ -1,4 +1,7 @@
 import type { Profile, UserId } from "@/core/auth/identity";
+import type { Role } from "@/core/authz/role";
+import type { LocalizedText } from "@/core/i18n/localized-text";
+import type { OrgId, VenueId } from "@/core/tenancy/ids";
 
 /** The signed-in user's own profile; RLS limits it to that user (ADR-0030). */
 export interface ProfileRepository {
@@ -7,10 +10,26 @@ export interface ProfileRepository {
   ensure(): Promise<Profile>;
 }
 
+/** One of the user's active memberships, with the venues it covers. */
+export interface MyMembership {
+  readonly orgId: OrgId;
+  readonly orgName: string;
+  readonly role: Role;
+  /** Ordered by slug. */
+  readonly venues: readonly { venueId: VenueId; name: LocalizedText }[];
+}
+
+/** The user's own memberships; RLS limits them to that user (ADR-0032). */
+export interface MembershipRepository {
+  /** Active memberships, ordered by organization name. */
+  listMine(): Promise<MyMembership[]>;
+}
+
 /** What a use case gets inside one user transaction. */
 export interface UserTransactionContext {
   readonly userId: UserId;
   readonly profiles: ProfileRepository;
+  readonly memberships: MembershipRepository;
 }
 
 /**

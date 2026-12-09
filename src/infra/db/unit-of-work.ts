@@ -1,23 +1,41 @@
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
 import { NotAMemberError } from "@/application/authz/errors";
-import type { TenantUnitOfWork } from "@/application/ports/tenant-unit-of-work";
+import type {
+  TenantTransactionContext,
+  TenantUnitOfWork,
+} from "@/application/ports/tenant-unit-of-work";
 import type { UserUnitOfWork } from "@/application/ports/user-unit-of-work";
+import type { OrgId } from "@/core/tenancy/ids";
 
 import type { Db } from "./client";
-import { findActor } from "./memberships";
+import { drizzleMembershipRepository, findActor } from "./memberships";
+import {
+  drizzleOrganizationRepository,
+  drizzleVenueRepository,
+} from "./organizations";
 import { drizzleEventOutbox } from "./outbox";
 import { withPlatformTransaction } from "./platform-transaction";
 import { drizzleProfileRepository } from "./profiles";
+import type { Tx } from "./transaction";
 import { withTenantTransaction } from "./tenant-transaction";
 import { withUserTransaction } from "./user-transaction";
 
 // All take a getter, so the database is touched only on first use.
 
+function tenantContext(tx: Tx, orgId: OrgId): TenantTransactionContext {
+  return {
+    orgId,
+    outbox: drizzleEventOutbox(tx),
+    organization: drizzleOrganizationRepository(tx, orgId),
+    venues: drizzleVenueRepository(tx),
+  };
+}
+
 export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
   return {
     run: (orgId, fn) =>
       withTenantTransaction(getDb(), orgId, (tx) =>
-        fn({ orgId, outbox: drizzleEventOutbox(tx) }),
+        fn(tenantContext(tx, orgId)),
       ),
     // The membership is read in the same transaction as the work, so a
     // disabled member is refused on their next request (ADR-0029, ADR-0032).
@@ -28,7 +46,7 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
         async (tx) => {
           const actor = await findActor(tx, userId, orgId);
           if (!actor) throw new NotAMemberError();
-          return fn({ orgId, outbox: drizzleEventOutbox(tx), actor });
+          return fn({ ...tenantContext(tx, orgId), actor });
         },
         { userId },
       ),
@@ -48,7 +66,11 @@ export function drizzleUserUnitOfWork(getDb: () => Db): UserUnitOfWork {
   return {
     run: (userId, fn) =>
       withUserTransaction(getDb(), userId, (tx) =>
-        fn({ userId, profiles: drizzleProfileRepository(tx, userId) }),
+        fn({
+          userId,
+          profiles: drizzleProfileRepository(tx, userId),
+          memberships: drizzleMembershipRepository(tx),
+        }),
       ),
   };
 }

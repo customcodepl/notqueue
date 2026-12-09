@@ -1,4 +1,9 @@
-import { and, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
+
+import type {
+  MembershipRepository,
+  MyMembership,
+} from "@/application/ports/user-unit-of-work";
 
 import type { UserId } from "@/core/auth/identity";
 import type { Actor } from "@/core/authz/authorize";
@@ -8,9 +13,9 @@ import {
   isScopeAllowed,
   selectedVenues,
 } from "@/core/authz/venue-scope";
-import { parseVenueId, type OrgId } from "@/core/tenancy/ids";
+import { parseOrgId, parseVenueId, type OrgId } from "@/core/tenancy/ids";
 
-import { memberships, membershipVenues } from "./schema";
+import { memberships, membershipVenues, organizations, venues } from "./schema";
 import type { Tx } from "./transaction";
 
 /**
@@ -58,4 +63,44 @@ export async function findActor(
     throw new Error("Membership scope not allowed for its role");
   }
   return { userId, orgId, role: first.role, venueScope };
+}
+
+/**
+ * The user transaction's own memberships (ADR-0032). RLS shows `app_user` only
+ * its memberships, and only the organizations and venues they cover, so the
+ * venue query needs no scope filter of its own.
+ */
+export function drizzleMembershipRepository(tx: Tx): MembershipRepository {
+  return {
+    listMine: async () => {
+      const rows = await tx
+        .select({
+          orgId: memberships.orgId,
+          orgName: organizations.name,
+          role: memberships.role,
+        })
+        .from(memberships)
+        .innerJoin(organizations, eq(organizations.id, memberships.orgId))
+        .where(eq(memberships.status, "active"))
+        .orderBy(asc(organizations.name), asc(organizations.id));
+      const venueRows = await tx
+        .select({ id: venues.id, orgId: venues.orgId, name: venues.name })
+        .from(venues)
+        .orderBy(asc(venues.slug));
+      return rows.map((row): MyMembership => {
+        if (!isRole(row.role)) throw new Error("Unknown membership role");
+        return {
+          orgId: parseOrgId(row.orgId),
+          orgName: row.orgName,
+          role: row.role,
+          venues: venueRows
+            .filter((venue) => venue.orgId === row.orgId)
+            .map((venue) => ({
+              venueId: parseVenueId(venue.id),
+              name: venue.name,
+            })),
+        };
+      });
+    },
+  };
 }
