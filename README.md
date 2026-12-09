@@ -64,6 +64,9 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
   - Unsafe requests with session cookies must come from the app's own origin. Server Components read the same session through `src/server/session.ts`.
   - Data that belongs to a person rather than a tenant (`profiles`) is reached as the role `app_user` with a transaction-local user ID ([ADR-0030](docs/adr/0030-user-scoped-transactions.md)).
   - Sign-in and reset emails go through Brevo as Supabase Auth's custom SMTP ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)): on staging now, on production once the product domain exists (F-RELEASE-READINESS).
+- **Authorization.** Each user has at most one membership per organization, with a role (`admin` or `staff`), a venue scope and a status; permissions are a map in code ([ADR-0032](docs/adr/0032-authorization-model.md)).
+  - Use cases check them inside the tenant transaction, which reads the caller's active membership first, so pages and the API make the same decisions and a disabled member loses access on the next request.
+  - Tenant endpoints carry the organization in the path (`/api/v1/orgs/{orgId}/…`); a non-member gets 404. Every route declares its access class (`public`, `user` or `tenant`), and a suite generated from the route list proves that no endpoint returns another tenant's data ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
 - **Real-time.** State changes write domain events to an **outbox** in the same transaction. See [ADR-0006](docs/adr/0006-transactional-outbox.md) and [ADR-0007](docs/adr/0007-realtime-changed-signal.md).
   - A dispatcher sends a small "changed" broadcast to Supabase Realtime: a private channel per venue for staff and a public channel per queue for customers.
   - Clients refetch through the API. Polling and refetch-on-focus are the fallback.

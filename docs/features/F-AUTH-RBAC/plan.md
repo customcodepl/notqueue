@@ -1,7 +1,7 @@
 # F-AUTH-RBAC: Roles & authorization
 
 - **Stage:** 1 (Tenancy, auth & operator console)
-- **Status:** plan approved (2026-12-09)
+- **Status:** done (2026-12-09); plan approved 2026-12-09
 - **Depends on:** F-TENANT-CORE (done), F-AUTH-LOGIN (done)
 - **Unblocks:** F-AUTH-INVITES, and through it F-PLATFORM-CONSOLE and F-STAFF-MGMT; F-VENUE-LOCALES, F-STAFF-DASHBOARD, F-REALTIME and every later staff or admin endpoint
 - **ADRs:** [ADR-0004](../../adr/0004-business-logic-in-own-api.md), [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0014](../../adr/0014-api-conventions.md), [ADR-0015](../../adr/0015-composition-root.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0030](../../adr/0030-user-scoped-transactions.md); new: [ADR-0032](../../adr/0032-authorization-model.md) (decisions 1–4 and 6), [ADR-0033](../../adr/0033-tenant-addressed-api-paths.md) (decisions 5 and 7)
@@ -227,3 +227,12 @@ Recorded during implementation; none changes an ADR.
 1. **`venues_org_id_id_key` moved to the top of `0003`.** drizzle-kit emitted the unique constraint after the composite foreign key that needs it, so the generated order fails. The drift check compares the schema with the snapshot, so the order in the SQL file doesn't affect it.
 2. **The isolation suite is `src/server/isolation.int.test.ts`, not `src/api/`.** It wires the real units of work into `createApi`, and only the composition root may import both `api` and `infra` (ADR-0015).
 3. **Suite checked against real breakage, locally only:** with the membership check in `runAs` replaced by an admin actor for anyone, 2 of 21 tests failed (both "404 for B's organization"); with the venue scope dropped from `getVenue`'s permission check, 1 failed (the staff member outside the scope). Both changes were reverted; no commit records them.
+4. **Authorization errors live in `src/application/authz/`**, not `core`: they are thrown by use cases and the unit of work, and `core` keeps `authorize`, which returns a result instead of throwing. `requirePermission` there turns the result into the error.
+5. **Shared use cases for pages: `src/server/use-cases.ts`.** `/app` calls `myMemberships` from it, the same instance `api.ts` hands to `/me/memberships`.
+6. **The demo tenant moved to `src/infra/db/demo-tenant.ts` and got a second venue.** Playwright can't load `seed.ts` (it uses `import.meta`), and the E2E setup now seeds memberships too. "Demo Bistro Ogród" is outside the venue staff member's scope, so the E2E spec and demo step 17 show the difference between the roles.
+7. **An extra commit, `test(e2e): check organization access over the api`**: demo step 16 has a deterministic HTTP result, so it became a Playwright spec (ADR-0020) instead of a manual step.
+8. **`problemResponse` moved to `src/api/schemas/problem.ts`** for the new routes; the F-AUTH-LOGIN routes keep their local helper.
+9. **Until `0003` reaches staging,** `/app` on previews fails for every signed-in user, so "Preview E2E" on this PR's own preview fails for the sign-in specs too (as F-AUTH-LOGIN deviation 11). Staging is migrated when `main` is deployed (ADR-0010); then the product owner runs the setup script in [Stage 1 demo](../../demos/stage-1.md#roles-and-authorization-f-auth-rbac), and "Preview E2E" is rerun.
+10. **Venue scope isn't in RLS**, as decision 4 says. The F-TENANT-CORE plan's "Out of scope" had assigned "venue scope in policies" to this feature; ADR-0032 records why it isn't.
+
+**After merge (product owner):** once "Migrate staging" has applied `0003`, run the setup script of the Stage 1 demo (F-AUTH-RBAC section) in the staging SQL editor, rerun "Preview E2E" on the latest preview, and run demo steps 15–18.
