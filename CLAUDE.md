@@ -78,7 +78,7 @@ db:reset:         pnpm db:reset          # wipe the local database and re-apply 
 db:seed:          pnpm db:seed           # one demo tenant and the staff user staff@demo.local on the local stack (refuses hosted databases)
 api:spec:         pnpm api:spec          # rewrite docs/api/openapi.json after a contract change (a test compares it)
 ```
-Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local stack and roll back each test ([ADR-0012](docs/adr/0012-integration-tests-on-supabase-local-stack.md)). Migrations are forward-only; never edit one that has been applied to staging.
+Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local stack and roll back each test ([ADR-0012](docs/adr/0012-integration-tests-on-supabase-local-stack.md)). Migrations are forward-only; never edit one that has been applied to staging. A new migration must sort after every one on `main`, or the migrator skips it silently (`migrations-journal.test.ts` fails): after rebasing onto newer migrations, regenerate it.
 
 ## Conventions that apply to every change
 - **Tenant isolation.**
