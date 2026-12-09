@@ -20,10 +20,11 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `client.ts`: the `pg` pool (transaction pooler at runtime, TLS with the pinned Supabase CA for hosted databases) and `getDb()` ([ADR-0013](../../docs/adr/0013-database-access-with-node-postgres.md)).
 - `env.ts`: reads and validates the database URLs; never prints them.
 - `transaction.ts`: `withTransaction` and the `Tx` type. Only the three scoped helpers and tests may call `withTransaction` (dependency-cruiser); adapters import just the type.
-- `tenant-transaction.ts`: `withTenantTransaction(db, orgId, fn)`, which runs as `app_tenant` with `app.org_id` set transaction-locally ([ADR-0022](../../docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
+- `tenant-transaction.ts`: `withTenantTransaction(db, orgId, fn, { userId })`, which runs as `app_tenant` with `app.org_id`, and `app.user_id` when given, set transaction-locally ([ADR-0022](../../docs/adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0030](../../docs/adr/0030-user-scoped-transactions.md)).
 - `platform-transaction.ts`: `withPlatformTransaction(db, fn)`, as `app_platform` across tenants; only `unit-of-work.ts` and tests may import it.
 - `user-transaction.ts`: `withUserTransaction(db, userId, fn)`, as `app_user` with `app.user_id` set transaction-locally ([ADR-0030](../../docs/adr/0030-user-scoped-transactions.md)); only `unit-of-work.ts` and tests may import it.
-- `unit-of-work.ts`: `drizzleTenantUnitOfWork`, `drizzlePlatformUnitOfWork` and `drizzleUserUnitOfWork`, the ports use cases run their transactions through.
+- `unit-of-work.ts`: `drizzleTenantUnitOfWork`, `drizzlePlatformUnitOfWork` and `drizzleUserUnitOfWork`, the ports use cases run their transactions through. `runAs` reads the member's active membership first ([ADR-0032](../../docs/adr/0032-authorization-model.md)).
+- `memberships.ts`: `findActor(tx, userId, orgId)`, the `Actor` behind an active membership.
 - `profiles.ts`: `drizzleProfileRepository(tx, userId)`, the signed-in user's own profile.
 - `venue-mapper.ts`: venue rows to the domain `Venue` and back; rejects locale codes `core` doesn't support.
 - `database-health.ts`: `drizzleDatabaseHealth`, the `DatabaseHealth` port behind `/api/v1/health` (`select 1` with a timeout).

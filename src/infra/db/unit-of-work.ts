@@ -1,8 +1,10 @@
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
+import { NotAMemberError } from "@/application/authz/errors";
 import type { TenantUnitOfWork } from "@/application/ports/tenant-unit-of-work";
 import type { UserUnitOfWork } from "@/application/ports/user-unit-of-work";
 
 import type { Db } from "./client";
+import { findActor } from "./memberships";
 import { drizzleEventOutbox } from "./outbox";
 import { withPlatformTransaction } from "./platform-transaction";
 import { drizzleProfileRepository } from "./profiles";
@@ -16,6 +18,19 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
     run: (orgId, fn) =>
       withTenantTransaction(getDb(), orgId, (tx) =>
         fn({ orgId, outbox: drizzleEventOutbox(tx) }),
+      ),
+    // The membership is read in the same transaction as the work, so a
+    // disabled member is refused on their next request (ADR-0029, ADR-0032).
+    runAs: (userId, orgId, fn) =>
+      withTenantTransaction(
+        getDb(),
+        orgId,
+        async (tx) => {
+          const actor = await findActor(tx, userId, orgId);
+          if (!actor) throw new NotAMemberError();
+          return fn({ orgId, outbox: drizzleEventOutbox(tx), actor });
+        },
+        { userId },
       ),
   };
 }
