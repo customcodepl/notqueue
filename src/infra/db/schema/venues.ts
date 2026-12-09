@@ -8,6 +8,7 @@ import {
   text,
   time,
   timestamp,
+  unique,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -15,7 +16,13 @@ import type { LocalizedText } from "@/core/i18n/localized-text";
 
 import { app } from "./app";
 import { organizations, recordStatus } from "./organizations";
-import { appPlatform, appTenant, currentOrgId } from "./roles";
+import {
+  appPlatform,
+  appTenant,
+  appUser,
+  currentOrgId,
+  currentUserId,
+} from "./roles";
 
 export const contactFieldPolicy = app.enum("contact_field_policy", [
   "required",
@@ -72,6 +79,8 @@ export const venues = app
     },
     (table) => [
       index("venues_org_id_idx").on(table.orgId),
+      // Target of the composite FK from membership_venues.
+      unique("venues_org_id_id_key").on(table.orgId, table.id),
       check(
         "venues_slug_format",
         sql`${table.slug} ~ '^[a-z0-9](?:[a-z0-9-]{1,48}[a-z0-9])$'`,
@@ -93,6 +102,19 @@ export const venues = app
         for: "select",
         to: appTenant,
         using: sql`${table.orgId} = ${currentOrgId}`,
+      }),
+      // A signed-in user's venues, through their active memberships (ADR-0032).
+      pgPolicy("venues_member", {
+        for: "select",
+        to: appUser,
+        using: sql`exists (select 1 from app.memberships m
+                   where m.org_id = ${table.orgId}
+                     and m.user_id = ${currentUserId}
+                     and m.status = 'active'
+                     and (m.venue_scope = 'all'
+                          or exists (select 1 from app.membership_venues mv
+                                     where mv.membership_id = m.id
+                                       and mv.venue_id = ${table.id})))`,
       }),
       pgPolicy("venues_platform", {
         for: "all",

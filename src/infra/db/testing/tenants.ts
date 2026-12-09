@@ -3,8 +3,15 @@ import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 
 import type { Db } from "../client";
-import { organizations, outboxEvents, venues } from "../schema";
+import {
+  memberships,
+  membershipVenues,
+  organizations,
+  outboxEvents,
+  venues,
+} from "../schema";
 import type { Tx } from "../transaction";
+import { insertAuthUser } from "./users";
 
 // The two-tenant isolation harness (ADR-0005, ADR-0012, ADR-0022). Seeding
 // runs as the owner inside the test's rolled-back transaction; `asTenant`
@@ -25,31 +32,76 @@ export async function insertOrganization(
 
 export interface SeededTenant {
   readonly orgId: string;
+  /** The venue the staff member is scoped to. */
   readonly venueId: string;
+  /** A venue outside the staff member's scope. */
+  readonly secondVenueId: string;
+  /** An admin of the organization (every venue). */
+  readonly adminUserId: string;
+  /** A staff member scoped to `venueId` only. */
+  readonly staffUserId: string;
+  readonly staffMembershipId: string;
 }
 
-/** Two organizations, each with one venue and one outbox event. */
+async function insertVenue(
+  tx: Tx,
+  orgId: string,
+  label: string,
+): Promise<string> {
+  const [venue] = await tx
+    .insert(venues)
+    .values({
+      orgId,
+      slug: `tenant-${label}-${randomUUID().slice(0, 8)}`,
+      name: { pl: `Lokal ${label}`, en: `Venue ${label}` },
+      timezone: "Europe/Warsaw",
+    })
+    .returning({ id: venues.id });
+  return venue!.id;
+}
+
+/**
+ * Two organizations, each with two venues, one outbox event, an admin and a
+ * staff member scoped to the first venue (ADR-0032).
+ */
 export async function seedTwoTenants(
   tx: Tx,
 ): Promise<{ a: SeededTenant; b: SeededTenant }> {
   const seed = async (label: string): Promise<SeededTenant> => {
     const orgId = await insertOrganization(tx, `Tenant ${label}`);
-    const [venue] = await tx
-      .insert(venues)
-      .values({
-        orgId,
-        slug: `tenant-${label}-${randomUUID().slice(0, 8)}`,
-        name: { pl: `Lokal ${label}`, en: `Venue ${label}` },
-        timezone: "Europe/Warsaw",
-      })
-      .returning({ id: venues.id });
+    const venueId = await insertVenue(tx, orgId, `${label}1`);
+    const secondVenueId = await insertVenue(tx, orgId, `${label}2`);
     await tx.insert(outboxEvents).values({
       orgId,
       type: "test.event.recorded",
       aggregateType: "venue",
-      aggregateId: venue!.id,
+      aggregateId: venueId,
     });
-    return { orgId, venueId: venue!.id };
+    const adminUserId = await insertAuthUser(tx, `admin-${label}`);
+    const staffUserId = await insertAuthUser(tx, `staff-${label}`);
+    await tx
+      .insert(memberships)
+      .values({ orgId, userId: adminUserId, role: "admin" });
+    const [staff] = await tx
+      .insert(memberships)
+      .values({
+        orgId,
+        userId: staffUserId,
+        role: "staff",
+        venueScope: "selected",
+      })
+      .returning({ id: memberships.id });
+    await tx
+      .insert(membershipVenues)
+      .values({ orgId, membershipId: staff!.id, venueId });
+    return {
+      orgId,
+      venueId,
+      secondVenueId,
+      adminUserId,
+      staffUserId,
+      staffMembershipId: staff!.id,
+    };
   };
   return { a: await seed("a"), b: await seed("b") };
 }
