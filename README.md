@@ -154,9 +154,9 @@ Sentry org and project slugs live in `next.config.ts` (not secret). Add a row wh
 Supabase Auth in the hosted projects is set by hand to match `supabase/config.toml` (F-AUTH-LOGIN):
 - sign-up off, email confirmations on, asymmetric (ECC P-256) JWT signing keys;
 - passwords of at least 10 characters with letters and digits; email OTP expiry 900 s;
-- site URL and redirect allow-list: production `https://notqueue.vercel.app/**`; staging the preview URLs `https://notqueue-*-notqueue.vercel.app/**`;
-- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md));
-- the "Magic link" and "Reset password" templates from `supabase/templates/` (one bilingual email each).
+- site URL and redirect allow-list: production `https://notqueue.vercel.app/**`; staging the preview URLs `https://notqueue-*-not-queue.vercel.app/**` (the Vercel team slug is `not-queue`);
+- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)): on staging the sender address is rewritten to Brevo's shared domain (`brevosend.com`), which passes SPF, DKIM and DMARC; production gets it with the product domain and sends through Supabase's built-in mailer until then;
+- the "Magic link" and "Reset password" templates from `supabase/templates/` (one bilingual email each); Supabase allows editing them only with custom SMTP on, so production gets them together with SMTP.
 
 ## Documentation
 
