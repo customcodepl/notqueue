@@ -51,7 +51,7 @@ The baseline definition of done has two levels. A check applies once the tool it
 **Goal:** a secure multi-tenant foundation.
 **Scope:**
 - Organizations, venues (every settings column with its default; edited in Stages 3 and 5), profiles, memberships, invitations, platform admins.
-- Supabase Auth (email + password and magic link, custom EU SMTP); JWT verification in the API.
+- Supabase Auth (email + password and magic link, custom EU SMTP; on production with the product domain in Stage 7); JWT verification in the API.
 - Tenant-scoped transactions, RLS policies and DB roles; the cross-tenant isolation test harness (two seeded tenants).
 - Operator console: create an organization and venue, invite the first admin. Invitation acceptance.
 - Audit log.
@@ -132,7 +132,7 @@ The operator and login screens here use unstyled default components. They are al
 - Security headers and CSP; a security review.
 - An accessibility audit against the target in DESIGN.md.
 - Load test of a busy evening: about 150 live status pages and 5 staff.
-- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents).
+- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; production auth emails through Brevo on the product domain ([ADR-0031](adr/0031-brevo-for-auth-emails.md)); backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents).
 - DPA, subprocessor list and privacy notice templates.
 - Basic venue stats: served, average wait, no-show rate.
 
