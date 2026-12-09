@@ -111,7 +111,7 @@ corepack enable
 pnpm install                                  # also installs the commit-msg hook
 pnpm exec playwright install chromium webkit  # once, for E2E
 pnpm db:start && pnpm db:migrate              # local Supabase stack with the app schema (Auth, Postgres, Mailpit)
-pnpm db:seed                                  # optional: one demo tenant and the staff user staff@demo.local / notqueue-demo-1
+pnpm db:seed                                  # optional: one demo tenant, admin staff@demo.local and venue staff venue-staff@demo.local, password notqueue-demo-1
 pnpm dev                                      # http://localhost:3000, API at /api/v1 (health: /api/v1/health)
 pnpm check                                    # every check and test (list in CLAUDE.md "Commands")
 pnpm docs:map                                 # docs mapped to this branch's changes (a hint for the docs reviewer)

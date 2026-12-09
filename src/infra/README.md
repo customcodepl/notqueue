@@ -12,7 +12,7 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `admin.ts`: `ensureConfirmedUser` and `deleteUser` with the secret key, for the seed and the E2E setup only.
 - `mailpit.ts`: test helper that reads sign-in and reset emails from the local stack's Mailpit inbox.
 - `env.ts`: reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; outside CI and Vercel they fall back to the local stack. The local secret key is a constant there, for the seed and the E2E setup only.
-- `demo-staff.ts`: the local demo staff account, created by `pnpm db:seed` and the E2E setup.
+- `demo-staff.ts`: the local demo staff accounts (`staff@demo.local`, `venue-staff@demo.local`), created by `pnpm db:seed` and the E2E setup.
 
 ## `db/`
 - `schema/`: Drizzle tables in schema `app` (`organizations`, `venues`, `outbox_events`, `profiles`, `memberships`, `membership_venues`) and the roles their policies name (`roles.ts`). Change the schema, then `pnpm db:generate`.
@@ -31,7 +31,8 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `database-health.ts`: `drizzleDatabaseHealth`, the `DatabaseHealth` port behind `/api/v1/health` (`select 1` with a timeout).
 - `outbox.ts`: `drizzleEventOutbox(tx)`, the `EventOutbox` port bound to the caller's transaction ([ADR-0006](../../docs/adr/0006-transactional-outbox.md)).
 - `migrate.ts`: `pnpm db:migrate`; on the local stack it also sets the local password of `notqueue_api`.
-- `seed.ts`: `pnpm db:seed`, one demo tenant and the staff user `staff@demo.local` (its password is printed) on the local stack only.
+- `demo-tenant.ts`: the demo organization and venue, and the memberships of the two demo accounts (admin, and staff scoped to the venue); idempotent, used by the seed and the E2E setup.
+- `seed.ts`: `pnpm db:seed`, the demo tenant and both staff accounts (their password is printed) on the local stack only.
 - `testing/`: helpers for integration tests (`*.int.test.ts`): owner connection, rolled-back transactions, global setup ([ADR-0012](../../docs/adr/0012-integration-tests-on-supabase-local-stack.md)), the two-tenant isolation harness (`seedTwoTenants`, `asTenant`, `asPlatform` and the `TENANT_TABLES` registry) and the two-user one (`seedTwoUsers`, `asUser` and `USER_TABLES`). A new tenant or user-scoped table goes into its registry; `isolation.int.test.ts` fails until it does.
 
 ## `observability/`

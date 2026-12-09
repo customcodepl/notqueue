@@ -75,7 +75,7 @@ db:start:         pnpm db:start          # local Supabase stack (Docker, default
 db:generate:      pnpm db:generate       # create a migration from src/infra/db/schema; --custom for hand-written SQL
 db:migrate:       pnpm db:migrate        # apply migrations (local stack unless MIGRATIONS_DATABASE_URL is set)
 db:reset:         pnpm db:reset          # wipe the local database and re-apply migrations
-db:seed:          pnpm db:seed           # one demo tenant and the staff user staff@demo.local on the local stack (refuses hosted databases)
+db:seed:          pnpm db:seed           # one demo tenant with an admin (staff@demo.local) and venue staff (venue-staff@demo.local) on the local stack (refuses hosted databases)
 api:spec:         pnpm api:spec          # rewrite docs/api/openapi.json after a contract change (a test compares it)
 ```
 Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local stack and roll back each test ([ADR-0012](docs/adr/0012-integration-tests-on-supabase-local-stack.md)). Migrations are forward-only; never edit one that has been applied to staging. A new migration must sort after every one on `main`, or the migrator skips it silently (`migrations-journal.test.ts` fails): after rebasing onto newer migrations, regenerate it.
