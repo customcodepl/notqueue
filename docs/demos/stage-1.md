@@ -6,7 +6,7 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 
 ## Setup
 - Logged in to GitHub, Vercel (team NotQueue) and Supabase (staging and production projects).
-- Docker running, for the local check (step 4).
+- Docker running, for the local checks (steps 4 and 17).
 
 ## Steps and expected results
 
