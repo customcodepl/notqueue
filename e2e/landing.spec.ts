@@ -54,3 +54,24 @@ test(
     ]);
   },
 );
+
+test("the API answers the member's organization and 404 for any other", async ({
+  page,
+}) => {
+  const { email, password } = staffCredentials();
+  const expected = staffOrganization();
+  await signInAt(page, email, password);
+
+  // The page's session cookies go with these requests.
+  const own = await page.request.get(`/api/v1/orgs/${expected.id}`);
+  expect(own.status()).toBe(200);
+  expect(await own.json()).toMatchObject({
+    orgId: expected.id,
+    name: expected.name,
+    role: "admin",
+  });
+
+  const other = await page.request.get(`/api/v1/orgs/${crypto.randomUUID()}`);
+  expect(other.status()).toBe(404);
+  expect(await other.json()).toMatchObject({ code: "not_found" });
+});
