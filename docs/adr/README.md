@@ -35,3 +35,5 @@ Decisions that affect more than one feature or the whole system and are costly t
 | [0029](0029-api-managed-sessions-and-local-jwt-verification.md) | API-managed sessions in HttpOnly cookies, verified locally against JWKS | accepted | 2026-11-20 |
 | [0030](0030-user-scoped-transactions.md) | User-scoped transactions with an `app_user` role | accepted | 2026-11-20 |
 | [0031](0031-brevo-for-auth-emails.md) | Brevo as the SMTP provider for auth emails | accepted | 2026-11-20 |
+| [0032](0032-authorization-model.md) | Authorization model: memberships, a permission map in code, checks in the application layer | accepted | 2026-12-09 |
+| [0033](0033-tenant-addressed-api-paths.md) | Tenant-addressed API paths, with 404 for non-members | accepted | 2026-12-09 |

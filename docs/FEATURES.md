@@ -29,7 +29,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 
 | Track | Feature | Plan state | Plan |
 |---|---|---|---|
-| Code | F-AUTH-RBAC | not started | – |
+| Code | F-AUTH-RBAC | approved | [plan](features/F-AUTH-RBAC/plan.md) |
 | Product | F-LEGAL-DOCS | not started | – |
 
 ## Features
