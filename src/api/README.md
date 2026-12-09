@@ -26,4 +26,5 @@ The versioned HTTP API at `/api/v1` (Hono): routing, Zod contracts, OpenAPI, pro
 2. Add those use cases to `ApiDeps` and register the route in `createApi` with `app.openapi(route, handler(deps))`.
 3. Wire the real use cases in `src/server/api.ts` and fakes in `testing.ts`.
 4. Test it with `createApi(fakeApiDeps(...)).request(...)`.
+   A `tenant` route also gets a request recipe in `TENANT_REQUESTS` in `src/server/isolation.int.test.ts`, the per-endpoint isolation suite.
 5. Run `pnpm api:spec` and commit the changed `docs/api/openapi.json`. A breaking change needs `/api/v2`.

@@ -84,7 +84,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
 - **Tenant isolation.**
   - Every tenant table has `org_id` (the tenant root `organizations` is scoped by `id`) and an RLS policy, and is in the isolation harness registry (`src/infra/db/testing/tenant-tables.ts`). A table that belongs to a person rather than a tenant (e.g. `profiles`) is scoped by `user_id` and goes in `USER_TABLES` (`src/infra/db/testing/users.ts`); the catalog test fails until every table is in one of the two.
   - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
-  - Every new endpoint must be covered by the cross-tenant isolation suite.
+  - Every new endpoint must be covered by the cross-tenant isolation suite (`src/server/isolation.int.test.ts`): declare it with its access class, and give a `tenant` route a request recipe in `TENANT_REQUESTS` ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
   - Never query across tenants outside the `platform` module (the `platform/` use cases in `application`, through `PlatformUnitOfWork`).
 - **Business logic lives in the API layer.**
   - Layers: `core` (pure domain) → `application` (use cases) → `infra` → `api` / `app`.

@@ -222,4 +222,8 @@ All recommendations were accepted as proposed. Decisions 1–4 and 6 are recorde
 9. **Venue scope shape:** recommended: an explicit `venue_scope` (`all` | `selected`) on the membership plus `membership_venues` rows for `selected`, with composite foreign keys that carry `org_id`. "No rows" never means "all venues", and the database rejects a venue from another tenant. Alternative: a `uuid[]` of venues on the membership (no FK integrity per element).
 
 ## Deviations
-_To be filled in after implementation._
+Recorded during implementation; none changes an ADR.
+
+1. **`venues_org_id_id_key` moved to the top of `0003`.** drizzle-kit emitted the unique constraint after the composite foreign key that needs it, so the generated order fails. The drift check compares the schema with the snapshot, so the order in the SQL file doesn't affect it.
+2. **The isolation suite is `src/server/isolation.int.test.ts`, not `src/api/`.** It wires the real units of work into `createApi`, and only the composition root may import both `api` and `infra` (ADR-0015).
+3. **Suite checked against real breakage, locally only:** with the membership check in `runAs` replaced by an admin actor for anyone, 2 of 21 tests failed (both "404 for B's organization"); with the venue scope dropped from `getVenue`'s permission check, 1 failed (the staff member outside the scope). Both changes were reverted; no commit records them.
