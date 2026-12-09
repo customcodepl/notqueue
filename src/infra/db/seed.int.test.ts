@@ -16,7 +16,7 @@ const { db, close } = createTestDb();
 afterAll(close);
 
 describe("seedDemo", () => {
-  it("inserts one organization and venue, and nothing more on a second run", async () => {
+  it("inserts one organization with two venues, and nothing more on a second run", async () => {
     await inRollback(db, async (tx) => {
       await seedDemo(tx);
       await seedDemo(tx);
@@ -29,7 +29,10 @@ describe("seedDemo", () => {
         .from(venues)
         .where(eq(venues.orgId, DEMO_ORG_ID));
       expect(orgs).toHaveLength(1);
-      expect(demoVenues.map((venue) => venue.slug)).toEqual(["demo-bistro"]);
+      expect(demoVenues.map((venue) => venue.slug).sort()).toEqual([
+        "demo-bistro",
+        "demo-bistro-ogrod",
+      ]);
     });
   });
 });

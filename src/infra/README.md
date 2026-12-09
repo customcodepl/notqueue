@@ -31,7 +31,7 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `database-health.ts`: `drizzleDatabaseHealth`, the `DatabaseHealth` port behind `/api/v1/health` (`select 1` with a timeout).
 - `outbox.ts`: `drizzleEventOutbox(tx)`, the `EventOutbox` port bound to the caller's transaction ([ADR-0006](../../docs/adr/0006-transactional-outbox.md)).
 - `migrate.ts`: `pnpm db:migrate`; on the local stack it also sets the local password of `notqueue_api`.
-- `demo-tenant.ts`: the demo organization and venue, and the memberships of the two demo accounts (admin, and staff scoped to the venue); idempotent, used by the seed and the E2E setup.
+- `demo-tenant.ts`: the demo organization with two venues, and the memberships of the two demo accounts (admin, and staff scoped to the venue); idempotent, used by the seed and the E2E setup.
 - `seed.ts`: `pnpm db:seed`, the demo tenant and both staff accounts (their password is printed) on the local stack only.
 - `testing/`: helpers for integration tests (`*.int.test.ts`): owner connection, rolled-back transactions, global setup ([ADR-0012](../../docs/adr/0012-integration-tests-on-supabase-local-stack.md)), the two-tenant isolation harness (`seedTwoTenants`, `asTenant`, `asPlatform` and the `TENANT_TABLES` registry) and the two-user one (`seedTwoUsers`, `asUser` and `USER_TABLES`). A new tenant or user-scoped table goes into its registry; `isolation.int.test.ts` fails until it does.
 

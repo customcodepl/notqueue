@@ -7,14 +7,29 @@ import { memberships, membershipVenues, organizations, venues } from "./schema";
 import type { Tx } from "./transaction";
 import { toVenueRow } from "./venue-mapper";
 
-// The local demo tenant (F-TENANT-CORE decision 6), used by `pnpm db:seed`
+// The local demo tenant with two venues (F-TENANT-CORE decision 6), used by `pnpm db:seed`
 // and the E2E setup. Inserted as the owner; every function is idempotent.
 // No `import.meta` here, so Playwright can load it (unlike seed.ts).
 
 export const DEMO_ORG_ID = parseOrgId("00000000-0000-4000-8000-000000000001");
 export const DEMO_VENUE_ID = "00000000-0000-4000-8000-000000000101";
+/** A second venue, outside the venue staff member's scope (F-AUTH-RBAC). */
+export const DEMO_SECOND_VENUE_ID = "00000000-0000-4000-8000-000000000102";
 
-/** Inserts the demo organization and venue; a second run changes nothing. */
+const DEMO_VENUES = [
+  {
+    id: DEMO_VENUE_ID,
+    slug: "demo-bistro",
+    name: { pl: "Demo Bistro", en: "Demo Bistro" },
+  },
+  {
+    id: DEMO_SECOND_VENUE_ID,
+    slug: "demo-bistro-ogrod",
+    name: { pl: "Demo Bistro Ogród", en: "Demo Bistro Garden" },
+  },
+];
+
+/** Inserts the demo organization and its venues; a second run changes nothing. */
 export async function seedDemo(executor: Db | Tx): Promise<void> {
   await executor
     .insert(organizations)
@@ -22,15 +37,17 @@ export async function seedDemo(executor: Db | Tx): Promise<void> {
     .onConflictDoNothing();
   await executor
     .insert(venues)
-    .values({
-      id: DEMO_VENUE_ID,
-      ...toVenueRow({
-        orgId: DEMO_ORG_ID,
-        slug: "demo-bistro",
-        name: { pl: "Demo Bistro", en: "Demo Bistro" },
-        settings: { ...DEFAULT_VENUE_SETTINGS, timezone: "Europe/Warsaw" },
-      }),
-    })
+    .values(
+      DEMO_VENUES.map(({ id, slug, name }) => ({
+        id,
+        ...toVenueRow({
+          orgId: DEMO_ORG_ID,
+          slug,
+          name,
+          settings: { ...DEFAULT_VENUE_SETTINGS, timezone: "Europe/Warsaw" },
+        }),
+      })),
+    )
     .onConflictDoNothing();
 }
 
