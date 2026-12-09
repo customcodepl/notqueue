@@ -63,7 +63,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
   - The browser never talks to Supabase. The API signs users in server-side and keeps the tokens in HttpOnly, `SameSite=Lax` cookies (`__Host-` prefix on HTTPS), refreshing an expired access token on the next request; other clients send `Authorization: Bearer` with the same token. Tokens are verified locally against the project's JWKS ([ADR-0029](docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)).
   - Unsafe requests with session cookies must come from the app's own origin. Server Components read the same session through `src/server/session.ts`.
   - Data that belongs to a person rather than a tenant (`profiles`) is reached as the role `app_user` with a transaction-local user ID ([ADR-0030](docs/adr/0030-user-scoped-transactions.md)).
-  - Sign-in and reset emails go through Brevo as Supabase Auth's custom SMTP ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)).
+  - Sign-in and reset emails go through Brevo as Supabase Auth's custom SMTP ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)): on staging now, on production once the product domain exists (F-RELEASE-READINESS).
 - **Real-time.** State changes write domain events to an **outbox** in the same transaction. See [ADR-0006](docs/adr/0006-transactional-outbox.md) and [ADR-0007](docs/adr/0007-realtime-changed-signal.md).
   - A dispatcher sends a small "changed" broadcast to Supabase Realtime: a private channel per venue for staff and a public channel per queue for customers.
   - Clients refetch through the API. Polling and refetch-on-focus are the fallback.
@@ -155,7 +155,7 @@ Supabase Auth in the hosted projects is set by hand to match `supabase/config.to
 - sign-up off, email confirmations on, asymmetric (ECC P-256) JWT signing keys;
 - passwords of at least 10 characters with letters and digits; email OTP expiry 900 s;
 - site URL and redirect allow-list: production `https://notqueue.vercel.app/**`; staging the preview URLs `https://notqueue-*-not-queue.vercel.app/**` (the Vercel team slug is `not-queue`);
-- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)): on staging the sender address is rewritten to Brevo's shared domain (`brevosend.com`), which passes SPF, DKIM and DMARC; production gets it with the product domain and sends through Supabase's built-in mailer until then;
+- custom SMTP through Brevo ([ADR-0031](docs/adr/0031-brevo-for-auth-emails.md)): on staging the sender address is rewritten to Brevo's shared domain (`brevosend.com`), which passes SPF, DKIM and DMARC; production gets it with the product domain, and until then sends no auth emails to staff (Supabase's default mailer reaches only the project team's own addresses);
 - the "Magic link" and "Reset password" templates from `supabase/templates/` (one bilingual email each); Supabase allows editing them only with custom SMTP on, so production gets them together with SMTP.
 
 ## Documentation
