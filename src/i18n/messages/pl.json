@@ -67,7 +67,12 @@
     "title": "Start",
     "signedInAs": "Zalogowano jako {email}",
     "changePassword": "Zmień hasło",
-    "signOut": "Wyloguj"
+    "signOut": "Wyloguj",
+    "organizations": "Twoje organizacje",
+    "noOrganizations": "Nie masz jeszcze dostępu do żadnej organizacji. Poproś administratora o zaproszenie.",
+    "role": "Rola: {role, select, admin {Administrator} staff {Personel} other {{role}}}",
+    "venues": "Lokale",
+    "noVenues": "Brak przypisanych lokali."
   },
   "globalError": {
     "heading": "Coś poszło nie tak.",
