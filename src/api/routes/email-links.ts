@@ -1,4 +1,6 @@
-import { createRoute, type RouteHandler, z } from "@hono/zod-openapi";
+import { type RouteHandler, z } from "@hono/zod-openapi";
+
+import { defineRoute } from "../access";
 import type { Context } from "hono";
 
 import type {
@@ -54,7 +56,7 @@ const linkBody = {
   },
 };
 
-export const emailLinkRoute = createRoute({
+export const emailLinkRoute = defineRoute("public", {
   method: "post",
   path: "/auth/email-link",
   summary: "Email a sign-in link",
@@ -63,7 +65,7 @@ export const emailLinkRoute = createRoute({
   responses: linkResponses,
 });
 
-export const passwordResetRoute = createRoute({
+export const passwordResetRoute = defineRoute("public", {
   method: "post",
   path: "/auth/password-reset",
   summary: "Email a password reset link",
@@ -106,7 +108,7 @@ export function passwordResetHandler(deps: {
   };
 }
 
-export const callbackRoute = createRoute({
+export const callbackRoute = defineRoute("public", {
   method: "get",
   path: "/auth/callback",
   summary: "Complete an email link",

@@ -1,4 +1,6 @@
-import { createRoute, type RouteHandler, z } from "@hono/zod-openapi";
+import { type RouteHandler, z } from "@hono/zod-openapi";
+
+import { defineRoute } from "../access";
 
 import type { ChangePassword } from "@/application/auth/change-password";
 import type { GetMe } from "@/application/auth/get-me";
@@ -21,7 +23,7 @@ export const Me = z
   })
   .openapi("Me");
 
-export const meRoute = createRoute({
+export const meRoute = defineRoute("user", {
   method: "get",
   path: "/me",
   summary: "The signed-in user",
@@ -64,7 +66,7 @@ export const ChangePasswordRequest = z
   .object({ password: z.string().min(1).max(256) })
   .openapi("ChangePasswordRequest");
 
-export const changePasswordRoute = createRoute({
+export const changePasswordRoute = defineRoute("user", {
   method: "put",
   path: "/me/password",
   summary: "Set a new password",

@@ -92,7 +92,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
   - Clients never query Supabase directly. All client mutations go through `/api/v1`.
   - Server Components may call `application/` with the same auth context.
 - **API contracts.**
-  - Zod schemas drive validation and OpenAPI. Routes are declared with `createRoute` and get their use cases through `createApi(deps)`; only the composition root in `src/server/` wires `infra` in ([ADR-0015](docs/adr/0015-composition-root.md)).
+  - Zod schemas drive validation and OpenAPI. Routes are declared with `defineRoute` (`createRoute` plus an access class, [ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)) and get their use cases through `createApi(deps)`; only the composition root in `src/server/` wires `infra` in ([ADR-0015](docs/adr/0015-composition-root.md)).
   - Errors are problem+json with a stable `code` from the registry in `src/api/problems.ts`; clients translate by `code`, `title` and `detail` are for developers ([ADR-0014](docs/adr/0014-api-conventions.md)).
   - Responses are `Cache-Control: no-store` by default and carry `x-request-id`.
   - Every contract change updates the committed `docs/api/openapi.json` (`pnpm api:spec`). Breaking changes need a new API version.

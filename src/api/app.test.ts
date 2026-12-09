@@ -1,6 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { describe, expect, it } from "vitest";
 
+import {
+  ForbiddenError,
+  NotAMemberError,
+  NotFoundError,
+} from "@/application/authz/errors";
+
 import { createApi } from "./app";
 import { ApiProblem } from "./problems";
 import { Problem } from "./schemas/problem";
@@ -47,6 +53,15 @@ function setup() {
   );
   app.get("/boom", () => {
     throw new Error("secret stack detail");
+  });
+  app.get("/not-a-member", () => {
+    throw new NotAMemberError();
+  });
+  app.get("/out-of-scope", () => {
+    throw new NotFoundError();
+  });
+  app.get("/forbidden", () => {
+    throw new ForbiddenError();
   });
   app.get("/down", () => {
     throw new ApiProblem("service_unavailable", {
@@ -137,6 +152,23 @@ describe("createApi", () => {
         { requestId: REQUEST_ID },
       );
     });
+
+    it.each([
+      ["/not-a-member", 404, "not_found"],
+      ["/out-of-scope", 404, "not_found"],
+      ["/forbidden", 403, "forbidden"],
+    ])(
+      "maps the authorization error of %s to %i %s, unreported",
+      async (path, status, code) => {
+        const { app, reportError } = setup();
+        const response = await app.request(`/api/v1${path}`);
+        expect(response.status).toBe(status);
+        const problem = await problemOf(response);
+        expect(problem.code).toBe(code);
+        expect(problem.detail).toBeUndefined();
+        expect(reportError).not.toHaveBeenCalled();
+      },
+    );
 
     it("reports the cause of a 5xx problem, not the problem", async () => {
       const { app, reportError } = setup();

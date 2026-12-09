@@ -1,4 +1,6 @@
-import { createRoute, type RouteHandler, z } from "@hono/zod-openapi";
+import { type RouteHandler, z } from "@hono/zod-openapi";
+
+import { defineRoute } from "../access";
 
 import type { CheckHealth } from "@/application/health/check-health";
 
@@ -27,7 +29,7 @@ export const Health = withServerTime(
   }),
 ).openapi("Health");
 
-export const healthRoute = createRoute({
+export const healthRoute = defineRoute("public", {
   method: "get",
   path: "/health",
   summary: "Health check",

@@ -15,6 +15,7 @@
     "invalid_credentials": "The email or password is incorrect.",
     "email_not_confirmed": "Confirm your email address first, then sign in.",
     "origin_mismatch": "This request was blocked. Reload the page and try again.",
+    "forbidden": "You don't have permission to do this.",
     "rate_limited": "Too many attempts. Wait a moment and try again.",
     "auth_unavailable": "Signing in is temporarily unavailable. Please try again in a moment."
   },

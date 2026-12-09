@@ -11,6 +11,11 @@ import type {
 import type { GetMe } from "@/application/auth/get-me";
 import type { SignInWithPassword } from "@/application/auth/sign-in";
 import type { SignOut } from "@/application/auth/sign-out";
+import {
+  ForbiddenError,
+  NotAMemberError,
+  NotFoundError,
+} from "@/application/authz/errors";
 import type { CheckHealth } from "@/application/health/check-health";
 import {
   AuthUnavailableError,
@@ -115,6 +120,14 @@ export function createApi(deps: ApiDeps) {
     let problem: ApiProblem;
     if (error instanceof ApiProblem) {
       problem = error;
+    } else if (
+      error instanceof NotAMemberError ||
+      error instanceof NotFoundError
+    ) {
+      // A non-member learns nothing about the organization (ADR-0033).
+      problem = new ApiProblem("not_found");
+    } else if (error instanceof ForbiddenError) {
+      problem = new ApiProblem("forbidden");
     } else if (error instanceof AuthUnavailableError) {
       problem = new ApiProblem("auth_unavailable", { cause: error });
     } else if (error instanceof HTTPException && error.status === 400) {
