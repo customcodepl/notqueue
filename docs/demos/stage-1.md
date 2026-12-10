@@ -59,9 +59,12 @@ Test data: the staging test user (`E2E_STAFF_EMAIL`) for the automated steps; fo
     - **Expected:** 401 problem+json with `"code": "unauthenticated"`.
 
 ### Roles and authorization (F-AUTH-RBAC)
-Setup, once, after the F-AUTH-RBAC merge has migrated staging (`0003`): in the staging SQL editor, run the script below with the staging test user's address (`E2E_STAFF_EMAIL`) in place of `<E2E_STAFF_EMAIL>`. The last `select` must return one row, `E2E Org | admin`; if it returns none, run `rollback;` instead of `commit;` and fix the address. Running it again changes nothing.
+Setup, once, after the F-AUTH-RBAC merge has migrated staging (`0003`): in the staging SQL editor, run the script below with the staging test user's address (`E2E_STAFF_EMAIL`) in place of `<E2E_STAFF_EMAIL>`. The editor shows only the last statement's result, so the membership is inserted last, with `returning`.
+- **Expected:** one row, `00000000-0000-4000-8000-0000000e2e01 | admin | all | active`.
+- An empty result means that the address matches no user. List the users with `select email from auth.users order by created_at;`, then run the script again with the address as it is stored there.
+
+Every statement is idempotent, so running the script again changes nothing.
 ```sql
-begin;
 insert into app.organizations (id, name)
   values ('00000000-0000-4000-8000-0000000e2e01', 'E2E Org')
   on conflict do nothing;
@@ -72,13 +75,10 @@ insert into app.venues (id, org_id, slug, name, timezone)
   on conflict do nothing;
 insert into app.memberships (org_id, user_id, role)
   select '00000000-0000-4000-8000-0000000e2e01', id, 'admin'
-  from auth.users where email = '<E2E_STAFF_EMAIL>'
+  from auth.users where email = lower(trim('<E2E_STAFF_EMAIL>'))
   on conflict (org_id, user_id) do update
-    set role = 'admin', venue_scope = 'all', status = 'active';
-select o.name, m.role from app.memberships m
-  join app.organizations o on o.id = m.org_id
-  where o.id = '00000000-0000-4000-8000-0000000e2e01';
-commit;
+    set role = 'admin', venue_scope = 'all', status = 'active'
+  returning org_id, role, venue_scope, status;
 ```
 
 15. _Automated_ (`e2e/landing.spec.ts`): sign in on the preview as the test user.
@@ -95,3 +95,4 @@ commit;
 |---|---|---|
 | 2026-11-15 | F-TENANT-CORE steps 1–6 pass | Step 1: "Migrate staging" applied `0001` in the Deploy run of the PR #27 merge. Step 4 ran locally before the merge. Steps 2 and 3 ran in the staging SQL editor. Step 5: the PR #27 preview (`a423abc`) was redeployed after the Preview switch, and health returned 200. The original production project was in `eu-west-1`, contrary to [ADR-0002](../adr/0002-hosting-and-database.md), and held no tenant data. It was replaced by a new project in `eu-central-1`, with SSL enforcement on and the Data API off. The Deploy run was rerun, and "Migrate production" printed `Migrations applied.` on the new project. Production `DATABASE_URL` was pointed at the new project (user `postgres`), then switched to `notqueue_api`, and production was redeployed. Step 6: health returned 200 with `"status": "ok"`, and `pg_stat_activity` in the new project showed `notqueue_api` connections. Steps 2 and 3 were also run on the new production project by mistake; both roll back, and a count afterwards showed no organizations or venues. |
 | 2026-12-09 | F-AUTH-LOGIN steps 7–14 pass | Steps 7–9: "Preview E2E" was green on the PR #31 preview (`579ed82`), rerun after the merge had migrated staging. Steps 10–14 ran by hand on the same preview with a phone and a laptop. Hosted Auth was configured first: staging fully; production without custom SMTP and templates, which wait for the product domain. Step 10: the email arrived within seconds in the inbox, from Brevo's shared domain (`brevosend.com`), with SPF, DKIM and DMARC passing. A first attempt sent nothing because the test user was created with a mistyped address; the link form answers the same either way, by design. |
+| 2026-12-10 | F-AUTH-RBAC steps 15–18 pass | Setup: "Migrate staging" applied `0003` in the Deploy run of the PR #35 merge. The first run of the setup script answered "Success. No rows returned": the SQL editor showed only the result of the final `commit`, and the address given matched no user in `auth.users`, so no membership was created. The membership was then inserted with the address as stored, with `returning` (one row, `admin`, `all`, `active`); the script above now works that way. Steps 15 and 16: "Preview E2E" on the PR #35 preview was rerun after the setup (attempt 2, 09:10 UTC), green on all three device profiles. Step 17 ran locally by hand. Step 18: in the PR #35 CI run (`381fd41`), the "Integration" job passed `src/server/isolation.int.test.ts` (21 tests). |
