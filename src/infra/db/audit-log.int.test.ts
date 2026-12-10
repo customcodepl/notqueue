@@ -11,6 +11,7 @@ import { createDb } from "./client";
 import { auditEvents, outboxEvents } from "./schema";
 import {
   deleteSeededTenants,
+  makePlatformAdmin,
   seedTwoTenants,
   testDatabaseUrl,
   type SeededTenant,
@@ -128,6 +129,7 @@ describe("the audit log in platform transactions", () => {
     await withTenants(async ({ a, b }) => {
       const action = "platform.organization.viewed";
       const operator = parseUserId(a.adminUserId);
+      await makePlatformAdmin(db, operator);
       await platformUnitOfWork.run(
         { kind: "operator", userId: operator },
         async (ctx) => {
@@ -186,6 +188,7 @@ describe("the audit log in platform transactions", () => {
         .select({ id: outboxEvents.id })
         .from(outboxEvents)
         .where(eq(outboxEvents.orgId, a.orgId));
+      await makePlatformAdmin(db, a.adminUserId);
       await expect(
         platformUnitOfWork.run(
           { kind: "operator", userId: parseUserId(a.adminUserId) },

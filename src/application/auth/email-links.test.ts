@@ -39,6 +39,7 @@ function users() {
         userId,
         profiles: { get: vi.fn(), ensure },
         memberships: { listMine: vi.fn() },
+        isPlatformAdmin: vi.fn(() => Promise.resolve(false)),
       }),
     ),
   };

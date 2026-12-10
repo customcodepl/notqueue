@@ -1,6 +1,7 @@
 import { auditedPlatformWork } from "@/application/audit/audited-platform-work";
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
 import { NotAMemberError } from "@/application/authz/errors";
+import { requirePlatformAdmin } from "@/application/platform/require-platform-admin";
 import type {
   TenantTransactionContext,
   TenantUnitOfWork,
@@ -21,6 +22,7 @@ import {
   drizzleVenueRepository,
 } from "./organizations";
 import { drizzleEventOutbox } from "./outbox";
+import { isPlatformAdmin } from "./platform-admins";
 import { withPlatformTransaction } from "./platform-transaction";
 import { drizzleProfileRepository } from "./profiles";
 import type { Tx } from "./transaction";
@@ -82,13 +84,18 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
 
 export function drizzlePlatformUnitOfWork(getDb: () => Db): PlatformUnitOfWork {
   return {
-    // Every platform transaction is attributed and audited (ADR-0035).
+    // An operator is checked in the same transaction as the work
+    // (ADR-0039), which is attributed and audited (ADR-0035).
     run: (actor, fn) =>
-      withPlatformTransaction(getDb(), (tx) =>
-        auditedPlatformWork(drizzlePlatformAuditLog(tx, actor), (audit) =>
-          fn({ outbox: drizzleEventOutbox(tx), audit }),
-        ),
-      ),
+      withPlatformTransaction(getDb(), async (tx) => {
+        await requirePlatformAdmin(actor, (userId) =>
+          isPlatformAdmin(tx, userId),
+        );
+        return auditedPlatformWork(
+          drizzlePlatformAuditLog(tx, actor),
+          (audit) => fn({ outbox: drizzleEventOutbox(tx), audit }),
+        );
+      }),
   };
 }
 
@@ -100,6 +107,7 @@ export function drizzleUserUnitOfWork(getDb: () => Db): UserUnitOfWork {
           userId,
           profiles: drizzleProfileRepository(tx, userId),
           memberships: drizzleMembershipRepository(tx),
+          isPlatformAdmin: () => isPlatformAdmin(tx, userId),
         }),
       ),
   };

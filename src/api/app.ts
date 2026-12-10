@@ -16,6 +16,7 @@ import {
   NotAMemberError,
   NotFoundError,
 } from "@/application/authz/errors";
+import { NotAPlatformAdminError } from "@/application/platform/errors";
 import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
 import type { CheckHealth } from "@/application/health/check-health";
 import type {
@@ -167,9 +168,11 @@ export function createApi(deps: ApiDeps) {
       problem = error;
     } else if (
       error instanceof NotAMemberError ||
-      error instanceof NotFoundError
+      error instanceof NotFoundError ||
+      error instanceof NotAPlatformAdminError
     ) {
-      // A non-member learns nothing about the organization (ADR-0033).
+      // A non-member learns nothing about the organization (ADR-0033), a
+      // non-operator nothing about the console (ADR-0039).
       problem = new ApiProblem("not_found");
     } else if (error instanceof ForbiddenError) {
       problem = new ApiProblem("forbidden");

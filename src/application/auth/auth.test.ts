@@ -38,12 +38,18 @@ function fakeUsers() {
     get: vi.fn(() => Promise.resolve(profile)),
     ensure: vi.fn(() => Promise.resolve(profile)),
   };
+  const isPlatformAdmin = vi.fn(() => Promise.resolve(false));
   const users: UserUnitOfWork = {
     run: vi.fn((userId, fn) =>
-      fn({ userId, profiles, memberships: { listMine: vi.fn() } }),
+      fn({
+        userId,
+        profiles,
+        memberships: { listMine: vi.fn() },
+        isPlatformAdmin,
+      }),
     ),
   };
-  return { users, profiles };
+  return { users, profiles, isPlatformAdmin };
 }
 
 function provider(overrides: Partial<AuthProvider>): AuthProvider {
@@ -99,7 +105,18 @@ describe("signOut", () => {
 describe("getMe", () => {
   it("returns the identity with its (ensured) profile", async () => {
     const { users, profiles } = fakeUsers();
-    expect(await getMe({ users })(identity)).toEqual({ identity, profile });
+    expect(await getMe({ users })(identity)).toEqual({
+      identity,
+      profile,
+      isOperator: false,
+    });
     expect(profiles.ensure).toHaveBeenCalledOnce();
+    expect(users.run).toHaveBeenCalledOnce();
+  });
+
+  it("says whether the user is an operator", async () => {
+    const { users, isPlatformAdmin } = fakeUsers();
+    isPlatformAdmin.mockResolvedValue(true);
+    expect((await getMe({ users })(identity)).isOperator).toBe(true);
   });
 });

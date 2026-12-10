@@ -198,13 +198,18 @@
                 "description": "The language the user chose, or null until they choose one."
               }
             ]
+          },
+          "isOperator": {
+            "type": "boolean",
+            "description": "Whether the user is a platform admin, who may open the operator console."
           }
         },
         "required": [
           "userId",
           "email",
           "displayName",
-          "locale"
+          "locale",
+          "isOperator"
         ]
       },
       "ChangePasswordRequest": {

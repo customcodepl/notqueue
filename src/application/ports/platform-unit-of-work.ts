@@ -19,7 +19,9 @@ export interface PlatformUnitOfWork {
   /**
    * Work by `actor`, an operator or a system job. `fn` must record at least
    * one audit entry, reads of tenant data included; otherwise the work rolls
-   * back with `UnauditedPlatformWorkError` (ADR-0035).
+   * back with `UnauditedPlatformWorkError` (ADR-0035). An operator who
+   * isn't a platform admin is refused with `NotAPlatformAdminError` before
+   * `fn` runs (ADR-0039).
    */
   run<T>(
     actor: PlatformAuditActor,

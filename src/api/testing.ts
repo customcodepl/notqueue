@@ -56,6 +56,7 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
       Promise.resolve({
         identity,
         profile: { userId: identity.userId, displayName: null, locale: null },
+        isOperator: false,
       }),
     ),
     sendSignInLink: vi.fn(() => Promise.resolve({ ok: true as const })),

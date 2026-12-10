@@ -30,6 +30,8 @@ export interface UserTransactionContext {
   readonly userId: UserId;
   readonly profiles: ProfileRepository;
   readonly memberships: MembershipRepository;
+  /** Whether the user is a platform admin (ADR-0039). */
+  isPlatformAdmin(): Promise<boolean>;
 }
 
 /**

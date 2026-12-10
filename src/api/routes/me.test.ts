@@ -24,6 +24,7 @@ describe("GET /api/v1/me", () => {
       email: FAKE_IDENTITY.email,
       displayName: null,
       locale: null,
+      isOperator: false,
     });
   });
 

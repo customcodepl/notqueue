@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 
+import type { Db } from "../client";
 import type { Tx } from "../transaction";
 
 // The two-user isolation harness for user-scoped tables (ADR-0030), the
@@ -16,6 +17,16 @@ export async function insertAuthUser(tx: Tx, label = "user"): Promise<string> {
             ${`${label}-${id.slice(0, 8)}@test.local`}, now(), now())
   `);
   return id;
+}
+
+/** Makes `userId` a platform admin (ADR-0039), as the owner. */
+export async function makePlatformAdmin(
+  executor: Db | Tx,
+  userId: string,
+): Promise<void> {
+  await executor.execute(
+    sql`insert into app.platform_admins (user_id) values (${userId})`,
+  );
 }
 
 export interface SeededUser {
@@ -76,11 +87,7 @@ export const USER_TABLES: readonly UserTable[] = [
     ownerColumn: "user_id",
     touchColumn: "created_at",
     newRow: (user) => ({ user_id: user.userId }),
-    seedRow: async (tx, user) => {
-      await tx.execute(
-        sql`insert into app.platform_admins (user_id) values (${user.userId})`,
-      );
-    },
+    seedRow: (tx, user) => makePlatformAdmin(tx, user.userId),
     // The operator check in the platform transaction.
     platformPrivileges: ["select"],
   },
