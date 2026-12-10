@@ -6,7 +6,7 @@ Adapters for the outside world: database (Drizzle, tenant-scoped transactions, R
 - **Must not import:** `api`, `app`, `i18n`.
 
 ## `auth/`
-Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)). Only the composition root, the local seed and tests may import this folder, and only this folder may import `jose` (dependency-cruiser).
+Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)), and the `AuthAdmin` port with the secret key ([ADR-0038](../../docs/adr/0038-supabase-secret-key-in-the-request-path.md)). Only the composition root, the local seed and tests may import this folder, and only this folder may import `jose` (dependency-cruiser).
 - `supabase-auth.ts`: `supabaseAuthProvider`, plain `fetch` calls to the Supabase Auth REST API with the publishable key; stateless, no SDK session. Unknown addresses get the same answer as known ones.
 - `verify.ts`: `jwksAccessTokenVerifier`, local verification of access tokens against the project's JWKS (ES256 or RS256, issuer, audience, expiry against the injected `Clock`).
 - `admin.ts`: `supabaseAuthAdmin`, the `AuthAdmin` port on the admin API with the secret key: find an account by email, create a confirmed account when an invitation is accepted ([ADR-0038](../../docs/adr/0038-supabase-secret-key-in-the-request-path.md)).

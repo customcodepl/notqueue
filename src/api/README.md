@@ -12,7 +12,7 @@ The versioned HTTP API at `/api/v1` (Hono): routing, Zod contracts, OpenAPI, pro
 - `request-origin.ts`: the origin the browser asked for, from the `Host` header (`next dev` and `next start` put `localhost` in the request URL); used by `originCheck` and for email link callbacks.
 - `access.ts`: `defineRoute(access, config)`, `createRoute` with the route's access class (`public`, `user` or `tenant`) as `x-access` ([ADR-0033](../../docs/adr/0033-tenant-addressed-api-paths.md)), and `routeAccesses(app)` for the isolation suite.
 - `routes/`: one file per route group: `defineRoute` declaration and handler factory. `auth.ts` (sign-in, sign-out, refresh), `email-links.ts` (sign-in and reset links, callback) and `me.ts` (`/me`, `/me/password`) from F-AUTH-LOGIN; `memberships.ts` (`/me/memberships`) and `organizations.ts` (`/orgs/{orgId}`, `/orgs/{orgId}/venues/{venueId}`) from F-AUTH-RBAC; `invitations.ts` (`/orgs/{orgId}/invitations…` for admins, `/invitations/preview` and `/invitations/accept` for the token holder) from F-AUTH-INVITES.
-- `schemas/`: shared Zod schemas (`Problem` and `problemResponse`, time formats, `Locale` and `LocalizedText`, the `orgId` and `venueId` path parameters).
+- `schemas/`: shared Zod schemas (`Problem` and `problemResponse`, time formats, `Locale` and `LocalizedText`, the `orgId`, `venueId` and `invitationId` path parameters).
 - `spec.ts`: `pnpm api:spec`; `testing.ts`: `fakeApiDeps` for tests.
 
 ## Conventions ([ADR-0014](../../docs/adr/0014-api-conventions.md))

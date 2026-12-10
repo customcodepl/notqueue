@@ -132,7 +132,7 @@ The operator and login screens here use unstyled default components. They are al
 - Security headers and CSP; a security review, including the Supabase secret key in the request path ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
 - An accessibility audit against the target in DESIGN.md.
 - Load test of a busy evening: about 150 live status pages and 5 staff.
-- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; production auth emails through Brevo on the product domain ([ADR-0031](adr/0031-brevo-for-auth-emails.md)); backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents, rotating secrets, and what to check after a leak of the Supabase secret key, [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
+- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; production auth emails through Brevo on the product domain ([ADR-0031](adr/0031-brevo-for-auth-emails.md)), and the app's invitation emails over the same relay (`SMTP_URL`, `EMAIL_FROM` on Production, [ADR-0037](adr/0037-app-sent-staff-emails-over-smtp.md)); backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents, rotating secrets, and what to check after a leak of the Supabase secret key, [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
 - DPA, subprocessor list and privacy notice templates.
 - Basic venue stats: served, average wait, no-show rate.
 
