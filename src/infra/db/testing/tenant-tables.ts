@@ -11,8 +11,11 @@ export interface TenantTable {
   readonly tenantColumn: string;
   /** A no-op update target, to prove another tenant's rows can't be changed. */
   readonly touchColumn: string;
-  /** Column values for a new row that belongs to `tenant`. */
-  readonly newRow: (tenant: SeededTenant) => Record<string, unknown>;
+  /** Column values for a new row that belongs to `tenant`; `other` is the tenant attempting it. */
+  readonly newRow: (
+    tenant: SeededTenant,
+    other: SeededTenant,
+  ) => Record<string, unknown>;
 }
 
 export const TENANT_TABLES: readonly TenantTable[] = [
@@ -42,6 +45,28 @@ export const TENANT_TABLES: readonly TenantTable[] = [
       type: "test.event.recorded",
       aggregate_type: "venue",
       aggregate_id: tenant.venueId,
+    }),
+  },
+  {
+    table: "memberships",
+    tenantColumn: "org_id",
+    touchColumn: "role",
+    // The other tenant's admin tries to make itself a member of `tenant`.
+    newRow: (tenant, other) => ({
+      org_id: tenant.orgId,
+      user_id: other.adminUserId,
+      role: "admin",
+    }),
+  },
+  {
+    table: "membership_venues",
+    tenantColumn: "org_id",
+    touchColumn: "venue_id",
+    // Widens the staff member's scope to the venue outside it.
+    newRow: (tenant) => ({
+      org_id: tenant.orgId,
+      membership_id: tenant.staffMembershipId,
+      venue_id: tenant.secondVenueId,
     }),
   },
 ];

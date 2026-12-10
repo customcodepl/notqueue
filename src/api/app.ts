@@ -11,6 +11,12 @@ import type {
 import type { GetMe } from "@/application/auth/get-me";
 import type { SignInWithPassword } from "@/application/auth/sign-in";
 import type { SignOut } from "@/application/auth/sign-out";
+import {
+  ForbiddenError,
+  NotAMemberError,
+  NotFoundError,
+} from "@/application/authz/errors";
+import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
 import type { CheckHealth } from "@/application/health/check-health";
 import {
   AuthUnavailableError,
@@ -18,6 +24,8 @@ import {
   type AuthProvider,
 } from "@/application/ports/auth-provider";
 import type { ErrorReporter } from "@/application/ports/error-reporter";
+import type { GetOrganization } from "@/application/tenancy/get-organization";
+import type { GetVenue } from "@/application/tenancy/get-venue";
 import type { Clock } from "@/core/time/clock";
 
 import type { ApiEnv } from "./context";
@@ -49,7 +57,14 @@ import {
   meHandler,
   meRoute,
 } from "./routes/me";
+import { myMembershipsHandler, myMembershipsRoute } from "./routes/memberships";
 import { OPENAPI_DOCUMENT } from "./routes/openapi";
+import {
+  organizationHandler,
+  organizationRoute,
+  venueHandler,
+  venueRoute,
+} from "./routes/organizations";
 
 export const API_BASE_PATH = "/api/v1";
 
@@ -68,6 +83,10 @@ export interface ApiDeps {
   sendPasswordReset: SendPasswordReset;
   completeEmailLink: CompleteEmailLink;
   changePassword: ChangePassword;
+  /** Memberships and tenant reads (F-AUTH-RBAC, ADR-0032). */
+  listMyMemberships: ListMyMemberships;
+  getOrganization: GetOrganization;
+  getVenue: GetVenue;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -115,6 +134,14 @@ export function createApi(deps: ApiDeps) {
     let problem: ApiProblem;
     if (error instanceof ApiProblem) {
       problem = error;
+    } else if (
+      error instanceof NotAMemberError ||
+      error instanceof NotFoundError
+    ) {
+      // A non-member learns nothing about the organization (ADR-0033).
+      problem = new ApiProblem("not_found");
+    } else if (error instanceof ForbiddenError) {
+      problem = new ApiProblem("forbidden");
     } else if (error instanceof AuthUnavailableError) {
       problem = new ApiProblem("auth_unavailable", { cause: error });
     } else if (error instanceof HTTPException && error.status === 400) {
@@ -141,6 +168,9 @@ export function createApi(deps: ApiDeps) {
   app.openapi(callbackRoute, callbackHandler(deps));
   app.openapi(meRoute, meHandler(deps));
   app.openapi(changePasswordRoute, changePasswordHandler(deps));
+  app.openapi(myMembershipsRoute, myMembershipsHandler(deps));
+  app.openapi(organizationRoute, organizationHandler(deps));
+  app.openapi(venueRoute, venueHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

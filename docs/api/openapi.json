@@ -65,6 +65,7 @@
               "invalid_credentials",
               "email_not_confirmed",
               "origin_mismatch",
+              "forbidden",
               "not_found",
               "rate_limited",
               "internal_error",
@@ -209,6 +210,175 @@
         "required": [
           "password"
         ]
+      },
+      "MyMemberships": {
+        "type": "object",
+        "properties": {
+          "memberships": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orgId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "orgName": {
+                  "type": "string"
+                },
+                "role": {
+                  "$ref": "#/components/schemas/MemberRole"
+                },
+                "venues": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "venueId": {
+                        "type": "string",
+                        "format": "uuid"
+                      },
+                      "name": {
+                        "$ref": "#/components/schemas/LocalizedText"
+                      }
+                    },
+                    "required": [
+                      "venueId",
+                      "name"
+                    ]
+                  }
+                }
+              },
+              "required": [
+                "orgId",
+                "orgName",
+                "role",
+                "venues"
+              ]
+            }
+          }
+        },
+        "required": [
+          "memberships"
+        ]
+      },
+      "MemberRole": {
+        "type": "string",
+        "enum": [
+          "admin",
+          "staff"
+        ],
+        "description": "`admin`: everything in every venue. `staff`: queue work in the venues in scope."
+      },
+      "LocalizedText": {
+        "type": "object",
+        "properties": {
+          "pl": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        },
+        "description": "Text per locale code. Missing locales fall back to the venue's default locale.",
+        "example": {
+          "pl": "Strzyżenie",
+          "en": "Haircut"
+        }
+      },
+      "OrganizationDetail": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "venues": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "venueId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "slug": {
+                  "type": "string"
+                },
+                "name": {
+                  "$ref": "#/components/schemas/LocalizedText"
+                }
+              },
+              "required": [
+                "venueId",
+                "slug",
+                "name"
+              ]
+            }
+          }
+        },
+        "required": [
+          "orgId",
+          "name",
+          "role",
+          "venues"
+        ]
+      },
+      "VenueDetail": {
+        "type": "object",
+        "properties": {
+          "venueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "timezone": {
+            "$ref": "#/components/schemas/IanaTimeZone"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          },
+          "enabledLocales": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Locale"
+            }
+          },
+          "businessDayStart": {
+            "$ref": "#/components/schemas/WallClockTime"
+          }
+        },
+        "required": [
+          "venueId",
+          "slug",
+          "name",
+          "timezone",
+          "defaultLocale",
+          "enabledLocales",
+          "businessDayStart"
+        ]
+      },
+      "IanaTimeZone": {
+        "type": "string",
+        "description": "A canonical IANA timezone name. Fixed offsets and `Etc/*` zones are rejected.",
+        "example": "Europe/Warsaw"
+      },
+      "WallClockTime": {
+        "type": "string",
+        "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+        "description": "A local wall-clock time, `HH:mm` from 00:00 to 23:59, in the venue's timezone.",
+        "example": "18:30"
       }
     },
     "parameters": {}
@@ -218,6 +388,7 @@
       "get": {
         "summary": "Health check",
         "description": "Public. Healthy when the function runs and the database answers within 2 seconds.",
+        "x-access": "public",
         "responses": {
           "200": {
             "description": "Healthy",
@@ -246,6 +417,7 @@
       "post": {
         "summary": "Sign in with email and password",
         "description": "Public. Sets the session cookies (HttpOnly) on success. The same `invalid_credentials` answers an unknown address and a wrong password.",
+        "x-access": "public",
         "requestBody": {
           "required": true,
           "content": {
@@ -317,6 +489,7 @@
       "post": {
         "summary": "Sign out",
         "description": "Revokes the current session (cookie or Bearer) and clears the session cookies. Answers 204 also when nobody is signed in.",
+        "x-access": "public",
         "responses": {
           "204": {
             "description": "Signed out"
@@ -348,6 +521,7 @@
       "get": {
         "summary": "Refresh the browser session and go back",
         "description": "For pages whose access cookie expired: the authentication middleware refreshes the cookie session, then this answers 303 to `next` (a same-origin path), or to `/login` when the session is gone. A GET, because pages reach it through a redirect.",
+        "x-access": "public",
         "parameters": [
           {
             "schema": {
@@ -371,6 +545,7 @@
       "post": {
         "summary": "Email a sign-in link",
         "description": "Public. The link signs the user in once, within 15 minutes.",
+        "x-access": "public",
         "requestBody": {
           "required": true,
           "content": {
@@ -432,6 +607,7 @@
       "post": {
         "summary": "Email a password reset link",
         "description": "Public. The link signs the user in and opens `/account/password`.",
+        "x-access": "public",
         "requestBody": {
           "required": true,
           "content": {
@@ -493,6 +669,7 @@
       "get": {
         "summary": "Complete an email link",
         "description": "Where sign-in and reset links point. Sets the session cookies and answers 303 to `/app` (a reset link: `/account/password`); a used or expired link goes to `/login?error=link_invalid`.",
+        "x-access": "public",
         "parameters": [
           {
             "schema": {
@@ -528,6 +705,7 @@
       "get": {
         "summary": "The signed-in user",
         "description": "Needs a session cookie or a Bearer token.",
+        "x-access": "user",
         "responses": {
           "200": {
             "description": "The signed-in user and their profile",
@@ -566,6 +744,7 @@
       "put": {
         "summary": "Set a new password",
         "description": "Needs a session cookie or a Bearer token. At least 10 characters with a letter and a digit; a refused password answers `validation_failed` with the rule in `errors[0].code` (`too_short`, `too_long`, `needs_letter_and_digit` or `weak_password`).",
+        "x-access": "user",
         "requestBody": {
           "required": true,
           "content": {
@@ -612,6 +791,173 @@
           },
           "503": {
             "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/memberships": {
+      "get": {
+        "summary": "The signed-in user's organizations",
+        "description": "Active memberships, ordered by organization name, each with the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
+        "x-access": "user",
+        "responses": {
+          "200": {
+            "description": "The user's memberships; empty without any",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyMemberships"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{orgId}": {
+      "get": {
+        "summary": "One of the caller's organizations",
+        "description": "The organization, the caller's role, and the venues in the caller's scope (ordered by slug). Permission `org.read`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed ID (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a member of the organization, or the venue is outside the caller's scope or doesn't exist (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{orgId}/venues/{venueId}": {
+      "get": {
+        "summary": "One venue in the caller's scope",
+        "description": "The venue's name and settings that staff screens need. `businessDayStart` is a wall-clock time in `timezone`. Permission `venue.read`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The venue's ID.",
+              "example": "9b2f6c1e-1d0a-4c8e-8f43-2a7d5e6b9c10"
+            },
+            "required": true,
+            "description": "The venue's ID.",
+            "name": "venueId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The venue",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VenueDetail"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed ID (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a member of the organization, or the venue is outside the caller's scope or doesn't exist (`not_found`)",
             "content": {
               "application/problem+json": {
                 "schema": {

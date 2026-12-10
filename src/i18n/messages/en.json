@@ -15,6 +15,7 @@
     "invalid_credentials": "The email or password is incorrect.",
     "email_not_confirmed": "Confirm your email address first, then sign in.",
     "origin_mismatch": "This request was blocked. Reload the page and try again.",
+    "forbidden": "You don't have permission to do this.",
     "rate_limited": "Too many attempts. Wait a moment and try again.",
     "auth_unavailable": "Signing in is temporarily unavailable. Please try again in a moment."
   },
@@ -66,7 +67,12 @@
     "title": "Home",
     "signedInAs": "Signed in as {email}",
     "changePassword": "Change password",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "organizations": "Your organizations",
+    "noOrganizations": "You don't have access to any organization yet. Ask an administrator to invite you.",
+    "role": "Role: {role, select, admin {Administrator} staff {Staff} other {{role}}}",
+    "venues": "Venues",
+    "noVenues": "No venues assigned."
   },
   "globalError": {
     "heading": "Something went wrong.",

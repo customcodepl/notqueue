@@ -71,7 +71,7 @@ describe.each(TENANT_TABLES)("isolation of app.$table", (table) => {
   it("rejects a row for another tenant", async () => {
     await inRollback(db, async (tx) => {
       const { a, b } = await seedTwoTenants(tx);
-      const values = table.newRow(b);
+      const values = table.newRow(b, a);
       const columns = Object.keys(values).map((name) => sql.identifier(name));
       const result = await asTenant(tx, a.orgId, (sp) =>
         attempt(() =>

@@ -37,7 +37,9 @@ function fakeUsers() {
     ensure: vi.fn(() => Promise.resolve(profile)),
   };
   const users: UserUnitOfWork = {
-    run: vi.fn((userId, fn) => fn({ userId, profiles })),
+    run: vi.fn((userId, fn) =>
+      fn({ userId, profiles, memberships: { listMine: vi.fn() } }),
+    ),
   };
   return { users, profiles };
 }

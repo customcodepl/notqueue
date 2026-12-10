@@ -8,6 +8,7 @@ const PROBLEMS = {
   invalid_credentials: { status: 401, title: "Invalid email or password" },
   email_not_confirmed: { status: 403, title: "Email address not confirmed" },
   origin_mismatch: { status: 403, title: "Request origin not allowed" },
+  forbidden: { status: 403, title: "Permission denied" },
   not_found: { status: 404, title: "Resource not found" },
   rate_limited: { status: 429, title: "Too many requests" },
   internal_error: { status: 500, title: "Internal server error" },

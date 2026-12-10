@@ -2,7 +2,13 @@ import { sql } from "drizzle-orm";
 import { check, pgPolicy, text, timestamp, uuid } from "drizzle-orm/pg-core";
 
 import { app } from "./app";
-import { appPlatform, appTenant, currentOrgId } from "./roles";
+import {
+  appPlatform,
+  appTenant,
+  appUser,
+  currentOrgId,
+  currentUserId,
+} from "./roles";
 
 export const recordStatus = app.enum("record_status", ["active", "suspended"]);
 
@@ -28,6 +34,15 @@ export const organizations = app
         for: "select",
         to: appTenant,
         using: sql`${table.id} = ${currentOrgId}`,
+      }),
+      // A signed-in user's organizations, through their active memberships (ADR-0032).
+      pgPolicy("organizations_member", {
+        for: "select",
+        to: appUser,
+        using: sql`exists (select 1 from app.memberships m
+                   where m.org_id = ${table.id}
+                     and m.user_id = ${currentUserId}
+                     and m.status = 'active')`,
       }),
       pgPolicy("organizations_platform", {
         for: "all",

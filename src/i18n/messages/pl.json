@@ -15,6 +15,7 @@
     "invalid_credentials": "Nieprawidłowy e-mail lub hasło.",
     "email_not_confirmed": "Najpierw potwierdź adres e-mail, a potem się zaloguj.",
     "origin_mismatch": "To żądanie zostało zablokowane. Odśwież stronę i spróbuj ponownie.",
+    "forbidden": "Nie masz uprawnień do tej czynności.",
     "rate_limited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
     "auth_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę."
   },
@@ -66,7 +67,12 @@
     "title": "Start",
     "signedInAs": "Zalogowano jako {email}",
     "changePassword": "Zmień hasło",
-    "signOut": "Wyloguj"
+    "signOut": "Wyloguj",
+    "organizations": "Twoje organizacje",
+    "noOrganizations": "Nie masz jeszcze dostępu do żadnej organizacji. Poproś administratora o zaproszenie.",
+    "role": "Rola: {role, select, admin {Administrator} staff {Personel} other {{role}}}",
+    "venues": "Lokale",
+    "noVenues": "Brak przypisanych lokali."
   },
   "globalError": {
     "heading": "Coś poszło nie tak.",

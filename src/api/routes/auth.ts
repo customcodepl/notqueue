@@ -1,4 +1,6 @@
-import { createRoute, type RouteHandler, z } from "@hono/zod-openapi";
+import { type RouteHandler, z } from "@hono/zod-openapi";
+
+import { defineRoute } from "../access";
 
 import type { SignInWithPassword } from "@/application/auth/sign-in";
 import type { SignOut } from "@/application/auth/sign-out";
@@ -28,7 +30,7 @@ export const SignInRequest = z
   })
   .openapi("SignInRequest");
 
-export const signInRoute = createRoute({
+export const signInRoute = defineRoute("public", {
   method: "post",
   path: "/auth/sign-in",
   summary: "Sign in with email and password",
@@ -65,7 +67,7 @@ export function signInHandler(deps: {
   };
 }
 
-export const signOutRoute = createRoute({
+export const signOutRoute = defineRoute("public", {
   method: "post",
   path: "/auth/sign-out",
   summary: "Sign out",
@@ -88,7 +90,7 @@ export function signOutHandler(deps: {
   };
 }
 
-export const refreshRoute = createRoute({
+export const refreshRoute = defineRoute("public", {
   method: "get",
   path: "/auth/refresh",
   summary: "Refresh the browser session and go back",

@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-12
-- **Related:** [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0013](0013-database-access-with-node-postgres.md), [ADR-0015](0015-composition-root.md), F-TENANT-CORE, F-AUTH-RBAC, F-AUDIT-LOG, F-PLATFORM-CONSOLE
+- **Related:** [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0013](0013-database-access-with-node-postgres.md), [ADR-0015](0015-composition-root.md), F-TENANT-CORE, F-AUTH-RBAC, F-AUDIT-LOG, F-PLATFORM-CONSOLE, [ADR-0032](0032-authorization-model.md)
 
 ## Context
 [ADR-0005](0005-tenant-isolation-rls.md) requires the API to connect as a non-owner role with a transaction-local tenant context, and operator access through a separate role. Until F-TENANT-CORE, the runtime connected as the Supabase owner `postgres`, which bypasses RLS. Connections go through the Supavisor transaction pooler, so nothing may survive a transaction ([ADR-0013](0013-database-access-with-node-postgres.md)). Use cases in `application` must not see Drizzle or SQL, and cross-tenant queries are allowed only in the `platform` module.

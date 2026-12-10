@@ -6,7 +6,7 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 
 ## Setup
 - Logged in to GitHub, Vercel (team NotQueue) and Supabase (staging and production projects).
-- Docker running, for the local check (step 4).
+- Docker running, for the local checks (steps 4 and 17).
 
 ## Steps and expected results
 
@@ -32,7 +32,7 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 3. In the same editor, run `begin; set local role notqueue_api; select count(*) from app.venues; rollback;`.
    - **Expected:** `permission denied for schema app`: the runtime role sees nothing without the tenant helper.
 4. Locally: `pnpm db:start && pnpm db:migrate && pnpm test:integration`.
-   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced. From F-AUTH-LOGIN on, `profiles` is registered as a user-scoped table and covered by the user-isolation tests (`user-isolation.int.test.ts`).
+   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced. From F-AUTH-LOGIN on, `profiles` is registered as a user-scoped table and covered by the user-isolation tests (`user-isolation.int.test.ts`). From F-AUTH-RBAC on, `memberships` and `membership_venues` are registered as tenant tables, and `src/server/isolation.int.test.ts` covers every endpoint (see step 18).
 5. After `DATABASE_URL` for Preview was switched to `notqueue_api`, redeploy the latest preview and open its `/api/v1/health`.
    - **Expected:** 200 with `"status": "ok"`. Only then switch Production.
 6. Open https://notqueue.vercel.app/api/v1/health after `DATABASE_URL` for Production was switched to `notqueue_api` and production redeployed.
@@ -57,6 +57,38 @@ Test data: the staging test user (`E2E_STAFF_EMAIL`) for the automated steps; fo
     - **Expected:** the laptop stays signed in; on the phone, `/app` redirects to `/login`.
 14. Signed out, open `/api/v1/me` on the preview.
     - **Expected:** 401 problem+json with `"code": "unauthenticated"`.
+
+### Roles and authorization (F-AUTH-RBAC)
+Setup, once, after the F-AUTH-RBAC merge has migrated staging (`0003`): in the staging SQL editor, run the script below with the staging test user's address (`E2E_STAFF_EMAIL`) in place of `<E2E_STAFF_EMAIL>`. The last `select` must return one row, `E2E Org | admin`; if it returns none, run `rollback;` instead of `commit;` and fix the address. Running it again changes nothing.
+```sql
+begin;
+insert into app.organizations (id, name)
+  values ('00000000-0000-4000-8000-0000000e2e01', 'E2E Org')
+  on conflict do nothing;
+insert into app.venues (id, org_id, slug, name, timezone)
+  values ('00000000-0000-4000-8000-0000000e2e11',
+          '00000000-0000-4000-8000-0000000e2e01',
+          'e2e-venue', '{"pl": "Lokal E2E", "en": "E2E Venue"}', 'Europe/Warsaw')
+  on conflict do nothing;
+insert into app.memberships (org_id, user_id, role)
+  select '00000000-0000-4000-8000-0000000e2e01', id, 'admin'
+  from auth.users where email = '<E2E_STAFF_EMAIL>'
+  on conflict (org_id, user_id) do update
+    set role = 'admin', venue_scope = 'all', status = 'active';
+select o.name, m.role from app.memberships m
+  join app.organizations o on o.id = m.org_id
+  where o.id = '00000000-0000-4000-8000-0000000e2e01';
+commit;
+```
+
+15. _Automated_ (`e2e/landing.spec.ts`): sign in on the preview as the test user.
+    - **Expected:** `/app` lists "E2E Org" under "Twoje organizacje", with "Rola: Administrator" and the venue "Lokal E2E".
+16. _Automated_: signed in, request `/api/v1/orgs/00000000-0000-4000-8000-0000000e2e01`, then `/api/v1/orgs/<any other UUID>`.
+    - **Expected:** 200 with `"role": "admin"` for E2E Org; 404 problem+json with `"code": "not_found"` for the other.
+17. Locally: `pnpm db:start && pnpm db:migrate && pnpm db:seed && pnpm dev`, then sign in at `/login` as `venue-staff@demo.local` (password printed by the seed), and in another browser as `staff@demo.local`.
+    - **Expected:** the staff member sees "Demo Bistro sp. z o.o." with "Rola: Personel" and only the venue "Demo Bistro"; the admin sees "Rola: Administrator" and both "Demo Bistro" and "Demo Bistro Ogród". (Also automated locally, `@local`.)
+18. In the CI run of the F-AUTH-RBAC PR, open the "Integration" job's log.
+    - **Expected:** `src/server/isolation.int.test.ts` passes: for every tenant endpoint, a member of another tenant gets 404 and a staff member outside the venue scope gets 404, and no `user` or `public` endpoint returns another tenant's IDs. The suite fails on an endpoint without an access class.
 
 ## Runs
 | Date | Result | Notes |

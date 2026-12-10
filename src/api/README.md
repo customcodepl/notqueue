@@ -10,19 +10,21 @@ The versioned HTTP API at `/api/v1` (Hono): routing, Zod contracts, OpenAPI, pro
 - `middleware/`: request ID, `Cache-Control: no-store`, `authenticate` (identity from a Bearer token or the session cookies, refreshing an expired cookie session), `requireAuth` and `identityOf` for protected routes, and `originCheck` for unsafe cookie requests ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)).
 - `session-cookies.ts`: the HttpOnly session cookies (`__Host-` prefix on HTTPS); the only place that reads or writes them. `src/server/session.ts` reuses their names for Server Components.
 - `request-origin.ts`: the origin the browser asked for, from the `Host` header (`next dev` and `next start` put `localhost` in the request URL); used by `originCheck` and for email link callbacks.
-- `routes/`: one file per route group: `createRoute` declaration and handler factory. `auth.ts` (sign-in, sign-out, refresh), `email-links.ts` (sign-in and reset links, callback) and `me.ts` (`/me`, `/me/password`) from F-AUTH-LOGIN.
-- `schemas/`: shared Zod schemas (`Problem`, time formats, `Locale` and `LocalizedText`).
+- `access.ts`: `defineRoute(access, config)`, `createRoute` with the route's access class (`public`, `user` or `tenant`) as `x-access` ([ADR-0033](../../docs/adr/0033-tenant-addressed-api-paths.md)), and `routeAccesses(app)` for the isolation suite.
+- `routes/`: one file per route group: `defineRoute` declaration and handler factory. `auth.ts` (sign-in, sign-out, refresh), `email-links.ts` (sign-in and reset links, callback) and `me.ts` (`/me`, `/me/password`) from F-AUTH-LOGIN; `memberships.ts` (`/me/memberships`) and `organizations.ts` (`/orgs/{orgId}`, `/orgs/{orgId}/venues/{venueId}`) from F-AUTH-RBAC.
+- `schemas/`: shared Zod schemas (`Problem` and `problemResponse`, time formats, `Locale` and `LocalizedText`, the `orgId` and `venueId` path parameters).
 - `spec.ts`: `pnpm api:spec`; `testing.ts`: `fakeApiDeps` for tests.
 
 ## Conventions ([ADR-0014](../../docs/adr/0014-api-conventions.md))
-- Errors are `application/problem+json`: throw `ApiProblem(code)` with a code from the registry in `problems.ts`. A new code also needs a message under `errors.<code>` in every catalog in `src/i18n/messages/` (a test checks it). Schema failures, unknown routes and unexpected errors are turned into problems by `app.ts`; every 5xx is reported through `ErrorReporter`.
+- Errors are `application/problem+json`: throw `ApiProblem(code)` with a code from the registry in `problems.ts`. A new code also needs a message under `errors.<code>` in every catalog in `src/i18n/messages/` (a test checks it). Schema failures, unknown routes, authorization errors (`NotAMemberError` and `NotFoundError` → 404 `not_found`, `ForbiddenError` → 403 `forbidden`) and unexpected errors are turned into problems by `app.ts`; every 5xx is reported through `ErrorReporter`.
 - `detail` and `errors` reach the client: never put PII in them.
 - Every response is `Cache-Control: no-store` and carries `x-request-id`.
 - Time formats come from `schemas/time.ts`; responses that drive countdowns use `withServerTime`.
 
 ## Adding a route
-1. In `routes/<name>.ts`, declare it with `createRoute` (Zod request and response schemas, the `Problem` schema for error responses) and export a handler factory that takes only the use cases it needs: `(deps) => RouteHandler<typeof route, ApiEnv>`.
+1. In `routes/<name>.ts`, declare it with `defineRoute(access, …)` (its access class, Zod request and response schemas, the `Problem` schema for error responses) and export a handler factory that takes only the use cases it needs: `(deps) => RouteHandler<typeof route, ApiEnv>`.
 2. Add those use cases to `ApiDeps` and register the route in `createApi` with `app.openapi(route, handler(deps))`.
 3. Wire the real use cases in `src/server/api.ts` and fakes in `testing.ts`.
 4. Test it with `createApi(fakeApiDeps(...)).request(...)`.
+   A `tenant` route also gets a request recipe in `TENANT_REQUESTS` in `src/server/isolation.int.test.ts`, the per-endpoint isolation suite.
 5. Run `pnpm api:spec` and commit the changed `docs/api/openapi.json`. A breaking change needs `/api/v2`.

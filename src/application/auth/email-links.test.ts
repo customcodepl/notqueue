@@ -35,7 +35,11 @@ function users() {
   );
   const unitOfWork: UserUnitOfWork = {
     run: vi.fn((userId, fn) =>
-      fn({ userId, profiles: { get: vi.fn(), ensure } }),
+      fn({
+        userId,
+        profiles: { get: vi.fn(), ensure },
+        memberships: { listMine: vi.fn() },
+      }),
     ),
   };
   return { unitOfWork, ensure };

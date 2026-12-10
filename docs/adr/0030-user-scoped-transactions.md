@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Related:** F-AUTH-LOGIN, F-AUTH-RBAC, F-AUTH-INVITES, [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0022](0022-database-roles-and-tenant-scoped-transactions.md)
+- **Related:** F-AUTH-LOGIN, F-AUTH-RBAC, F-AUTH-INVITES, [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0022](0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0032](0032-authorization-model.md)
 
 ## Context
 [ADR-0022](0022-database-roles-and-tenant-scoped-transactions.md) gives the runtime two transaction roles: `app_tenant`, scoped by `app.org_id`, and `app_platform`, across tenants. Some rows belong to a person rather than to a tenant: a staff profile exists before any membership, and one person can work for several organizations. Reading such rows through `app_platform` would give operator-level access to every signed-in request. Reading them through `app_tenant` needs an organization the user may not have yet.

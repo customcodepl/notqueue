@@ -75,7 +75,7 @@ db:start:         pnpm db:start          # local Supabase stack (Docker, default
 db:generate:      pnpm db:generate       # create a migration from src/infra/db/schema; --custom for hand-written SQL
 db:migrate:       pnpm db:migrate        # apply migrations (local stack unless MIGRATIONS_DATABASE_URL is set)
 db:reset:         pnpm db:reset          # wipe the local database and re-apply migrations
-db:seed:          pnpm db:seed           # one demo tenant and the staff user staff@demo.local on the local stack (refuses hosted databases)
+db:seed:          pnpm db:seed           # one demo tenant with an admin (staff@demo.local) and venue staff (venue-staff@demo.local) on the local stack (refuses hosted databases)
 api:spec:         pnpm api:spec          # rewrite docs/api/openapi.json after a contract change (a test compares it)
 ```
 Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local stack and roll back each test ([ADR-0012](docs/adr/0012-integration-tests-on-supabase-local-stack.md)). Migrations are forward-only; never edit one that has been applied to staging. A new migration must sort after every one on `main`, or the migrator skips it silently (`migrations-journal.test.ts` fails): after rebasing onto newer migrations, regenerate it.
@@ -83,16 +83,16 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
 ## Conventions that apply to every change
 - **Tenant isolation.**
   - Every tenant table has `org_id` (the tenant root `organizations` is scoped by `id`) and an RLS policy, and is in the isolation harness registry (`src/infra/db/testing/tenant-tables.ts`). A table that belongs to a person rather than a tenant (e.g. `profiles`) is scoped by `user_id` and goes in `USER_TABLES` (`src/infra/db/testing/users.ts`); the catalog test fails until every table is in one of the two.
-  - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
-  - Every new endpoint must be covered by the cross-tenant isolation suite.
+  - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`; `runAs` for work on behalf of a signed-in member, which then checks `requirePermission` on `ctx.actor`, [ADR-0032](docs/adr/0032-authorization-model.md)), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
+  - Every new endpoint must be covered by the cross-tenant isolation suite (`src/server/isolation.int.test.ts`): declare it with its access class, and give a `tenant` route a request recipe in `TENANT_REQUESTS` ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
   - Never query across tenants outside the `platform` module (the `platform/` use cases in `application`, through `PlatformUnitOfWork`).
 - **Business logic lives in the API layer.**
   - Layers: `core` (pure domain) → `application` (use cases) → `infra` → `api` / `app`.
   - `src/server/` is the composition root: the only place that wires `infra` into use cases and the API; only Next.js entry points import it ([ADR-0015](docs/adr/0015-composition-root.md)).
   - Clients never query Supabase directly. All client mutations go through `/api/v1`.
-  - Server Components may call `application/` with the same auth context.
+  - Server Components may call `application/` with the same auth context, through the use cases wired in `src/server/use-cases.ts` and shared with the API, so they get the same authorization checks ([ADR-0032](docs/adr/0032-authorization-model.md)).
 - **API contracts.**
-  - Zod schemas drive validation and OpenAPI. Routes are declared with `createRoute` and get their use cases through `createApi(deps)`; only the composition root in `src/server/` wires `infra` in ([ADR-0015](docs/adr/0015-composition-root.md)).
+  - Zod schemas drive validation and OpenAPI. Routes are declared with `defineRoute` (`createRoute` plus an access class, [ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)) and get their use cases through `createApi(deps)`; only the composition root in `src/server/` wires `infra` in ([ADR-0015](docs/adr/0015-composition-root.md)).
   - Errors are problem+json with a stable `code` from the registry in `src/api/problems.ts`; clients translate by `code`, `title` and `detail` are for developers ([ADR-0014](docs/adr/0014-api-conventions.md)).
   - Responses are `Cache-Control: no-store` by default and carry `x-request-id`.
   - Every contract change updates the committed `docs/api/openapi.json` (`pnpm api:spec`). Breaking changes need a new API version.
