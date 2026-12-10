@@ -64,6 +64,12 @@ export const memberships = app
         to: appTenant,
         using: sql`${table.orgId} = ${currentOrgId}`,
       }),
+      // Accepting an invitation (F-AUTH-INVITES).
+      pgPolicy("memberships_tenant_insert", {
+        for: "insert",
+        to: appTenant,
+        withCheck: sql`${table.orgId} = ${currentOrgId}`,
+      }),
       pgPolicy("memberships_own", {
         for: "select",
         to: appUser,
@@ -102,6 +108,11 @@ export const membershipVenues = app
         for: "select",
         to: appTenant,
         using: sql`${table.orgId} = ${currentOrgId}`,
+      }),
+      pgPolicy("membership_venues_tenant_insert", {
+        for: "insert",
+        to: appTenant,
+        withCheck: sql`${table.orgId} = ${currentOrgId}`,
       }),
       pgPolicy("membership_venues_own", {
         for: "select",

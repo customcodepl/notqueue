@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { NotAMemberError } from "@/application/authz/errors";
@@ -10,11 +10,11 @@ import { parseOrgId, parseVenueId, type OrgId } from "@/core/tenancy/ids";
 
 import { createDb } from "./client";
 import { withPlatformTransaction } from "./platform-transaction";
-import { organizations, outboxEvents, venues } from "./schema";
+import { organizations, outboxEvents } from "./schema";
 import { withTenantTransaction } from "./tenant-transaction";
 import {
   insertOrganization,
-  purgeAuditEvents,
+  deleteSeededTenants,
   seedTwoTenants,
   testDatabaseUrl,
   type SeededTenant,
@@ -130,19 +130,7 @@ describe("drizzleTenantUnitOfWork.runAs", () => {
     try {
       await fn(tenants);
     } finally {
-      const users = [
-        a.adminUserId,
-        a.staffUserId,
-        b.adminUserId,
-        b.staffUserId,
-      ];
-      // Memberships and their venues go with the users (cascade).
-      await db.execute(sql`delete from auth.users where id in ${users}`);
-      const orgs = [a.orgId, b.orgId];
-      await purgeAuditEvents(db, { orgIds: orgs });
-      await db.delete(outboxEvents).where(inArray(outboxEvents.orgId, orgs));
-      await db.delete(venues).where(inArray(venues.orgId, orgs));
-      await db.delete(organizations).where(inArray(organizations.id, orgs));
+      await deleteSeededTenants(db, [a, b]);
     }
   }
 

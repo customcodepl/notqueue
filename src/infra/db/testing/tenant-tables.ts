@@ -82,6 +82,30 @@ export const TENANT_TABLES: readonly TenantTable[] = [
       target_type: "invitation",
     }),
   },
+  {
+    table: "invitations",
+    tenantColumn: "org_id",
+    touchColumn: "locale",
+    // The other tenant plants an invitation into `tenant` for itself.
+    newRow: (tenant) => ({
+      org_id: tenant.orgId,
+      email: "intruder@example.com",
+      role: "admin",
+      locale: "pl",
+      token_hash: "\\x00",
+    }),
+  },
+  {
+    table: "invitation_venues",
+    tenantColumn: "org_id",
+    touchColumn: "venue_id",
+    // Widens the pending invitation to the venue outside its scope.
+    newRow: (tenant) => ({
+      org_id: tenant.orgId,
+      invitation_id: tenant.invitationId,
+      venue_id: tenant.secondVenueId,
+    }),
+  },
 ];
 
 /** Tables in `app` that hold no tenant data, each with the reason. None yet. */

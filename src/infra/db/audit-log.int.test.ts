@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq, inArray, sql } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { UnauditedPlatformWorkError } from "@/application/audit/audited-platform-work";
@@ -8,9 +8,9 @@ import { parseUserId } from "@/core/auth/identity";
 import { parseOrgId } from "@/core/tenancy/ids";
 
 import { createDb } from "./client";
-import { auditEvents, organizations, outboxEvents, venues } from "./schema";
+import { auditEvents, outboxEvents } from "./schema";
 import {
-  purgeAuditEvents,
+  deleteSeededTenants,
   seedTwoTenants,
   testDatabaseUrl,
   type SeededTenant,
@@ -36,16 +36,10 @@ async function withTenants(
 ) {
   const tenants = await withTransaction(db, seedTwoTenants);
   const { a, b } = tenants;
-  const users = [a.adminUserId, a.staffUserId, b.adminUserId, b.staffUserId];
-  const orgs = [a.orgId, b.orgId];
   try {
     await fn(tenants);
   } finally {
-    await purgeAuditEvents(db, { orgIds: orgs, actorUserIds: users });
-    await db.execute(sql`delete from auth.users where id in ${users}`);
-    await db.delete(outboxEvents).where(inArray(outboxEvents.orgId, orgs));
-    await db.delete(venues).where(inArray(venues.orgId, orgs));
-    await db.delete(organizations).where(inArray(organizations.id, orgs));
+    await deleteSeededTenants(db, [a, b]);
   }
 }
 

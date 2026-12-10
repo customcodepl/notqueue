@@ -1,4 +1,3 @@
-import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { routeAccesses, type RouteAccess } from "@/api/access";
@@ -12,10 +11,9 @@ import { getVenue } from "@/application/tenancy/get-venue";
 import { parseUserId } from "@/core/auth/identity";
 import { createDb } from "@/infra/db/client";
 import { LOCAL_API_DATABASE_URL } from "@/infra/db/env";
-import { organizations, outboxEvents, venues } from "@/infra/db/schema";
 import {
   createTestDb,
-  purgeAuditEvents,
+  deleteSeededTenants,
   seedTwoTenants,
   type SeededTenant,
 } from "@/infra/db/testing";
@@ -98,16 +96,7 @@ beforeAll(async () => {
 });
 
 afterAll(async () => {
-  const userIds = [a, b].flatMap((t) => [t.adminUserId, t.staffUserId]);
-  // Memberships, their venues and profiles go with the users (cascade).
-  await owner.db.execute(sql`delete from auth.users where id in ${userIds}`);
-  const orgIds = [a.orgId, b.orgId];
-  await purgeAuditEvents(owner.db, { orgIds });
-  await owner.db
-    .delete(outboxEvents)
-    .where(inArray(outboxEvents.orgId, orgIds));
-  await owner.db.delete(venues).where(inArray(venues.orgId, orgIds));
-  await owner.db.delete(organizations).where(inArray(organizations.id, orgIds));
+  await deleteSeededTenants(owner.db, [a, b]);
 });
 
 /** Every ID of `tenant` that must never appear in another tenant's answer. */
