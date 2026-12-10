@@ -3,6 +3,7 @@ import type { Actor } from "@/core/authz/authorize";
 import type { OrgId, VenueId } from "@/core/tenancy/ids";
 import type { Organization, Venue } from "@/core/tenancy/venue";
 
+import type { AuditLog } from "./audit-log";
 import type { EventOutbox } from "./event-outbox";
 
 /** The transaction's own organization; RLS hides every other one. */
@@ -29,6 +30,8 @@ export interface TenantTransactionContext {
 export interface ActorTransactionContext extends TenantTransactionContext {
   /** The member, from their active membership read in this transaction. */
   readonly actor: Actor;
+  /** The audit log, recording entries by this member (ADR-0034). */
+  readonly audit: AuditLog;
 }
 
 /**

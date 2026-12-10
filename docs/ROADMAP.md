@@ -153,6 +153,7 @@ The operator and login screens here use unstyled default components. They are al
 | Reservations | `resources` (tables, bays) and `bookings` that convert into queue entries |
 | Payments & billing | Subscriptions and plans per organization; SMS usage billing |
 | Analytics | Historical reports and exports per venue |
+| Activity view | Venue admins browse their organization's audit log ([ADR-0034](adr/0034-append-only-audit-log-written-in-the-action-transaction.md)) |
 
 ---
 
@@ -185,3 +186,4 @@ Each question names the features whose plan must not be approved until it's answ
 
 ### Legal
 20. **Legal basis for walk-ins.** When staff add a walk-in, the customer ticks no consent box. Is the legal basis the performance of the service (Art. 6(1)(b) GDPR) with the information duty met by the venue's poster and a verbal notice, and what may the optional staff note contain? Raised in F-DESIGN-MOCKUPS (low-fi sketches, 2026-11-19). **Blocks:** F-LEGAL-DOCS, F-STAFF-ACTIONS.
+21. **Audit log retention.** Audit entries hold staff user IDs, personal data of the venue's employees. How long are they kept? Suggested: 12 months, to be confirmed with legal counsel. Raised in F-AUDIT-LOG (2026-12-10, [ADR-0034](adr/0034-append-only-audit-log-written-in-the-action-transaction.md)). **Blocks:** F-GDPR-DATA.

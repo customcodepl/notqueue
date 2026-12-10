@@ -53,7 +53,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 
 - **Multi-tenancy.** The tenant is an **Organization**, which owns **Venues**, which own **Queues**. All tables share one schema and every tenant row has an `org_id`. See [ADR-0005](docs/adr/0005-tenant-isolation-rls.md).
   - Isolation is enforced twice: by application-level scoping and by Postgres **Row-Level Security**. The API connects as `notqueue_api`, a role with no privileges of its own, and each transaction switches to `app_tenant` with a transaction-local tenant context ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
-  - Operator access uses a separate role, `app_platform`, reachable only from the `platform` module and audited (F-AUDIT-LOG).
+  - Operator access uses a separate role, `app_platform`, reachable only from the `platform` module. Every platform transaction names its actor (an operator or a system job) and must record an audit entry, or it rolls back ([ADR-0035](docs/adr/0035-every-platform-transaction-is-audited.md)).
   - Tables live in a schema (`app`) that is not exposed through Supabase's Data API.
 - **API layer.** All business logic lives in our own versioned REST API (`/api/v1`). Clients never query Supabase directly. See [ADR-0004](docs/adr/0004-business-logic-in-own-api.md).
   - The layering is `core` (pure domain) → `application` (use cases) → `infra` (DB, realtime, channels) → `api` / `app` (HTTP, UI).
@@ -67,6 +67,10 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 - **Authorization.** Each user has at most one membership per organization, with a role (`admin` or `staff`), a venue scope and a status; permissions are a map in code ([ADR-0032](docs/adr/0032-authorization-model.md)).
   - Use cases check them inside the tenant transaction, which reads the caller's active membership first, so pages and the API make the same decisions and a disabled member loses access on the next request.
   - Tenant endpoints carry the organization in the path (`/api/v1/orgs/{orgId}/…`); a non-member gets 404. Every route declares its access class (`public`, `user` or `tenant`), and a suite generated from the route list proves that no endpoint returns another tenant's data ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
+- **Audit log.** Admin and operator actions are recorded in an append-only table, `app.audit_events`, in the same transaction as the action ([ADR-0034](docs/adr/0034-append-only-audit-log-written-in-the-action-transaction.md)).
+  - Use cases record through `ctx.audit`; the unit of work sets the actor, so a use case can't record in someone else's name.
+  - An entry holds the actor's user ID or job name, the action, its target and a payload of IDs and enums: no customer PII, no IP address.
+  - Tenants may only insert their own members' entries; the operator reads the log. No role can update or delete an entry, the owner included (a trigger).
 - **Real-time.** State changes write domain events to an **outbox** in the same transaction. See [ADR-0006](docs/adr/0006-transactional-outbox.md) and [ADR-0007](docs/adr/0007-realtime-changed-signal.md).
   - A dispatcher sends a small "changed" broadcast to Supabase Realtime: a private channel per venue for staff and a public channel per queue for customers.
   - Clients refetch through the API. Polling and refetch-on-focus are the fallback.
@@ -92,7 +96,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 - All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU, Brevo (France) for auth emails. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
 - Each venue's organization is the **data controller**; the platform is the **processor**. We provide a DPA, a subprocessor list and a privacy notice template.
 - **Minimization:** each venue chooses which contact fields are required, optional or hidden. No PII appears in realtime payloads, URLs, logs or error reports.
-- **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept.
+- **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept. The audit log holds no customer PII, but it holds staff user IDs; its retention period is still open (ROADMAP question 21).
 - Each venue's consent text version and timestamp are recorded per entry. There are tools for data export and erasure requests.
 - End customers have no account. Access to an entry uses an unguessable token, and only its hash is stored ([ADR-0008](docs/adr/0008-hashed-entry-tokens.md)).
 

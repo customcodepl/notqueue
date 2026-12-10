@@ -1,4 +1,5 @@
 export { app } from "./app";
+export { auditActorKind, auditEvents } from "./audit-events";
 export { contactFieldPolicy, venues } from "./venues";
 export {
   memberRole,

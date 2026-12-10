@@ -32,7 +32,7 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 3. In the same editor, run `begin; set local role notqueue_api; select count(*) from app.venues; rollback;`.
    - **Expected:** `permission denied for schema app`: the runtime role sees nothing without the tenant helper.
 4. Locally: `pnpm db:start && pnpm db:migrate && pnpm test:integration`.
-   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced. From F-AUTH-LOGIN on, `profiles` is registered as a user-scoped table and covered by the user-isolation tests (`user-isolation.int.test.ts`). From F-AUTH-RBAC on, `memberships` and `membership_venues` are registered as tenant tables, and `src/server/isolation.int.test.ts` covers every endpoint (see step 18).
+   - **Expected:** the isolation tests pass for `organizations`, `venues` and `outbox_events`, and the catalog test lists every table in `app` as registered with RLS forced. From F-AUTH-LOGIN on, `profiles` is registered as a user-scoped table and covered by the user-isolation tests (`user-isolation.int.test.ts`). From F-AUTH-RBAC on, `memberships` and `membership_venues` are registered as tenant tables (from F-AUDIT-LOG on, `audit_events` too), and `src/server/isolation.int.test.ts` covers every endpoint (see step 18).
 5. After `DATABASE_URL` for Preview was switched to `notqueue_api`, redeploy the latest preview and open its `/api/v1/health`.
    - **Expected:** 200 with `"status": "ok"`. Only then switch Production.
 6. Open https://notqueue.vercel.app/api/v1/health after `DATABASE_URL` for Production was switched to `notqueue_api` and production redeployed.
@@ -89,6 +89,14 @@ insert into app.memberships (org_id, user_id, role)
     - **Expected:** the staff member sees "Demo Bistro sp. z o.o." with "Rola: Personel" and only the venue "Demo Bistro"; the admin sees "Rola: Administrator" and both "Demo Bistro" and "Demo Bistro Ogród". (Also automated locally, `@local`.)
 18. In the CI run of the F-AUTH-RBAC PR, open the "Integration" job's log.
     - **Expected:** `src/server/isolation.int.test.ts` passes: for every tenant endpoint, a member of another tenant gets 404 and a staff member outside the venue scope gets 404, and no `user` or `public` endpoint returns another tenant's IDs. The suite fails on an endpoint without an access class.
+
+### Audit log (F-AUDIT-LOG)
+19. After "Migrate staging" has applied `0004` (Deploy run of the F-AUDIT-LOG merge), run in the Supabase SQL editor of the staging project: `truncate app.audit_events;`
+    - **Expected:** `ERROR: app.audit_events is append-only`, although the editor runs as the table's owner. (A truncate, because the update and delete triggers fire per row and the table may still be empty.)
+20. In the same editor, run `begin; set local role app_tenant; select count(*) from app.audit_events; rollback;`.
+    - **Expected:** `permission denied for table audit_events`: a tenant can't read the log, not even its own entries.
+21. In the CI run of the F-AUDIT-LOG PR, open the "Integration" job's log.
+    - **Expected:** `src/infra/db/audit-events.int.test.ts` and `src/infra/db/audit-log.int.test.ts` pass (policies, constraints, the append-only trigger for every role, entries committed and rolled back with the work, platform work without an entry refused), and `src/infra/db/isolation.int.test.ts` covers `app.audit_events`.
 
 ## Runs
 | Date | Result | Notes |

@@ -37,3 +37,5 @@ Decisions that affect more than one feature or the whole system and are costly t
 | [0031](0031-brevo-for-auth-emails.md) | Brevo as the SMTP provider for auth emails | accepted | 2026-11-20 |
 | [0032](0032-authorization-model.md) | Authorization model: memberships, a permission map in code, checks in the application layer | accepted | 2026-12-09 |
 | [0033](0033-tenant-addressed-api-paths.md) | Tenant-addressed API paths, with 404 for non-members | accepted | 2026-12-09 |
+| [0034](0034-append-only-audit-log-written-in-the-action-transaction.md) | Append-only audit log, written in the action's transaction | accepted | 2026-12-10 |
+| [0035](0035-every-platform-transaction-is-audited.md) | Every platform transaction is attributed and audited | accepted | 2026-12-10 |

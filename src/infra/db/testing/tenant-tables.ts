@@ -69,6 +69,19 @@ export const TENANT_TABLES: readonly TenantTable[] = [
       venue_id: tenant.secondVenueId,
     }),
   },
+  {
+    table: "audit_events",
+    tenantColumn: "org_id",
+    touchColumn: "action",
+    // The other tenant's admin tries to write an entry into `tenant`'s log.
+    newRow: (tenant, other) => ({
+      org_id: tenant.orgId,
+      actor_kind: "member",
+      actor_user_id: other.adminUserId,
+      action: "staff.invitation.created",
+      target_type: "invitation",
+    }),
+  },
 ];
 
 /** Tables in `app` that hold no tenant data, each with the reason. None yet. */

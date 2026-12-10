@@ -10,14 +10,14 @@ Stage status: `not started` · `in progress` · `done`. A stage is `done` when a
 | Stage | Features done | Status |
 |---|---|---|
 | 0: Foundations | 8 / 8 | done |
-| 1: Tenancy, auth & operator console | 3 / 6 | in progress |
+| 1: Tenancy, auth & operator console | 4 / 6 | in progress |
 | 2: Design foundations | 2 / 3 | in progress |
 | 3: Queue core & customer journey | 0 / 6 | not started |
 | 4: Staff dashboard & real-time | 0 / 6 | not started |
 | 5: Venue admin | 0 / 5 | not started |
 | 6: Notifications & i18n completeness | 0 / 3 | not started |
 | 7: Hardening, GDPR & handover | 0 / 6 | not started |
-| **v1.0** | **13 / 43** | in progress |
+| **v1.0** | **14 / 43** | in progress |
 
 ## Next up
 Work runs on two tracks. They don't block each other until a code feature depends on a product feature (e.g. F-DESIGN-SYSTEM needs F-DESIGN-MOCKUPS).
@@ -29,7 +29,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 
 | Track | Feature | Plan state | Plan |
 |---|---|---|---|
-| Code | F-AUDIT-LOG | not started | – |
+| Code | F-AUTH-INVITES | not started | – |
 | Product | F-LEGAL-DOCS | not started | – |
 
 ## Features
@@ -52,7 +52,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 | F-TENANT-CORE | Tenant model & RLS | done | F-FOUND-DB, F-FOUND-I18N | Organizations, venues (all columns, with defaults, including IANA `timezone` and `business_day_start`), DB roles, RLS policies, tenant-scoped transaction helper, cross-tenant isolation test harness (two seeded tenants) |
 | F-AUTH-LOGIN | Staff authentication | done | F-FOUND-API, F-FOUND-DB | Supabase Auth (password and magic link, EU SMTP), profiles, JWT verification, cookie and Bearer sessions |
 | F-AUTH-RBAC | Roles & authorization | done | F-TENANT-CORE, F-AUTH-LOGIN | Memberships, venue scope, permission map, authorization in use cases with route access classes ([ADR-0032](adr/0032-authorization-model.md), [ADR-0033](adr/0033-tenant-addressed-api-paths.md)); per-endpoint generation of the cross-tenant isolation suite, covering all earlier endpoints too |
-| F-AUDIT-LOG | Audit log | planned | F-TENANT-CORE | Append-only log of admin and operator actions |
+| F-AUDIT-LOG | Audit log | done | F-TENANT-CORE | Append-only log of admin and operator actions |
 | F-AUTH-INVITES | Invitations | planned | F-AUTH-RBAC | Create, send and accept invitations; expiry; role and venue scope |
 | F-PLATFORM-CONSOLE | Operator console | planned | F-AUTH-INVITES, F-AUDIT-LOG | Platform admin role, create and suspend organizations and venues, invite the first admin, set retention days |
 
@@ -102,7 +102,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 ### Stage 7: Hardening, GDPR & handover
 | ID | Name | Status | Depends on | Description |
 |---|---|---|---|---|
-| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email |
+| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21) |
 | F-ABUSE-PROTECT | Abuse protection | planned | F-QUEUE-JOIN, F-QUEUE-STATUS | Rate limits, optional Turnstile, active-entry caps per device or phone |
 | F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, security review |
 | F-LEGAL-DOCS | Legal documents | planned | – | DPA, subprocessor list, privacy notice template, versioned consent text |
