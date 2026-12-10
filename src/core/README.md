@@ -8,6 +8,7 @@ Pure domain: entities, value objects, state machines, domain events and policies
 - Fully unit-testable without mocks of infrastructure.
 
 ## Folders
+- `audit/`: `AuditActor`, `AuditRecord` and their checks, the shape of an audit log entry ([ADR-0034](../../docs/adr/0034-append-only-audit-log-written-in-the-action-transaction.md)).
 - `auth/`: `UserId`, `AuthIdentity` and `Profile` ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0030](../../docs/adr/0030-user-scoped-transactions.md)), the password policy and the post-sign-in redirect sanitizer.
 - `authz/`: roles, the permission map, venue scope and `authorize` for an `Actor` ([ADR-0032](../../docs/adr/0032-authorization-model.md)).
 - `events/`: `DomainEvent`, the shape every state change writes to the outbox ([ADR-0006](../../docs/adr/0006-transactional-outbox.md)).
