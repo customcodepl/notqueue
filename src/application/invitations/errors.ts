@@ -1,3 +1,4 @@
+import type { PasswordProblem } from "@/core/auth/password-policy";
 import type { TermsProblem } from "@/core/invitations/invitation";
 
 // Invitation failures (F-AUTH-INVITES). Use cases throw them; the API maps
@@ -85,10 +86,10 @@ export class AccountExistsError extends Error {
   }
 }
 
-/** The password fails the policy: 422 `weak_password`. */
+/** The password fails the policy: 400 `validation_failed` with the rule, as `PUT /me/password`. */
 export class WeakPasswordError extends Error {
-  constructor() {
-    super("Weak password");
+  constructor(readonly problem: PasswordProblem | "weak_password") {
+    super(`Weak password: ${problem}`);
     this.name = "WeakPasswordError";
   }
 }

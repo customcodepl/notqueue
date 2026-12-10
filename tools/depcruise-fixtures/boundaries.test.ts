@@ -37,6 +37,7 @@ describe("layer boundary rules", () => {
       "application-imports-db-client: src/application/imports-drizzle.ts",
       "application-imports-outer-layer: src/application/imports-infra.ts",
       "application-or-infra-imports-hono: src/infra/imports-hono.ts",
+      "auth-admin-fixtures-outside-seed-and-tests: src/server/uses-admin-fixtures.ts",
       "core-imports-framework-or-io: src/core/imports-react.ts",
       "core-imports-other-layer: src/core/imports-infra.ts",
       "i18n-imports-non-core: src/i18n/imports-application.ts",

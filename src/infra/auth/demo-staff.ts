@@ -1,6 +1,6 @@
 import type { UserId } from "@/core/auth/identity";
 
-import { ensureConfirmedUser } from "./admin";
+import { ensureConfirmedUser } from "./admin-fixtures";
 import { LOCAL_SECRET_KEY, LOCAL_SUPABASE_URL } from "./env";
 
 // The local staff accounts: local stack only, a fixed development password.

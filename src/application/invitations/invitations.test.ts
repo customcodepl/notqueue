@@ -442,6 +442,13 @@ describe("acceptInvitation", () => {
     );
     await expect(
       t.accept({ ...t.link, identity: null, password: "short" }),
+    ).rejects.toThrow(expect.objectContaining({ problem: "too_short" }));
+    vi.mocked(t.admin.createConfirmedUser).mockResolvedValueOnce({
+      ok: false,
+      reason: "weak_password",
+    });
+    await expect(
+      t.accept({ ...t.link, identity: null, password: "leaked-password-1" }),
     ).rejects.toThrow(WeakPasswordError);
   });
 

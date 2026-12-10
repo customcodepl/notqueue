@@ -134,6 +134,17 @@ module.exports = {
       to: { path: "^src/infra/auth/" },
     },
     {
+      name: "auth-admin-fixtures-outside-seed-and-tests",
+      comment:
+        "Helpers that reset passwords and delete users with the secret key are for the local seed and tests only; the request path uses the narrow AuthAdmin port (ADR-0038).",
+      severity: "error",
+      from: {
+        path: "^src/",
+        pathNot: "^src/infra/auth/demo-staff\\.ts$|\\.(int\\.)?test\\.ts$",
+      },
+      to: { path: "^src/infra/auth/admin-fixtures\\.ts$" },
+    },
+    {
       name: "email-adapter-outside-composition-root",
       comment:
         "The SMTP sender is wired only in the composition root (ADR-0015, ADR-0037); tests may use it directly.",

@@ -56,6 +56,30 @@ describe("readAuthAdminConfig", () => {
     });
   });
 
+  it("doesn't fall back to the local key for a hosted project", () => {
+    expect(() =>
+      readAuthAdminConfig({
+        SUPABASE_URL: "https://p.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "pub",
+      }),
+    ).toThrow("SUPABASE_SECRET_KEY is not set");
+  });
+
+  it("never prints the secret key in its errors", () => {
+    expect(() =>
+      readAuthAdminConfig({
+        VERCEL: "1",
+        SUPABASE_URL: "http://p.example",
+        SUPABASE_PUBLISHABLE_KEY: "pub",
+        SUPABASE_SECRET_KEY: "sb_secret_x",
+      }),
+    ).toThrow(
+      expect.objectContaining({
+        message: expect.not.stringContaining("sb_secret_x"),
+      }),
+    );
+  });
+
   it("requires the secret key on Vercel", () => {
     expect(() =>
       readAuthAdminConfig({

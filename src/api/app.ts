@@ -18,6 +18,16 @@ import {
 } from "@/application/authz/errors";
 import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
 import type { CheckHealth } from "@/application/health/check-health";
+import type {
+  AcceptInvitation,
+  PreviewInvitation,
+} from "@/application/invitations/accept-invitation";
+import type {
+  CreateInvitation,
+  ListInvitations,
+  ResendInvitation,
+  RevokeInvitation,
+} from "@/application/invitations/manage-invitations";
 import {
   AuthUnavailableError,
   type AccessTokenVerifier,
@@ -51,6 +61,20 @@ import {
   passwordResetRoute,
 } from "./routes/email-links";
 import { type BuildInfo, healthHandler, healthRoute } from "./routes/health";
+import {
+  acceptInvitationHandler,
+  acceptInvitationRoute,
+  createInvitationHandler,
+  createInvitationRoute,
+  listInvitationsHandler,
+  listInvitationsRoute,
+  previewInvitationHandler,
+  previewInvitationRoute,
+  resendInvitationHandler,
+  resendInvitationRoute,
+  revokeInvitationHandler,
+  revokeInvitationRoute,
+} from "./routes/invitations";
 import {
   changePasswordHandler,
   changePasswordRoute,
@@ -87,6 +111,13 @@ export interface ApiDeps {
   listMyMemberships: ListMyMemberships;
   getOrganization: GetOrganization;
   getVenue: GetVenue;
+  /** Invitations (F-AUTH-INVITES, ADR-0036). */
+  createInvitation: CreateInvitation;
+  listInvitations: ListInvitations;
+  resendInvitation: ResendInvitation;
+  revokeInvitation: RevokeInvitation;
+  previewInvitation: PreviewInvitation;
+  acceptInvitation: AcceptInvitation;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -171,6 +202,14 @@ export function createApi(deps: ApiDeps) {
   app.openapi(myMembershipsRoute, myMembershipsHandler(deps));
   app.openapi(organizationRoute, organizationHandler(deps));
   app.openapi(venueRoute, venueHandler(deps));
+  app.openapi(createInvitationRoute, createInvitationHandler(deps));
+  app.openapi(listInvitationsRoute, listInvitationsHandler(deps));
+  // Before revoke: the isolation suite runs routes in this order, and its
+  // positive call on each uses the same seeded invitation.
+  app.openapi(resendInvitationRoute, resendInvitationHandler(deps));
+  app.openapi(revokeInvitationRoute, revokeInvitationHandler(deps));
+  app.openapi(previewInvitationRoute, previewInvitationHandler(deps));
+  app.openapi(acceptInvitationRoute, acceptInvitationHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

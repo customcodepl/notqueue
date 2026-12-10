@@ -20,3 +20,14 @@ export const VenueParams = z.object({
   orgId: OrgIdParam,
   venueId: VenueIdParam,
 });
+
+export const InvitationIdParam = z.uuid().openapi({
+  param: { name: "invitationId", in: "path" },
+  description: "The invitation's ID.",
+  example: "5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d",
+});
+
+export const InvitationParams = z.object({
+  orgId: OrgIdParam,
+  invitationId: InvitationIdParam,
+});

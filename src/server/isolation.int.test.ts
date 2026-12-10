@@ -1,3 +1,5 @@
+import { randomBytes } from "node:crypto";
+
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { routeAccesses, type RouteAccess } from "@/api/access";
@@ -5,7 +7,18 @@ import { createApi } from "@/api/app";
 import { fakeApiDeps } from "@/api/testing";
 import { getMe } from "@/application/auth/get-me";
 import { listMyMemberships } from "@/application/authz/list-my-memberships";
+import {
+  acceptInvitation,
+  previewInvitation,
+} from "@/application/invitations/accept-invitation";
+import {
+  createInvitation,
+  listInvitations,
+  resendInvitation,
+  revokeInvitation,
+} from "@/application/invitations/manage-invitations";
 import type { AccessTokenVerifier } from "@/application/ports/auth-provider";
+import type { InvitationEmail } from "@/application/ports/invitation-mailer";
 import { getOrganization } from "@/application/tenancy/get-organization";
 import { getVenue } from "@/application/tenancy/get-venue";
 import { parseUserId } from "@/core/auth/identity";
@@ -31,13 +44,25 @@ import {
 
 /**
  * How to call each `tenant` route. Path parameters are filled from the
- * tenant under test (`{orgId}`, `{venueId}`); a route that needs a body or
- * a query names it here. A tenant route missing from this list fails the
- * suite.
+ * tenant under test (`{orgId}`, `{venueId}`, `{invitationId}`: its seeded
+ * pending invitation); a route that needs a body or a query names it here.
+ * A tenant route missing from this list fails the suite.
  */
 const TENANT_REQUESTS: Readonly<Record<string, { body?: unknown }>> = {
   "GET /orgs/{orgId}": {},
   "GET /orgs/{orgId}/venues/{venueId}": {},
+  "POST /orgs/{orgId}/invitations": {
+    body: {
+      email: "isolation@example.com",
+      role: "staff",
+      venueScope: "all",
+      locale: "pl",
+    },
+  },
+  "GET /orgs/{orgId}/invitations": {},
+  // Resend runs before revoke (route order), both on the seeded invitation.
+  "POST /orgs/{orgId}/invitations/{invitationId}/resend": {},
+  "DELETE /orgs/{orgId}/invitations/{invitationId}": {},
 };
 
 /** Bodies for `user` and `public` routes that need one to pass validation. */
@@ -46,6 +71,15 @@ const BODIES: Readonly<Record<string, unknown>> = {
   "POST /auth/sign-in": { email: "nobody@example.com", password: "x" },
   "POST /auth/email-link": { email: "nobody@example.com", locale: "pl" },
   "POST /auth/password-reset": { email: "nobody@example.com", locale: "pl" },
+  "POST /invitations/preview": {
+    orgId: "00000000-0000-4000-8000-000000000000",
+    token: "A".repeat(43),
+  },
+  "POST /invitations/accept": {
+    orgId: "00000000-0000-4000-8000-000000000000",
+    token: "A".repeat(43),
+    password: "isolation-test-1",
+  },
 };
 
 const owner = createTestDb();
@@ -74,6 +108,27 @@ const verifier: AccessTokenVerifier = {
 
 const tenants = drizzleTenantUnitOfWork(() => runtime.db);
 const users = drizzleUserUnitOfWork(() => runtime.db);
+/** Invitation emails, for the link of the token case below. */
+const sent: InvitationEmail[] = [];
+const invitations = {
+  tenants,
+  // Nobody has an account; accepting would need one created (not here).
+  admin: {
+    findUserIdByEmail: () => Promise.resolve(null),
+    createConfirmedUser: () =>
+      Promise.resolve({
+        ok: false as const,
+        reason: "account_exists" as const,
+      }),
+  },
+  mailer: {
+    send: (email: InvitationEmail) => {
+      sent.push(email);
+      return Promise.resolve();
+    },
+  },
+  randomBytes: (size: number) => new Uint8Array(randomBytes(size)),
+};
 const api = createApi({
   ...fakeApiDeps(),
   auth: { verifier, provider: fakeApiDeps().auth.provider },
@@ -81,6 +136,15 @@ const api = createApi({
   listMyMemberships: listMyMemberships({ users }),
   getOrganization: getOrganization({ tenants }),
   getVenue: getVenue({ tenants }),
+  createInvitation: createInvitation(invitations),
+  listInvitations: listInvitations(invitations),
+  resendInvitation: resendInvitation(invitations),
+  revokeInvitation: revokeInvitation(invitations),
+  previewInvitation: previewInvitation(invitations),
+  acceptInvitation: acceptInvitation({
+    ...invitations,
+    signIn: () => Promise.reject(new Error("unexpected signIn")),
+  }),
 });
 
 const routes = routeAccesses(api);
@@ -108,16 +172,20 @@ function idsOf(tenant: SeededTenant): string[] {
     tenant.adminUserId,
     tenant.staffUserId,
     tenant.staffMembershipId,
+    tenant.invitationId,
   ];
 }
 
 function pathFor(
   route: RouteAccess,
-  params: { orgId: string; venueId: string },
+  params: { orgId: string; venueId: string; invitationId?: string },
 ) {
   return route.path.replace(/\{(\w+)\}/g, (_, name: string) => {
     if (name === "orgId") return params.orgId;
     if (name === "venueId") return params.venueId;
+    if (name === "invitationId" && params.invitationId) {
+      return params.invitationId;
+    }
     throw new Error(`No value for path parameter {${name}} in ${keyOf(route)}`);
   });
 }
@@ -167,7 +235,11 @@ describe.each(byAccess("tenant").map((route) => [keyOf(route), route]))(
   "tenant route %s",
   (key, route) => {
     const body = () => TENANT_REQUESTS[key]?.body;
-    const own = () => ({ orgId: a.orgId, venueId: a.venueId });
+    const own = () => ({
+      orgId: a.orgId,
+      venueId: a.venueId,
+      invitationId: a.invitationId,
+    });
 
     it("answers a member of A with A's data, and none of B's", async () => {
       const result = await call(
@@ -183,7 +255,11 @@ describe.each(byAccess("tenant").map((route) => [keyOf(route), route]))(
     it("answers 404 to a member of A for B's organization", async () => {
       const result = await call(
         route,
-        pathFor(route, { orgId: b.orgId, venueId: b.venueId }),
+        pathFor(route, {
+          orgId: b.orgId,
+          venueId: b.venueId,
+          invitationId: b.invitationId,
+        }),
         a.adminUserId,
         body(),
       );
@@ -250,6 +326,47 @@ describe.each(byAccess("public").map((route) => [keyOf(route), route]))(
     });
   },
 );
+
+if (route("POST /invitations/preview")) {
+  describe("an invitation link with another organization's ID", () => {
+    it("finds nothing in B with a token of A (ADR-0036)", async () => {
+      const create = route("POST /orgs/{orgId}/invitations")!;
+      const created = await call(
+        create,
+        pathFor(create, { orgId: a.orgId, venueId: a.venueId }),
+        a.adminUserId,
+        {
+          email: "link@example.com",
+          role: "staff",
+          venueScope: "all",
+          locale: "en",
+        },
+      );
+      expect(created.status, created.text).toBe(201);
+      const token = new URL(sent.at(-1)!.link).hash.match(/t=([\w-]+)/)![1];
+      const preview = route("POST /invitations/preview")!;
+
+      const own = await call(preview, preview.path, null, {
+        orgId: a.orgId,
+        token,
+      });
+      expect(own.status, own.text).toBe(200);
+      const other = await call(preview, preview.path, null, {
+        orgId: b.orgId,
+        token,
+      });
+      expect(other.status, other.text).toBe(404);
+      expect(JSON.parse(other.text)).toMatchObject({
+        code: "invitation_not_found",
+      });
+      expectNoneOf(other.text, [...idsOf(a), ...idsOf(b)]);
+    });
+  });
+}
+
+function route(key: string): RouteAccess | undefined {
+  return routes.find((r) => keyOf(r) === key);
+}
 
 describe("GET /me/memberships", () => {
   it("lists A for A's admin (positive control)", async () => {

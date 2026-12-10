@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { deleteUser, ensureConfirmedUser } from "@/infra/auth/admin";
+import { deleteUser, ensureConfirmedUser } from "@/infra/auth/admin-fixtures";
 import { LOCAL_SECRET_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
 import { linkFrom, waitForEmail } from "@/infra/auth/mailpit";
 

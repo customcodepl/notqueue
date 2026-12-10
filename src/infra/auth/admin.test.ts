@@ -74,4 +74,25 @@ describe("supabaseAuthAdmin", () => {
       failing.createConfirmedUser("ola@x.pl", "pass"),
     ).rejects.toThrow(AuthUnavailableError);
   });
+
+  it("keeps the key, the address and the password out of its errors", async () => {
+    const answers: [number, unknown][] = [
+      [500, { error_code: "unexpected_failure", msg: "ola@x.pl" }],
+      [500, { error_code: "unexpected_failure", msg: "ola@x.pl" }],
+    ];
+    const admin = supabaseAuthAdmin(config, fetchAnswering(...answers));
+    for (const attempt of [
+      admin.findUserIdByEmail("ola@x.pl"),
+      admin.createConfirmedUser("ola@x.pl", "Pa55word-long"),
+    ]) {
+      const error: unknown = await attempt.catch((e: unknown) => e);
+      expect(error).toBeInstanceOf(AuthUnavailableError);
+      const text =
+        JSON.stringify(error, Object.getOwnPropertyNames(error)) +
+        String((error as Error).cause);
+      for (const secret of ["secret", "ola@x.pl", "Pa55word-long"]) {
+        expect(text).not.toContain(secret);
+      }
+    }
+  });
 });

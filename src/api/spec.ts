@@ -31,6 +31,13 @@ export function generateSpec(): string {
       Promise.reject(new Error("Not wired for the spec")),
     getOrganization: () => Promise.reject(new Error("Not wired for the spec")),
     getVenue: () => Promise.reject(new Error("Not wired for the spec")),
+    createInvitation: () => Promise.reject(new Error("Not wired for the spec")),
+    listInvitations: () => Promise.reject(new Error("Not wired for the spec")),
+    resendInvitation: () => Promise.reject(new Error("Not wired for the spec")),
+    revokeInvitation: () => Promise.reject(new Error("Not wired for the spec")),
+    previewInvitation: () =>
+      Promise.reject(new Error("Not wired for the spec")),
+    acceptInvitation: () => Promise.reject(new Error("Not wired for the spec")),
   });
   const document = api.getOpenAPI31Document(OPENAPI_DOCUMENT);
   return `${JSON.stringify(document, null, 2)}\n`;

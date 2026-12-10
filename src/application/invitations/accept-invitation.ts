@@ -1,4 +1,5 @@
 import type { AuthIdentity } from "@/core/auth/identity";
+import { checkPassword } from "@/core/auth/password-policy";
 import type { Role } from "@/core/authz/role";
 import type { LocalizedText } from "@/core/i18n/localized-text";
 import { normalizeEmail } from "@/core/auth/email";
@@ -142,13 +143,15 @@ export function acceptInvitation(deps: {
         throw new SignInRequiredError();
       }
       if (!password) throw new InvalidInvitationError("password_required");
+      const problem = checkPassword(password);
+      if (problem) throw new WeakPasswordError(problem);
       const result = await deps.admin.createConfirmedUser(
         invitation.email,
         password,
       );
       if (!result.ok) {
         throw result.reason === "weak_password"
-          ? new WeakPasswordError()
+          ? new WeakPasswordError("weak_password")
           : new AccountExistsError();
       }
       userId = result.userId;

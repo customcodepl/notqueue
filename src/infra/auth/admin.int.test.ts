@@ -4,7 +4,8 @@ import { afterAll, describe, expect, it } from "vitest";
 
 import type { UserId } from "@/core/auth/identity";
 
-import { deleteUser, supabaseAuthAdmin } from "./admin";
+import { supabaseAuthAdmin } from "./admin";
+import { deleteUser } from "./admin-fixtures";
 import {
   LOCAL_PUBLISHABLE_KEY,
   LOCAL_SECRET_KEY,

@@ -17,7 +17,16 @@
     "origin_mismatch": "To żądanie zostało zablokowane. Odśwież stronę i spróbuj ponownie.",
     "forbidden": "Nie masz uprawnień do tej czynności.",
     "rate_limited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
-    "auth_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę."
+    "auth_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę.",
+    "invitation_not_found": "Ten link z zaproszeniem jest nieprawidłowy. Poproś o nowe zaproszenie.",
+    "invitation_expired": "To zaproszenie wygasło. Poproś o nowe.",
+    "invitation_closed": "To zaproszenie zostało już użyte albo wycofane.",
+    "invitation_pending": "Na ten adres wysłano już zaproszenie, które czeka. Wyślij je ponownie.",
+    "invitation_limit_reached": "Czeka zbyt wiele zaproszeń. Wycofaj część, zanim zaprosisz kolejne osoby.",
+    "already_member": "Ta osoba należy już do organizacji.",
+    "account_exists": "Ten adres ma już konto. Zaloguj się, aby przyjąć zaproszenie.",
+    "invitation_email_mismatch": "Logujesz się innym adresem niż ten, na który wysłano zaproszenie.",
+    "email_unavailable": "Nie udało się wysłać e-maila. Spróbuj ponownie za chwilę."
   },
   "localeSwitcher": {
     "label": "Język",

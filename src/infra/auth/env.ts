@@ -60,11 +60,16 @@ export interface AuthAdminConfig {
   readonly secretKey: string;
 }
 
-/** The secret key for the auth admin port (ADR-0038), with the project URL. */
+/**
+ * The secret key for the auth admin port (ADR-0038), with the project URL.
+ * The local stack's key is the fallback only when the URL is the local stack,
+ * so a hosted project without a key fails here, not with a 401 at runtime.
+ */
 export function readAuthAdminConfig(env: Env = process.env): AuthAdminConfig {
   const { url } = readAuthConfig(env);
   const secretKey =
-    env.SUPABASE_SECRET_KEY || (local(env) ? LOCAL_SECRET_KEY : "");
+    env.SUPABASE_SECRET_KEY ||
+    (local(env) && url === LOCAL_SUPABASE_URL ? LOCAL_SECRET_KEY : "");
   if (!secretKey) {
     throw new Error("SUPABASE_SECRET_KEY is not set. See .env.example.");
   }

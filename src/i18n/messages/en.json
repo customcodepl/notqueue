@@ -17,7 +17,16 @@
     "origin_mismatch": "This request was blocked. Reload the page and try again.",
     "forbidden": "You don't have permission to do this.",
     "rate_limited": "Too many attempts. Wait a moment and try again.",
-    "auth_unavailable": "Signing in is temporarily unavailable. Please try again in a moment."
+    "auth_unavailable": "Signing in is temporarily unavailable. Please try again in a moment.",
+    "invitation_not_found": "This invitation link isn't valid. Ask for a new invitation.",
+    "invitation_expired": "This invitation has expired. Ask for a new one.",
+    "invitation_closed": "This invitation has already been used or was withdrawn.",
+    "invitation_pending": "This address already has a pending invitation. Resend it instead.",
+    "invitation_limit_reached": "There are too many pending invitations. Revoke some before inviting more.",
+    "already_member": "This person is already a member of the organization.",
+    "account_exists": "This address already has an account. Sign in to accept.",
+    "invitation_email_mismatch": "You are signed in with a different address than the invited one.",
+    "email_unavailable": "The email couldn't be sent. Try again in a moment."
   },
   "localeSwitcher": {
     "label": "Language",

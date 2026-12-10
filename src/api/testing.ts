@@ -69,6 +69,24 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
       Promise.reject(new Error("unexpected getOrganization")),
     ),
     getVenue: vi.fn(() => Promise.reject(new Error("unexpected getVenue"))),
+    createInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected createInvitation")),
+    ),
+    listInvitations: vi.fn(() =>
+      Promise.reject(new Error("unexpected listInvitations")),
+    ),
+    resendInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected resendInvitation")),
+    ),
+    revokeInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected revokeInvitation")),
+    ),
+    previewInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected previewInvitation")),
+    ),
+    acceptInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected acceptInvitation")),
+    ),
     ...overrides,
   } satisfies ApiDeps;
 }
