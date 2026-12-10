@@ -95,5 +95,31 @@
     "validity": "The link is valid for {days, plural, one {# day} other {# days}} and works once.",
     "linkFallback": "If the button doesn't work, copy this link into your browser:",
     "ignore": "If you weren't expecting this invitation, ignore this email."
+  },
+  "invite": {
+    "title": "Invitation",
+    "loading": "Checking the invitation…",
+    "invitedTo": "You're invited to join {organization} as {role, select, admin {an administrator} other {a staff member}}.",
+    "forEmail": "The invitation is for {email}.",
+    "venues": "Venues:",
+    "allVenues": "All venues of the organization.",
+    "newAccountTitle": "Create your account",
+    "newAccountHint": "Choose a password for {email}. You'll sign in with this address and password.",
+    "password": "Password",
+    "passwordHint": "At least {min} characters, with letters and digits.",
+    "accept": "Accept the invitation",
+    "signInTitle": "Sign in to accept",
+    "signInHint": "{email} already has a notqueue account. Sign in with its password.",
+    "acceptSignedIn": "You're signed in as {email}.",
+    "mismatch": "You're signed in as {current}, but the invitation is for {invited}. Sign out, then open the link again.",
+    "signOut": "Sign out",
+    "missingLink": "This page needs the link from your invitation email. Open the link from the email again.",
+    "goToApp": "Go to notqueue",
+    "problems": {
+      "too_short": "The password is too short. Use at least {min} characters.",
+      "too_long": "The password is too long.",
+      "needs_letter_and_digit": "The password needs both letters and digits.",
+      "weak_password": "Choose a different password."
+    }
   }
 }

@@ -95,5 +95,31 @@
     "validity": "Link jest ważny przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dni}} i działa jeden raz.",
     "linkFallback": "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
     "ignore": "Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość."
+  },
+  "invite": {
+    "title": "Zaproszenie",
+    "loading": "Sprawdzamy zaproszenie…",
+    "invitedTo": "Zaproszono Cię do organizacji {organization} jako {role, select, admin {administratora} other {pracownika}}.",
+    "forEmail": "Zaproszenie jest dla adresu {email}.",
+    "venues": "Lokale:",
+    "allVenues": "Wszystkie lokale organizacji.",
+    "newAccountTitle": "Utwórz konto",
+    "newAccountHint": "Wybierz hasło dla adresu {email}. Będziesz logować się tym adresem i hasłem.",
+    "password": "Hasło",
+    "passwordHint": "Co najmniej {min} znaków, litery i cyfry.",
+    "accept": "Przyjmij zaproszenie",
+    "signInTitle": "Zaloguj się, aby przyjąć",
+    "signInHint": "Adres {email} ma już konto w notqueue. Zaloguj się jego hasłem.",
+    "acceptSignedIn": "Logujesz się jako {email}.",
+    "mismatch": "Logujesz się jako {current}, a zaproszenie jest dla {invited}. Wyloguj się i otwórz link ponownie.",
+    "signOut": "Wyloguj się",
+    "missingLink": "Ta strona potrzebuje linku z e-maila z zaproszeniem. Otwórz link z e-maila jeszcze raz.",
+    "goToApp": "Przejdź do notqueue",
+    "problems": {
+      "too_short": "Hasło jest za krótkie. Użyj co najmniej {min} znaków.",
+      "too_long": "Hasło jest za długie.",
+      "needs_letter_and_digit": "Hasło musi zawierać litery i cyfry.",
+      "weak_password": "Wybierz inne hasło."
+    }
   }
 }

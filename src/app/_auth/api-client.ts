@@ -1,11 +1,11 @@
-// Calls from the auth screens to `/api/v1` (ADR-0029). The browser sends the
+// Calls from the auth and invitation screens to `/api/v1` (ADR-0029). The browser sends the
 // session cookies and the Origin header itself; errors come back as the
 // problem `code`, which the screens translate (ADR-0014).
 
 export type FieldError = { path: string; code: string };
 
 export type ApiCallResult =
-  | { ok: true; status: number }
+  | { ok: true; status: number; data: unknown }
   | { ok: false; status: number; code: string; errors: FieldError[] };
 
 /** Codes the screens have a message for; anything else reads as `internal_error`. */
@@ -19,6 +19,17 @@ export const ERROR_MESSAGE_CODES = [
   "origin_mismatch",
   "rate_limited",
   "auth_unavailable",
+  "forbidden",
+  "not_found",
+  "invitation_not_found",
+  "invitation_expired",
+  "invitation_closed",
+  "invitation_pending",
+  "invitation_limit_reached",
+  "already_member",
+  "account_exists",
+  "invitation_email_mismatch",
+  "email_unavailable",
 ] as const;
 
 export type ErrorMessageCode = (typeof ERROR_MESSAGE_CODES)[number];
@@ -31,7 +42,7 @@ export function errorMessageCode(code: string): ErrorMessageCode {
 
 export async function callApi(
   path: string,
-  init: { method: "POST" | "PUT"; body?: unknown },
+  init: { method: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown },
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiCallResult> {
   let response: Response;
@@ -48,7 +59,11 @@ export async function callApi(
   } catch {
     return { ok: false, status: 0, code: "service_unavailable", errors: [] };
   }
-  if (response.ok) return { ok: true, status: response.status };
+  if (response.ok) {
+    const data: unknown =
+      response.status === 204 ? null : await response.json().catch(() => null);
+    return { ok: true, status: response.status, data };
+  }
 
   const problem = (await response.json().catch(() => null)) as {
     code?: unknown;
