@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-10
-- **Related:** F-AUDIT-LOG (decision 2), F-PLATFORM-CONSOLE, F-GDPR-DATA, [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0022](0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0034](0034-append-only-audit-log-written-in-the-action-transaction.md)
+- **Related:** F-AUDIT-LOG (decision 2), F-PLATFORM-CONSOLE, F-GDPR-DATA, [ADR-0005](0005-tenant-isolation-rls.md), [ADR-0022](0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0034](0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0039](0039-platform-admins-and-platform-access-class.md)
 
 ## Context
 ADR-0005 and ADR-0022 promise that operator access through `app_platform`, which sees every tenant, is audited. As a convention that holds only while every operator use case remembers to record an entry, and reads of tenant data would usually go unrecorded. Operator traffic is small: one operator, a handful of requests a day. Scheduled jobs (retention, the outbox sweep) may also need cross-tenant access.

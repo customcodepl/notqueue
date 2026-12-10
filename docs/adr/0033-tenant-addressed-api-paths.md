@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-12-09
-- **Related:** F-AUTH-RBAC (decisions 5 and 7), every later staff and admin endpoint, [ADR-0014](0014-api-conventions.md), [ADR-0032](0032-authorization-model.md)
+- **Related:** F-AUTH-RBAC (decisions 5 and 7), every later staff and admin endpoint, [ADR-0014](0014-api-conventions.md), [ADR-0032](0032-authorization-model.md), extended by [ADR-0039](0039-platform-admins-and-platform-access-class.md)
 
 ## Context
 A user can belong to several organizations, so every tenant request has to say which one it is for. The same API serves the browser (cookies) and future native apps (Bearer tokens). Every endpoint must be covered by the cross-tenant isolation suite (ADR-0005), which is easiest when a request for another tenant can be built mechanically. The answer for a foreign tenant must not confirm that it exists.

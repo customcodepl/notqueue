@@ -42,3 +42,5 @@ Decisions that affect more than one feature or the whole system and are costly t
 | [0036](0036-invitation-tokens-addressed-by-organization.md) | Invitation links with a hashed token, addressed by organization | accepted | 2026-12-10 |
 | [0037](0037-app-sent-staff-emails-over-smtp.md) | Staff emails sent by the app over SMTP | accepted | 2026-12-10 |
 | [0038](0038-supabase-secret-key-in-the-request-path.md) | Supabase secret key in the request path, behind an auth admin port | accepted | 2026-12-10 |
+| [0039](0039-platform-admins-and-platform-access-class.md) | Platform admins in a table, checked in the platform transaction, behind a `platform` access class | accepted | 2026-12-10 |
+| [0040](0040-what-suspension-blocks.md) | What a suspended organization or venue blocks | accepted | 2026-12-10 |
