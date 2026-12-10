@@ -90,6 +90,14 @@ insert into app.memberships (org_id, user_id, role)
 18. In the CI run of the F-AUTH-RBAC PR, open the "Integration" job's log.
     - **Expected:** `src/server/isolation.int.test.ts` passes: for every tenant endpoint, a member of another tenant gets 404 and a staff member outside the venue scope gets 404, and no `user` or `public` endpoint returns another tenant's IDs. The suite fails on an endpoint without an access class.
 
+### Audit log (F-AUDIT-LOG)
+19. After "Migrate staging" has applied `0004` (Deploy run of the F-AUDIT-LOG merge), run in the Supabase SQL editor of the staging project: `truncate app.audit_events;`
+    - **Expected:** `ERROR: app.audit_events is append-only`, although the editor runs as the table's owner. (A truncate, because the update and delete triggers fire per row and the table may still be empty.)
+20. In the same editor, run `begin; set local role app_tenant; select count(*) from app.audit_events; rollback;`.
+    - **Expected:** `permission denied for table audit_events`: a tenant can't read the log, not even its own entries.
+21. In the CI run of the F-AUDIT-LOG PR, open the "Integration" job's log.
+    - **Expected:** `src/infra/db/audit-events.int.test.ts` and `src/infra/db/audit-log.int.test.ts` pass (policies, constraints, the append-only trigger for every role, entries committed and rolled back with the work, platform work without an entry refused), and `isolation.int.test.ts` covers `app.audit_events`.
+
 ## Runs
 | Date | Result | Notes |
 |---|---|---|

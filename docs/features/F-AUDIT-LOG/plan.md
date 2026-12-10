@@ -1,7 +1,7 @@
 # F-AUDIT-LOG: Audit log
 
 - **Stage:** 1 (Tenancy, auth & operator console)
-- **Status:** plan approved (2026-12-10)
+- **Status:** done (2026-12-10); plan approved 2026-12-10
 - **Depends on:** F-TENANT-CORE (done)
 - **Unblocks:** F-PLATFORM-CONSOLE, F-STAFF-MGMT, F-GDPR-DATA; F-AUTH-INVITES (not a dependency, but it comes next and records invitations here)
 - **ADRs:** [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0006](../../adr/0006-transactional-outbox.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0032](../../adr/0032-authorization-model.md); new: [ADR-0034](../../adr/0034-append-only-audit-log-written-in-the-action-transaction.md) (decisions 1, 3 and 4), [ADR-0035](../../adr/0035-every-platform-transaction-is-audited.md) (decision 2)
@@ -131,7 +131,7 @@ None: no screen reads or writes the log in v1 (decision 5).
 - `pnpm docs:check` passes, the `docs-reviewer` findings are fixed or answered in the PR.
 - Baseline items on i18n and design don't apply (no UI).
 
-Demo step (added to `docs/demos/stage-1.md`): in the staging SQL editor, `update app.audit_events set action = action;` → `ERROR: app.audit_events is append-only`.
+Demo steps 19–21 in `docs/demos/stage-1.md` (deviation 3).
 
 ## Risks and open questions
 - **No real use yet:** the port's shape is checked only by tests until F-AUTH-INVITES. Mitigation: the tests use actions those features will record (`staff.invitation.created`, `platform.organization.created`).
@@ -150,4 +150,11 @@ All six approved by the product owner on 2026-12-10 as recommended. Decision 6 a
 6. **Retention:** recommended no automatic deletion in this feature, and a new ROADMAP open question 21, "Audit log retention", **Blocks:** F-GDPR-DATA, with a suggested answer of 12 months (entries hold staff user IDs, which are personal data of the venue's employees). Alternative: decide the period now.
 
 ## Deviations
-_To be filled in after implementation._
+Recorded during implementation; none changes an ADR.
+
+1. **Core checks named `isAuditAction`, `assertAuditRecord` and `assertAuditActor`**, not `parseAuditAction`: records stay plain objects and the adapter checks them before writing. They also check the target type (snake_case), the target ID (a UUID) and the system job name (kebab-case), which the plan didn't spell out.
+2. **The "nothing recorded" check lives in `application`** (`auditedPlatformWork` in `src/application/audit/`, with `UnauditedPlatformWorkError`), so it has unit tests with a fake log; the platform unit of work in `infra` runs every transaction through it.
+3. **Demo steps 19–21 instead of one `update` step.** The update and delete triggers fire per row, so on an empty staging table an `update` succeeds with no rows; step 19 uses `truncate`, which the statement trigger refuses. Step 20 shows a tenant can't read the log; step 21 points at the integration tests.
+4. **Test cleanup helper `purgeAuditEvents`.** `seedTwoTenants` now also writes one audit entry per tenant, and two test files commit their seed and delete it afterwards; the trigger refused that cleanup. The helper disables the trigger inside its own transaction (only the owner can), as a correcting migration would.
+
+**After merge (product owner):** once "Migrate staging" has applied `0004`, run Stage 1 demo steps 19–21.
