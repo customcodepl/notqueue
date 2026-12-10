@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Related:** F-AUTH-LOGIN, F-AUTH-INVITES, F-LEGAL-DOCS, F-RELEASE-READINESS, [ADR-0003](0003-eu-regions-of-us-providers.md)
+- **Related:** F-AUTH-LOGIN, F-AUTH-INVITES, F-LEGAL-DOCS, F-RELEASE-READINESS, [ADR-0003](0003-eu-regions-of-us-providers.md), [ADR-0037](0037-app-sent-staff-emails-over-smtp.md)
 
 ## Context
 Sign-in links, password resets and later invitations are sent by Supabase Auth. Its built-in mailer is rate-limited and not meant for production, so a custom SMTP provider is needed. The emails hold personal data (the address, a sign-in link), so the provider is a subprocessor and should keep data in the EU. Volumes in v1 are small (tens a day), and the product owner wants a free plan until the first client.

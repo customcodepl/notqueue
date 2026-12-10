@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
-import { LOCAL_PUBLISHABLE_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
+import {
+  LOCAL_PUBLISHABLE_KEY,
+  LOCAL_SECRET_KEY,
+  LOCAL_SUPABASE_URL,
+} from "@/infra/auth/env";
 import { LOCAL_API_DATABASE_URL } from "@/infra/db/env";
 
 // Fixed port, separate from `next dev` (3000), so both can run side by side.
@@ -40,6 +44,9 @@ export default defineConfig({
       DATABASE_URL: LOCAL_API_DATABASE_URL,
       SUPABASE_URL: LOCAL_SUPABASE_URL,
       SUPABASE_PUBLISHABLE_KEY: LOCAL_PUBLISHABLE_KEY,
+      // Invitations create accounts with it (ADR-0038); emails go to the
+      // local stack's Mailpit, the default off Vercel (ADR-0037).
+      SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
     },
     reuseExistingServer: !isCI,
     timeout: 180_000,

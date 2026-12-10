@@ -1,10 +1,12 @@
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
 import { inArray, or, sql } from "drizzle-orm";
 
 import type { Db } from "../client";
 import {
   auditEvents,
+  invitations,
+  invitationVenues,
   memberships,
   membershipVenues,
   organizations,
@@ -42,6 +44,8 @@ export interface SeededTenant {
   /** A staff member scoped to `venueId` only. */
   readonly staffUserId: string;
   readonly staffMembershipId: string;
+  /** A pending staff invitation scoped to `venueId`. */
+  readonly invitationId: string;
 }
 
 async function insertVenue(
@@ -63,8 +67,9 @@ async function insertVenue(
 
 /**
  * Two organizations, each with two venues, one outbox event, an admin, a
- * staff member scoped to the first venue (ADR-0032) and one audit entry by
- * the admin (ADR-0034).
+ * staff member scoped to the first venue (ADR-0032), one audit entry by
+ * the admin (ADR-0034) and a pending staff invitation scoped to the first
+ * venue (ADR-0036).
  */
 export async function seedTwoTenants(
   tx: Tx,
@@ -104,6 +109,21 @@ export async function seedTwoTenants(
       targetType: "membership",
       targetId: staff!.id,
     });
+    const [invitation] = await tx
+      .insert(invitations)
+      .values({
+        orgId,
+        email: `invitee-${label}-${randomUUID().slice(0, 8)}@example.com`,
+        role: "staff",
+        venueScope: "selected",
+        locale: "pl",
+        tokenHash: new Uint8Array(randomBytes(32)),
+        invitedBy: adminUserId,
+      })
+      .returning({ id: invitations.id });
+    await tx
+      .insert(invitationVenues)
+      .values({ orgId, invitationId: invitation!.id, venueId });
     return {
       orgId,
       venueId,
@@ -111,9 +131,29 @@ export async function seedTwoTenants(
       adminUserId,
       staffUserId,
       staffMembershipId: staff!.id,
+      invitationId: invitation!.id,
     };
   };
   return { a: await seed("a"), b: await seed("b") };
+}
+
+/**
+ * Deletes what `seedTwoTenants` committed, for tests that commit their seed:
+ * the users (their memberships and profiles go with them), the audit
+ * entries, invitations, outbox events, venues and organizations.
+ */
+export async function deleteSeededTenants(
+  db: Db,
+  tenants: readonly SeededTenant[],
+): Promise<void> {
+  const orgIds = tenants.map((tenant) => tenant.orgId);
+  const userIds = tenants.flatMap((t) => [t.adminUserId, t.staffUserId]);
+  await purgeAuditEvents(db, { orgIds, actorUserIds: userIds });
+  await db.execute(sql`delete from auth.users where id in ${userIds}`);
+  await db.delete(invitations).where(inArray(invitations.orgId, orgIds));
+  await db.delete(outboxEvents).where(inArray(outboxEvents.orgId, orgIds));
+  await db.delete(venues).where(inArray(venues.orgId, orgIds));
+  await db.delete(organizations).where(inArray(organizations.id, orgIds));
 }
 
 /**

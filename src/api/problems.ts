@@ -10,6 +10,26 @@ const PROBLEMS = {
   origin_mismatch: { status: 403, title: "Request origin not allowed" },
   forbidden: { status: 403, title: "Permission denied" },
   not_found: { status: 404, title: "Resource not found" },
+  invitation_not_found: { status: 404, title: "Invitation not found" },
+  invitation_expired: { status: 410, title: "Invitation expired" },
+  invitation_closed: {
+    status: 410,
+    title: "Invitation already accepted or revoked",
+  },
+  invitation_pending: {
+    status: 409,
+    title: "An invitation to this address is pending",
+  },
+  invitation_limit_reached: {
+    status: 409,
+    title: "Too many pending invitations",
+  },
+  already_member: { status: 409, title: "Already a member" },
+  account_exists: { status: 409, title: "The address has an account" },
+  invitation_email_mismatch: {
+    status: 403,
+    title: "Signed in as another address than the invited one",
+  },
   rate_limited: { status: 429, title: "Too many requests" },
   internal_error: { status: 500, title: "Internal server error" },
   service_unavailable: { status: 503, title: "Service unavailable" },
@@ -17,6 +37,7 @@ const PROBLEMS = {
     status: 503,
     title: "Authentication service unavailable",
   },
+  email_unavailable: { status: 503, title: "Email can't be sent now" },
 } as const satisfies Record<
   string,
   { status: ContentfulStatusCode; title: string }

@@ -13,13 +13,22 @@ describe("callApi", () => {
       { method: "POST", body: { email: "a@b.c" } },
       fetchImpl,
     );
-    expect(result).toEqual({ ok: true, status: 204 });
+    expect(result).toEqual({ ok: true, status: 204, data: null });
     expect(fetchImpl).toHaveBeenCalledWith("/api/v1/auth/sign-in", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json" },
       body: '{"email":"a@b.c"}',
     });
+  });
+
+  it("returns the JSON body of a success", async () => {
+    const result = await callApi(
+      "/invitations/preview",
+      { method: "POST" },
+      () => Promise.resolve(Response.json({ role: "staff" }, { status: 200 })),
+    );
+    expect(result).toEqual({ ok: true, status: 200, data: { role: "staff" } });
   });
 
   it("returns the problem code and field errors", async () => {

@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-20
-- **Related:** F-AUTH-LOGIN, F-AUTH-RBAC, F-AUTH-INVITES, F-SEC-HARDENING, [ADR-0004](0004-business-logic-in-own-api.md), [ADR-0015](0015-composition-root.md)
+- **Related:** F-AUTH-LOGIN, F-AUTH-RBAC, F-AUTH-INVITES, F-SEC-HARDENING, [ADR-0004](0004-business-logic-in-own-api.md), [ADR-0015](0015-composition-root.md), [ADR-0038](0038-supabase-secret-key-in-the-request-path.md)
 
 ## Context
 Staff, admins and the operator sign in with Supabase Auth (README). [ADR-0004](0004-business-logic-in-own-api.md) says clients never query Supabase directly and all client mutations go through `/api/v1`. The standard Supabase pattern runs supabase-js in the browser and keeps tokens where scripts can read them. Every API request needs a verified identity, and future native apps should reuse the same API with the same tokens. Requests go through serverless functions, so a network round trip per request to verify a token adds latency to every call.

@@ -5,7 +5,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { UserId } from "@/core/auth/identity";
 import { systemClock } from "@/infra/time/system-clock";
 
-import { deleteUser, ensureConfirmedUser } from "./admin";
+import { deleteUser, ensureConfirmedUser } from "./admin-fixtures";
 import {
   LOCAL_PUBLISHABLE_KEY,
   LOCAL_SECRET_KEY,

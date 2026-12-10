@@ -10,14 +10,14 @@ Stage status: `not started` · `in progress` · `done`. A stage is `done` when a
 | Stage | Features done | Status |
 |---|---|---|
 | 0: Foundations | 8 / 8 | done |
-| 1: Tenancy, auth & operator console | 4 / 6 | in progress |
+| 1: Tenancy, auth & operator console | 5 / 6 | in progress |
 | 2: Design foundations | 2 / 3 | in progress |
 | 3: Queue core & customer journey | 0 / 6 | not started |
 | 4: Staff dashboard & real-time | 0 / 6 | not started |
 | 5: Venue admin | 0 / 5 | not started |
 | 6: Notifications & i18n completeness | 0 / 3 | not started |
 | 7: Hardening, GDPR & handover | 0 / 6 | not started |
-| **v1.0** | **14 / 43** | in progress |
+| **v1.0** | **15 / 43** | in progress |
 
 ## Next up
 Work runs on two tracks. They don't block each other until a code feature depends on a product feature (e.g. F-DESIGN-SYSTEM needs F-DESIGN-MOCKUPS).
@@ -29,7 +29,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 
 | Track | Feature | Plan state | Plan |
 |---|---|---|---|
-| Code | F-AUTH-INVITES | not started | – |
+| Code | F-PLATFORM-CONSOLE | not started | – |
 | Product | F-LEGAL-DOCS | not started | – |
 
 ## Features
@@ -53,8 +53,8 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 | F-AUTH-LOGIN | Staff authentication | done | F-FOUND-API, F-FOUND-DB | Supabase Auth (password and magic link, EU SMTP), profiles, JWT verification, cookie and Bearer sessions |
 | F-AUTH-RBAC | Roles & authorization | done | F-TENANT-CORE, F-AUTH-LOGIN | Memberships, venue scope, permission map, authorization in use cases with route access classes ([ADR-0032](adr/0032-authorization-model.md), [ADR-0033](adr/0033-tenant-addressed-api-paths.md)); per-endpoint generation of the cross-tenant isolation suite, covering all earlier endpoints too |
 | F-AUDIT-LOG | Audit log | done | F-TENANT-CORE | Append-only log of admin and operator actions |
-| F-AUTH-INVITES | Invitations | planned | F-AUTH-RBAC | Create, send and accept invitations; expiry; role and venue scope |
-| F-PLATFORM-CONSOLE | Operator console | planned | F-AUTH-INVITES, F-AUDIT-LOG | Platform admin role, create and suspend organizations and venues, invite the first admin, set retention days |
+| F-AUTH-INVITES | Invitations | done | F-AUTH-RBAC | Create, send and accept invitations; expiry; role and venue scope |
+| F-PLATFORM-CONSOLE | Operator console | planned | F-AUTH-INVITES, F-AUDIT-LOG | Platform admin role, create and suspend organizations and venues, invite the first admin, set retention days; operator account protection (ROADMAP question 22) |
 
 ### Stage 2: Design foundations
 | ID | Name | Status | Depends on | Description |
@@ -102,12 +102,12 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 ### Stage 7: Hardening, GDPR & handover
 | ID | Name | Status | Depends on | Description |
 |---|---|---|---|---|
-| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21) |
+| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21); deleting invitations 30 days after they are accepted, revoked or expired (F-AUTH-INVITES decision 9) |
 | F-ABUSE-PROTECT | Abuse protection | planned | F-QUEUE-JOIN, F-QUEUE-STATUS | Rate limits, optional Turnstile, active-entry caps per device or phone |
-| F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, security review |
+| F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, security review, including the Supabase secret key in the request path and the `AuthAdmin` port ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)) |
 | F-LEGAL-DOCS | Legal documents | planned | – | DPA, subprocessor list, privacy notice template, versioned consent text |
 | F-VENUE-STATS | Venue statistics | planned | F-STAFF-ACTIONS, F-DESIGN-SYSTEM | Served count, average wait, no-show rate |
-| F-RELEASE-READINESS | v1.0 release readiness | planned | F-I18N-COMPLETE, F-NOTIF-CORE, F-QUEUE-ETA, F-GDPR-DATA, F-SEC-HARDENING, F-LEGAL-DOCS, F-VENUE-STATS | Move Supabase (and Vercel, if not done in F-EVENTS-OUTBOX) to Pro, enable point-in-time recovery, production auth emails (Brevo paid plan on the product domain, custom SMTP and the templates in Supabase Auth, ADR-0031), load test, restore drill, accessibility audit, alerting, runbook, go-live, tag `v1.0.0` |
+| F-RELEASE-READINESS | v1.0 release readiness | planned | F-I18N-COMPLETE, F-NOTIF-CORE, F-QUEUE-ETA, F-GDPR-DATA, F-SEC-HARDENING, F-LEGAL-DOCS, F-VENUE-STATS | Move Supabase (and Vercel, if not done in F-EVENTS-OUTBOX) to Pro, enable point-in-time recovery, production auth emails (Brevo paid plan on the product domain, custom SMTP and the templates in Supabase Auth, ADR-0031; invitation emails from the app with `SMTP_URL` and `EMAIL_FROM` on Production, ADR-0037), load test, restore drill, accessibility audit, alerting, runbook (including secret rotation and a leak of the Supabase secret key, ADR-0038), go-live, tag `v1.0.0` |
 
 **Total: 43 features.**
 

@@ -67,10 +67,19 @@
               "origin_mismatch",
               "forbidden",
               "not_found",
+              "invitation_not_found",
+              "invitation_expired",
+              "invitation_closed",
+              "invitation_pending",
+              "invitation_limit_reached",
+              "already_member",
+              "account_exists",
+              "invitation_email_mismatch",
               "rate_limited",
               "internal_error",
               "service_unavailable",
-              "auth_unavailable"
+              "auth_unavailable",
+              "email_unavailable"
             ],
             "description": "Stable machine code. Clients translate messages by it."
           },
@@ -379,6 +388,206 @@
         "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
         "description": "A local wall-clock time, `HH:mm` from 00:00 to 23:59, in the venue's timezone.",
         "example": "18:30"
+      },
+      "Invitation": {
+        "type": "object",
+        "properties": {
+          "invitationId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "description": "The invited address (PII)."
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "venueScope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected"
+            ]
+          },
+          "venueIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "expired": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Instant"
+          }
+        },
+        "required": [
+          "invitationId",
+          "email",
+          "role",
+          "venueScope",
+          "venueIds",
+          "expiresAt",
+          "expired",
+          "createdAt"
+        ]
+      },
+      "CreateInvitationRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "example": "ola@example.com"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "venueScope": {
+            "type": "string",
+            "enum": [
+              "all",
+              "selected"
+            ]
+          },
+          "venueIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "maxItems": 100,
+            "default": []
+          },
+          "locale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "description": "The language of the email."
+              }
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "role",
+          "venueScope",
+          "locale"
+        ]
+      },
+      "InvitationList": {
+        "type": "object",
+        "properties": {
+          "invitations": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Invitation"
+            }
+          },
+          "serverTime": {
+            "$ref": "#/components/schemas/Instant"
+          }
+        },
+        "required": [
+          "invitations",
+          "serverTime"
+        ]
+      },
+      "InvitationPreview": {
+        "type": "object",
+        "properties": {
+          "organizationName": {
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRole"
+          },
+          "venueNames": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LocalizedText"
+            },
+            "description": "The venues of a `selected` scope; empty for every venue."
+          },
+          "email": {
+            "type": "string",
+            "description": "The invited address (PII)."
+          },
+          "accountExists": {
+            "type": "boolean"
+          },
+          "expiresAt": {
+            "$ref": "#/components/schemas/Instant"
+          },
+          "serverTime": {
+            "$ref": "#/components/schemas/Instant"
+          }
+        },
+        "required": [
+          "organizationName",
+          "role",
+          "venueNames",
+          "email",
+          "accountExists",
+          "expiresAt",
+          "serverTime"
+        ]
+      },
+      "InvitationLinkRequest": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "token": {
+            "type": "string",
+            "description": "The token from the link's fragment. A secret."
+          }
+        },
+        "required": [
+          "orgId",
+          "token"
+        ]
+      },
+      "AcceptedInvitation": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "orgId"
+        ]
+      },
+      "AcceptInvitationRequest": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/InvitationLinkRequest"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "password": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 256,
+                "description": "For a new account, when nobody is signed in: at least 10 characters with a letter and a digit."
+              }
+            }
+          }
+        ]
       }
     },
     "parameters": {}
@@ -958,6 +1167,511 @@
           },
           "404": {
             "description": "Not a member of the organization, or the venue is outside the caller's scope or doesn't exist (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{orgId}/invitations": {
+      "post": {
+        "summary": "Invite someone to the organization",
+        "description": "Creates a pending invitation valid for 7 days and emails its link in `locale`. An admin always gets every venue; `selected` needs at least one of the organization's venues. Permission `staff.manage`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invited; the email was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid terms (`validation_failed`, with `invalid_email`, `scope_not_allowed`, `no_venues` or `unknown_venue`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without `staff.manage` (`forbidden`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already a member (`already_member`), a pending invitation to the address (`invitation_pending`), or too many pending invitations (`invitation_limit_reached`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email couldn't be sent (`email_unavailable`); nothing was kept",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "Pending invitations",
+        "description": "Pending invitations, oldest first; expired ones are flagged and can be resent or revoked. Permission `staff.manage`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pending invitations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without `staff.manage` (`forbidden`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{orgId}/invitations/{invitationId}/resend": {
+      "post": {
+        "summary": "Resend an invitation",
+        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working. Works on an expired invitation too. Permission `staff.manage`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The invitation's ID.",
+              "example": "5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+            },
+            "required": true,
+            "description": "The invitation's ID.",
+            "name": "invitationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without `staff.manage` (`forbidden`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invitation in the organization (`invitation_not_found`). Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Accepted or revoked (`invitation_closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email couldn't be sent (`email_unavailable`); nothing was kept",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/orgs/{orgId}/invitations/{invitationId}": {
+      "delete": {
+        "summary": "Revoke an invitation",
+        "description": "Its link stops working. The row is kept until F-GDPR-DATA deletes it. Permission `staff.manage`.",
+        "x-access": "tenant",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The invitation's ID.",
+              "example": "5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+            },
+            "required": true,
+            "description": "The invitation's ID.",
+            "name": "invitationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Without `staff.manage` (`forbidden`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invitation in the organization (`invitation_not_found`). Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Accepted or revoked (`invitation_closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/preview": {
+      "post": {
+        "summary": "What an invitation offers",
+        "description": "Public: holding the token is the authorization (ADR-0036). A POST, so the token stays out of URLs and logs.",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InvitationLinkRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The invitation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvitationPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed organization ID or token (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invitation in that organization (`invitation_not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired (`invitation_expired`), or accepted or revoked (`invitation_closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "summary": "Accept an invitation",
+        "description": "Signed in (cookie or Bearer): accepts for the caller, whose address must be the invited one. Not signed in: creates the account with `password` and signs it in (session cookies). When the address already has an account, sign in first (401).",
+        "x-access": "public",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptInvitationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Accepted; the caller is a member of `orgId`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedInvitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed request, or a missing or refused password (`validation_failed`, with `password_required`, `too_short`, `too_long`, `needs_letter_and_digit` or `weak_password`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The address has an account: sign in first (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Signed in as another address (`invitation_email_mismatch`), or a request from another origin (`origin_mismatch`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such invitation in that organization (`invitation_not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already a member (`already_member`), or the account was created meanwhile (`account_exists`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Expired (`invitation_expired`), or accepted or revoked (`invitation_closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The auth provider is unavailable (`auth_unavailable`)",
             "content": {
               "application/problem+json": {
                 "schema": {

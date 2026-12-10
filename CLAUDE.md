@@ -83,7 +83,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
 ## Conventions that apply to every change
 - **Tenant isolation.**
   - Every tenant table has `org_id` (the tenant root `organizations` is scoped by `id`) and an RLS policy, and is in the isolation harness registry (`src/infra/db/testing/tenant-tables.ts`). A table that belongs to a person rather than a tenant (e.g. `profiles`) is scoped by `user_id` and goes in `USER_TABLES` (`src/infra/db/testing/users.ts`); the catalog test fails until every table is in one of the two.
-  - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`; `runAs` for work on behalf of a signed-in member, which then checks `requirePermission` on `ctx.actor`, [ADR-0032](docs/adr/0032-authorization-model.md)), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
+  - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`; `runAs` for work on behalf of a signed-in member, which then checks `requirePermission` on `ctx.actor`, [ADR-0032](docs/adr/0032-authorization-model.md); the one exception is `runAsInvitee`, for accepting an invitation only, which has no membership yet to check, [F-AUTH-INVITES](docs/features/F-AUTH-INVITES/plan.md)), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
   - Every new endpoint must be covered by the cross-tenant isolation suite (`src/server/isolation.int.test.ts`): declare it with its access class, and give a `tenant` route a request recipe in `TENANT_REQUESTS` ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
   - Never query across tenants outside the `platform` module (the `platform/` use cases in `application`, through `PlatformUnitOfWork`).
 - **Audit log.** Admin actions record an entry through `ctx.audit` in the same `runAs` transaction. `PlatformUnitOfWork.run(actor, fn)` takes an operator or system actor, and the work must record at least one entry, reads of tenant data included, or it rolls back with `UnauditedPlatformWorkError` ([ADR-0034](docs/adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](docs/adr/0035-every-platform-transaction-is-audited.md)).
@@ -119,7 +119,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
   - No PII in logs, URLs, realtime payloads, outbox payloads, audit payloads or Sentry.
   - Collect only the contact fields the venue requires.
   - Entry tokens are stored hashed.
-- **Notifications** go through a `NotificationChannel` adapter, never as direct provider calls from use cases.
+- **Notifications** go through a `NotificationChannel` adapter, never as direct provider calls from use cases. Emails to staff (invitations) go through the `EmailSender` port instead ([ADR-0037](docs/adr/0037-app-sent-staff-emails-over-smtp.md)).
 - **Migrations** are versioned and forward-only, and are reviewed as part of the plan.
 
 ## Branches and pull requests

@@ -1,3 +1,5 @@
+import { normalizeEmail } from "@/core/auth/email";
+
 import type { AuthProvider, SignInResult } from "../ports/auth-provider";
 import type { UserUnitOfWork } from "../ports/user-unit-of-work";
 
@@ -5,11 +7,6 @@ export type SignInWithPassword = (
   email: string,
   password: string,
 ) => Promise<SignInResult>;
-
-/** Normalizes an address the way Supabase Auth stores it. */
-export function normalizeEmail(email: string): string {
-  return email.trim().toLowerCase();
-}
 
 /**
  * Signs a staff member in and makes sure their profile exists (created on
