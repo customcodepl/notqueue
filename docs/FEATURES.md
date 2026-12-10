@@ -29,7 +29,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 
 | Track | Feature | Plan state | Plan |
 |---|---|---|---|
-| Code | F-AUTH-INVITES | not started | – |
+| Code | F-AUTH-INVITES | approved | [plan](features/F-AUTH-INVITES/plan.md) |
 | Product | F-LEGAL-DOCS | not started | – |
 
 ## Features
@@ -102,7 +102,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 ### Stage 7: Hardening, GDPR & handover
 | ID | Name | Status | Depends on | Description |
 |---|---|---|---|---|
-| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21) |
+| F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21); deleting invitations 30 days after they are accepted, revoked or expired (F-AUTH-INVITES decision 9) |
 | F-ABUSE-PROTECT | Abuse protection | planned | F-QUEUE-JOIN, F-QUEUE-STATUS | Rate limits, optional Turnstile, active-entry caps per device or phone |
 | F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, security review |
 | F-LEGAL-DOCS | Legal documents | planned | – | DPA, subprocessor list, privacy notice template, versioned consent text |

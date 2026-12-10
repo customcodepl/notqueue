@@ -39,3 +39,6 @@ Decisions that affect more than one feature or the whole system and are costly t
 | [0033](0033-tenant-addressed-api-paths.md) | Tenant-addressed API paths, with 404 for non-members | accepted | 2026-12-09 |
 | [0034](0034-append-only-audit-log-written-in-the-action-transaction.md) | Append-only audit log, written in the action's transaction | accepted | 2026-12-10 |
 | [0035](0035-every-platform-transaction-is-audited.md) | Every platform transaction is attributed and audited | accepted | 2026-12-10 |
+| [0036](0036-invitation-tokens-addressed-by-organization.md) | Invitation links with a hashed token, addressed by organization | accepted | 2026-12-10 |
+| [0037](0037-app-sent-staff-emails-over-smtp.md) | Staff emails sent by the app over SMTP | accepted | 2026-12-10 |
+| [0038](0038-supabase-secret-key-in-the-request-path.md) | Supabase secret key in the request path, behind an auth admin port | accepted | 2026-12-10 |
