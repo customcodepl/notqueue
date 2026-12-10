@@ -18,7 +18,7 @@ import { staffCredentials, staffOrganization } from "./auth-helpers";
 // Invitations through the screens (F-AUTH-INVITES): the admin invites on
 // /app/orgs/{orgId}/invitations, the email arrives in the local stack's
 // Mailpit, and the invitee accepts on /invite. The email flows run locally
-// only; the unknown-link state runs on previews too.
+// only; inviting a current member and the link states run on previews too.
 
 test.use({ locale: "pl-PL" });
 
@@ -181,6 +181,20 @@ test.describe("with an email", { tag: "@local" }, () => {
       await invitee.context().close();
     }
   });
+});
+
+// Inviting a current member stops after the account lookup, which runs with
+// the Supabase secret key (ADR-0038), so previews check that key without
+// sending an email or writing a row. A wrong key answers `auth_unavailable`.
+test("inviting a current member says so", async ({ page }) => {
+  const { email, password } = staffCredentials();
+  await signIn(page, email, password);
+  await page.goto(`/app/orgs/${staffOrganization().id}/invitations`);
+  await page.getByLabel("Adres e-mail").fill(email);
+  await page.getByRole("button", { name: "Wyślij zaproszenie" }).click();
+  await expect(page.getByRole("main").getByRole("alert")).toHaveText(
+    "Ta osoba należy już do organizacji.",
+  );
 });
 
 test("an unknown invitation link says so", async ({ page }) => {
