@@ -49,6 +49,15 @@ export interface UserTable {
   readonly touchColumn: string;
   /** Column values for a new row owned by `user`. */
   readonly newRow: (user: SeededUser) => Record<string, unknown>;
+  /**
+   * Inserts, as the owner, the row a seeded user has in this table, when
+   * `seedTwoUsers` doesn't already create it.
+   */
+  readonly seedRow?: (tx: Tx, user: SeededUser) => Promise<void>;
+  /** What `app_platform` may do on the table; nothing when omitted. */
+  readonly platformPrivileges?: readonly (
+    "select" | "insert" | "update" | "delete"
+  )[];
 }
 
 export const USER_TABLES: readonly UserTable[] = [
@@ -60,5 +69,19 @@ export const USER_TABLES: readonly UserTable[] = [
     // same user would also fail on the primary key; the isolation test
     // inserts for a fresh user instead (see user-isolation.int.test.ts).
     newRow: (user) => ({ user_id: user.userId }),
+  },
+  {
+    // Written by no API role (ADR-0039), so every insert and update is denied.
+    table: "platform_admins",
+    ownerColumn: "user_id",
+    touchColumn: "created_at",
+    newRow: (user) => ({ user_id: user.userId }),
+    seedRow: async (tx, user) => {
+      await tx.execute(
+        sql`insert into app.platform_admins (user_id) values (${user.userId})`,
+      );
+    },
+    // The operator check in the platform transaction.
+    platformPrivileges: ["select"],
   },
 ];

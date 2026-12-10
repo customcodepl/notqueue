@@ -1,5 +1,12 @@
 import { sql } from "drizzle-orm";
-import { check, pgPolicy, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  integer,
+  pgPolicy,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { app } from "./app";
 import {
@@ -20,6 +27,9 @@ export const organizations = app
       id: uuid("id").primaryKey().defaultRandom(),
       name: text("name").notNull(),
       status: recordStatus("status").notNull().default("active"),
+      // Days before customer PII is anonymized (F-GDPR-DATA), set by the
+      // operator (F-PLATFORM-CONSOLE decision 3, ROADMAP question 7).
+      retentionDays: integer("retention_days").notNull().default(30),
       createdAt: timestamp("created_at", { withTimezone: true })
         .notNull()
         .defaultNow(),
@@ -30,6 +40,10 @@ export const organizations = app
     },
     (table) => [
       check("organizations_name_not_blank", sql`btrim(${table.name}) <> ''`),
+      check(
+        "organizations_retention_days_range",
+        sql`${table.retentionDays} between 1 and 365`,
+      ),
       pgPolicy("organizations_tenant", {
         for: "select",
         to: appTenant,

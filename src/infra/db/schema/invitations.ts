@@ -17,7 +17,7 @@ import { authUsers } from "drizzle-orm/supabase";
 import { app } from "./app";
 import { memberRole, memberships, venueScope } from "./memberships";
 import { organizations } from "./organizations";
-import { appTenant, currentOrgId } from "./roles";
+import { appPlatform, appTenant, currentOrgId } from "./roles";
 import { venues } from "./venues";
 
 const bytea = customType<{ data: Uint8Array; driverData: Buffer }>({
@@ -115,6 +115,14 @@ export const invitations = app
         using: sql`${table.orgId} = ${currentOrgId}`,
         withCheck: sql`${table.orgId} = ${currentOrgId}`,
       }),
+      // The operator's invitations (F-PLATFORM-CONSOLE); the per-organization
+      // scope filters by org_id in code.
+      pgPolicy("invitations_platform", {
+        for: "all",
+        to: appPlatform,
+        using: sql`true`,
+        withCheck: sql`true`,
+      }),
     ],
   )
   .enableRLS();
@@ -150,6 +158,12 @@ export const invitationVenues = app
         for: "insert",
         to: appTenant,
         withCheck: sql`${table.orgId} = ${currentOrgId}`,
+      }),
+      pgPolicy("invitation_venues_platform", {
+        for: "all",
+        to: appPlatform,
+        using: sql`true`,
+        withCheck: sql`true`,
       }),
     ],
   )

@@ -128,6 +128,43 @@ describe("the platform role", () => {
       expect(new Set(seen)).toEqual(new Set([a.orgId, b.orgId]));
     });
   });
+
+  // The operator console's invitations and member counts (F-PLATFORM-CONSOLE).
+  it.each([
+    ["invitations", "org_id"],
+    ["invitation_venues", "org_id"],
+    ["memberships", "org_id"],
+  ])("reads every tenant's app.%s", async (table, column) => {
+    await inRollback(db, async (tx) => {
+      const { a, b } = await seedTwoTenants(tx);
+      const seen = await asPlatform(tx, async (sp) => {
+        const { rows } = await sp.execute<{ org: string }>(
+          sql`select ${sql.identifier(column)}::text as org
+              from app.${sql.identifier(table)}
+              where ${sql.identifier(column)} in (${a.orgId}, ${b.orgId})`,
+        );
+        return rows.map((row) => row.org);
+      });
+      expect(new Set(seen)).toEqual(new Set([a.orgId, b.orgId]));
+    });
+  });
+
+  it("can't write memberships or delete invitations", async () => {
+    await inRollback(db, async (tx) => {
+      const { a } = await seedTwoTenants(tx);
+      for (const statement of [
+        sql`update app.memberships set status = status where org_id = ${a.orgId}`,
+        sql`delete from app.memberships where org_id = ${a.orgId}`,
+        sql`delete from app.invitations where org_id = ${a.orgId}`,
+        sql`update app.invitation_venues set venue_id = venue_id where org_id = ${a.orgId}`,
+      ]) {
+        const result = await asPlatform(tx, (sp) =>
+          attempt(() => sp.execute(statement)),
+        );
+        expect(result).toBe(DENIED);
+      }
+    });
+  });
 });
 
 describe("the runtime role notqueue_api", () => {

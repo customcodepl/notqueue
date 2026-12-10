@@ -8,6 +8,7 @@ import {
   DEMO_VENUE_ID,
   seedDemo,
   seedDemoMemberships,
+  seedDemoOperator,
 } from "./demo-tenant";
 import { memberships, organizations, venues } from "./schema";
 import { asUser, createTestDb, insertAuthUser, inRollback } from "./testing";
@@ -90,6 +91,29 @@ describe("seedDemoMemberships", () => {
         return visible.map((venue) => venue.id);
       });
       expect(scoped).toEqual([DEMO_VENUE_ID]);
+    });
+  });
+});
+
+describe("seedDemoOperator", () => {
+  it("makes a platform admin who is a member of no organization, once", async () => {
+    await inRollback(db, async (tx) => {
+      const operatorUserId = parseUserId(
+        await insertAuthUser(tx, "demo-operator"),
+      );
+      await seedDemoOperator(tx, operatorUserId);
+      await seedDemoOperator(tx, operatorUserId);
+      const { rows } = await tx.execute<{
+        admins: number;
+        memberships: number;
+      }>(
+        sql`select
+              (select count(*)::int from app.platform_admins
+                where user_id = ${operatorUserId}) as admins,
+              (select count(*)::int from app.memberships
+                where user_id = ${operatorUserId}) as memberships`,
+      );
+      expect(rows).toEqual([{ admins: 1, memberships: 0 }]);
     });
   });
 });

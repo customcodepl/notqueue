@@ -11,5 +11,6 @@ export {
 } from "./memberships";
 export { organizations, recordStatus } from "./organizations";
 export { outboxEvents } from "./outbox";
+export { platformAdmins } from "./platform-admins";
 export { profiles } from "./profiles";
 export { appPlatform, appTenant, appUser } from "./roles";
