@@ -12,7 +12,7 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `admin.ts`: `supabaseAuthAdmin`, the `AuthAdmin` port on the admin API with the secret key: find an account by email, create a confirmed account when an invitation is accepted ([ADR-0038](../../docs/adr/0038-supabase-secret-key-in-the-request-path.md)).
 - `admin-fixtures.ts`: `ensureConfirmedUser` (creates a user or resets their password) and `deleteUser`, with the secret key, for the seed and the tests only; only `demo-staff.ts` and tests may import it (dependency-cruiser), so the request path can't reach them.
 - `mailpit.ts`: test helper that reads emails (Supabase Auth's and the app's own) from the local stack's Mailpit inbox.
-- `env.ts`: reads `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; outside CI and Vercel they fall back to the local stack's fixed keys (the secret key only when the URL is the local stack).
+- `env.ts`: reads `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; outside CI and Vercel they fall back to the local stack's fixed keys (the secret key only when the URL is the local stack). The secret key must look like `sb_secret_…`: a publishable key, quotes or whitespace fail on first use with a message that names the variable, never its value.
 - `demo-staff.ts`: the local demo staff accounts (`staff@demo.local`, `venue-staff@demo.local`), created by `pnpm db:seed` and the E2E setup.
 
 ## `db/`
