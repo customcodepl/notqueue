@@ -61,6 +61,13 @@ export interface AuthAdminConfig {
 }
 
 /**
+ * A Supabase secret API key. Checked when the key is first used, so a
+ * publishable key or a pasted-in quote fails with a clear message instead of
+ * a 401 from Supabase Auth (seen as `auth_unavailable`).
+ */
+const SECRET_KEY_FORMAT = /^sb_secret_[A-Za-z0-9_-]+$/;
+
+/**
  * The secret key for the auth admin port (ADR-0038), with the project URL.
  * The local stack's key is the fallback only when the URL is the local stack,
  * so a hosted project without a key fails here, not with a 401 at runtime.
@@ -72,6 +79,16 @@ export function readAuthAdminConfig(env: Env = process.env): AuthAdminConfig {
     (local(env) && url === LOCAL_SUPABASE_URL ? LOCAL_SECRET_KEY : "");
   if (!secretKey) {
     throw new Error("SUPABASE_SECRET_KEY is not set. See .env.example.");
+  }
+  if (secretKey.startsWith("sb_publishable_")) {
+    throw new Error(
+      "SUPABASE_SECRET_KEY holds the publishable key: set the project's secret key (sb_secret_…).",
+    );
+  }
+  if (!SECRET_KEY_FORMAT.test(secretKey)) {
+    throw new Error(
+      "SUPABASE_SECRET_KEY must be a Supabase secret key (sb_secret_…), without quotes, spaces or line breaks.",
+    );
   }
   return { url, secretKey };
 }

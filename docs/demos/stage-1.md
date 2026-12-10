@@ -101,8 +101,8 @@ insert into app.memberships (org_id, user_id, role)
 ### Invitations (F-AUTH-INVITES)
 Setup, once, after the F-AUTH-INVITES merge (product owner, steps in the PR): "Migrate staging" has applied `0005`; Vercel Preview has `SUPABASE_SECRET_KEY` (the staging project's dedicated secret key, `sb_secret_…`, not the publishable key), `SMTP_URL` (Brevo's SMTP relay with an SMTP key) and `EMAIL_FROM`; the latest preview was redeployed after they were set. You need an inbox you can read that has no notqueue account on staging.
 
-22. _Automated_ (`e2e/invitations.spec.ts`): open `/invite#o=00000000-0000-4000-8000-000000000000&t=AAAA…` (43 × `A`) on the preview, then `/invite` without a fragment.
-    - **Expected:** "Ten link z zaproszeniem jest nieprawidłowy. Poproś o nowe zaproszenie."; without a fragment, "Ta strona potrzebuje linku z e-maila z zaproszeniem…".
+22. _Automated_ (`e2e/invitations.spec.ts`): open `/invite#o=00000000-0000-4000-8000-000000000000&t=AAAA…` (43 × `A`) on the preview, then `/invite` without a fragment; signed in as the test user, invite the test user's own address on the "Zaproszenia" page (no email is sent).
+    - **Expected:** "Ten link z zaproszeniem jest nieprawidłowy. Poproś o nowe zaproszenie."; without a fragment, "Ta strona potrzebuje linku z e-maila z zaproszeniem…"; the own address gives "Ta osoba należy już do organizacji.", which proves the preview's `SUPABASE_SECRET_KEY` (a wrong key answers "Logowanie jest chwilowo niedostępne…").
 23. On the preview, sign in as the test user, open "Zaproszenia" under "E2E Org", and invite your inbox as "Pracownik" with "Wybrane lokale" → "Lokal E2E", email language Polish.
     - **Expected:** "Wysłano zaproszenie na adres …", and the address under "Oczekujące zaproszenia" with "1 lokal". Within a minute the inbox has "Zaproszenie do E2E Org — notqueue", from Brevo's shared domain, with a link to the preview's `/invite#o=…&t=…` and "Link jest ważny przez 7 dni".
 24. Open the link in a private window, set a password that is too short, then a valid one, and accept.

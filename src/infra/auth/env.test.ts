@@ -80,6 +80,38 @@ describe("readAuthAdminConfig", () => {
     );
   });
 
+  it("refuses the publishable key and malformed values, without printing them", () => {
+    const hosted = {
+      VERCEL: "1",
+      SUPABASE_URL: "https://p.supabase.co",
+      SUPABASE_PUBLISHABLE_KEY: "pub",
+    };
+    expect(() =>
+      readAuthAdminConfig({
+        ...hosted,
+        SUPABASE_SECRET_KEY: "sb_publishable_abc123",
+      }),
+    ).toThrow("holds the publishable key");
+    for (const value of [
+      '"sb_secret_abc123"',
+      "sb_secret_abc123\n",
+      " sb_secret_abc123",
+      "SUPABASE_SECRET_KEY=sb_secret_abc123",
+      "eyJhbGciOiJIUzI1NiJ9.e30.x",
+    ]) {
+      expect(() =>
+        readAuthAdminConfig({ ...hosted, SUPABASE_SECRET_KEY: value }),
+      ).toThrow(
+        expect.objectContaining({
+          message: expect.not.stringContaining("abc123") as string,
+        }),
+      );
+      expect(() =>
+        readAuthAdminConfig({ ...hosted, SUPABASE_SECRET_KEY: value }),
+      ).toThrow("must be a Supabase secret key");
+    }
+  });
+
   it("requires the secret key on Vercel", () => {
     expect(() =>
       readAuthAdminConfig({
