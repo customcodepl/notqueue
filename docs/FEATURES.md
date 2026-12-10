@@ -29,7 +29,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 
 | Track | Feature | Plan state | Plan |
 |---|---|---|---|
-| Code | F-AUDIT-LOG | not started | – |
+| Code | F-AUDIT-LOG | in implementation | [plan](features/F-AUDIT-LOG/plan.md) |
 | Product | F-LEGAL-DOCS | not started | – |
 
 ## Features
@@ -52,7 +52,7 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 | F-TENANT-CORE | Tenant model & RLS | done | F-FOUND-DB, F-FOUND-I18N | Organizations, venues (all columns, with defaults, including IANA `timezone` and `business_day_start`), DB roles, RLS policies, tenant-scoped transaction helper, cross-tenant isolation test harness (two seeded tenants) |
 | F-AUTH-LOGIN | Staff authentication | done | F-FOUND-API, F-FOUND-DB | Supabase Auth (password and magic link, EU SMTP), profiles, JWT verification, cookie and Bearer sessions |
 | F-AUTH-RBAC | Roles & authorization | done | F-TENANT-CORE, F-AUTH-LOGIN | Memberships, venue scope, permission map, authorization in use cases with route access classes ([ADR-0032](adr/0032-authorization-model.md), [ADR-0033](adr/0033-tenant-addressed-api-paths.md)); per-endpoint generation of the cross-tenant isolation suite, covering all earlier endpoints too |
-| F-AUDIT-LOG | Audit log | planned | F-TENANT-CORE | Append-only log of admin and operator actions |
+| F-AUDIT-LOG | Audit log | in progress | F-TENANT-CORE | Append-only log of admin and operator actions |
 | F-AUTH-INVITES | Invitations | planned | F-AUTH-RBAC | Create, send and accept invitations; expiry; role and venue scope |
 | F-PLATFORM-CONSOLE | Operator console | planned | F-AUTH-INVITES, F-AUDIT-LOG | Platform admin role, create and suspend organizations and venues, invite the first admin, set retention days |
 
