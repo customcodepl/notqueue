@@ -129,10 +129,10 @@ The operator and login screens here use unstyled default components. They are al
 **Scope:**
 - PII retention and anonymization job; tools for data export and erasure requests.
 - Full abuse protection on the public endpoints (bot protection, active-entry caps), on top of the basic rate limit from Stage 3.
-- Security headers and CSP; a security review, including the Supabase secret key in the request path ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
+- Security headers and CSP; MFA for the operator account (question 22); a security review, including the Supabase secret key in the request path ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
 - An accessibility audit against the target in DESIGN.md.
 - Load test of a busy evening: about 150 live status pages and 5 staff.
-- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; production auth emails through Brevo on the product domain ([ADR-0031](adr/0031-brevo-for-auth-emails.md)), and the app's invitation emails over the same relay (`SMTP_URL`, `EMAIL_FROM` on Production, [ADR-0037](adr/0037-app-sent-staff-emails-over-smtp.md)); backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents, rotating secrets, and what to check after a leak of the Supabase secret key, [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
+- Vercel and Supabase on their Pro plans (daily backups); point-in-time recovery enabled on production; production auth emails through Brevo on the product domain ([ADR-0031](adr/0031-brevo-for-auth-emails.md)), and the app's invitation emails over the same relay (`SMTP_URL`, `EMAIL_FROM` on Production, [ADR-0037](adr/0037-app-sent-staff-emails-over-smtp.md)); backup restore drill, alerting, and a runbook (deploy, rollback, migrations, incidents, rotating secrets, reviewing the operator account in the Supabase Auth logs, and what to check after a leak of the Supabase secret key, [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)).
 - DPA, subprocessor list and privacy notice templates.
 - Basic venue stats: served, average wait, no-show rate.
 
@@ -174,7 +174,7 @@ Each question names the features whose plan must not be approved until it's answ
 10. **Domains.** **Resolved 2026-10-11:** one shared domain with venue slugs in the path. Subdomains or custom domains per venue are a possible later (paid) extension.
 11. **Pricing model.** Not needed for 1.0, but it affects usage metering (per venue, per entry, per SMS). **Blocks:** none in v1.
 12. **SMS provider.** Confirm SMSAPI.pl before starting v1.1. **Blocks:** none in v1 (v1.1).
-22. **Operator account protection.** Whoever holds the Supabase secret key, which the runtime holds since [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md), can take over any account, the operator's included, and the operator can read across tenants. Is MFA required for the operator account, and do changes to it (password, email, sign-in links) raise an alert? Raised in the ADR-0038 security review (2026-12-10). **Blocks:** F-PLATFORM-CONSOLE.
+22. **Operator account protection.** Whoever holds the Supabase secret key, which the runtime holds since [ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md), can take over any account, the operator's included, and the operator can read across tenants. Is MFA required for the operator account, and do changes to it (password, email, sign-in links) raise an alert? Raised in the ADR-0038 security review (2026-12-10). **Resolved 2026-12-10:** yes to MFA: TOTP through Supabase Auth MFA, required for the operator account and checked by the API on every operator action. It comes in F-SEC-HARDENING (Stage 7), before go-live, so F-PLATFORM-CONSOLE ships without it. No alerts in v1: the runbook includes a review of the operator account in the Supabase Auth logs.
 
 ### Design
 13. **Per-venue branding depth.** Product brand only, logo + accent color, or full theming? Should deeper branding be a paid tier later? **Resolved 2026-11-19 → [ADR-0023](adr/0023-venue-branding-logo-and-accent-color.md):** venue logo + one accent color, adjusted automatically when it fails the contrast check. Full theming as a paid tier stays a possible later extension.
