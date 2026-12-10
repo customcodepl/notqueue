@@ -1,3 +1,4 @@
+import { auditedPlatformWork } from "@/application/audit/audited-platform-work";
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
 import { NotAMemberError } from "@/application/authz/errors";
 import type {
@@ -7,6 +8,7 @@ import type {
 import type { UserUnitOfWork } from "@/application/ports/user-unit-of-work";
 import type { OrgId } from "@/core/tenancy/ids";
 
+import { drizzleMemberAuditLog, drizzlePlatformAuditLog } from "./audit-log";
 import type { Db } from "./client";
 import { drizzleMembershipRepository, findActor } from "./memberships";
 import {
@@ -46,7 +48,11 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
         async (tx) => {
           const actor = await findActor(tx, userId, orgId);
           if (!actor) throw new NotAMemberError();
-          return fn({ ...tenantContext(tx, orgId), actor });
+          return fn({
+            ...tenantContext(tx, orgId),
+            actor,
+            audit: drizzleMemberAuditLog(tx, orgId, userId),
+          });
         },
         { userId },
       ),
@@ -55,9 +61,12 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
 
 export function drizzlePlatformUnitOfWork(getDb: () => Db): PlatformUnitOfWork {
   return {
-    run: (fn) =>
+    // Every platform transaction is attributed and audited (ADR-0035).
+    run: (actor, fn) =>
       withPlatformTransaction(getDb(), (tx) =>
-        fn({ outbox: drizzleEventOutbox(tx) }),
+        auditedPlatformWork(drizzlePlatformAuditLog(tx, actor), (audit) =>
+          fn({ outbox: drizzleEventOutbox(tx), audit }),
+        ),
       ),
   };
 }

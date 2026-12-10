@@ -55,6 +55,7 @@ function tenants(actor: Omit<Actor, "userId" | "orgId"> | null) {
         get: (id) => Promise.resolve(venues.find((v) => v.id === id) ?? null),
       },
       actor: { userId, orgId, ...actor },
+      audit: { record: vi.fn() },
     };
     return fn(ctx);
   }) as TenantUnitOfWork["runAs"];
