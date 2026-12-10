@@ -7,7 +7,7 @@ import type {
   SessionResult,
 } from "../ports/auth-provider";
 import type { UserUnitOfWork } from "../ports/user-unit-of-work";
-import { normalizeEmail } from "./sign-in";
+import { normalizeEmail } from "@/core/auth/email";
 
 export interface LinkRequest {
   readonly email: string;

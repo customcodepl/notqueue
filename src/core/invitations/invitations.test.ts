@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ALL_VENUES, selectedVenues } from "../authz/venue-scope";
 import { parseOrgId, parseVenueId } from "../tenancy/ids";
-import { isEmail, MAX_EMAIL_LENGTH, normalizeEmail } from "./email";
+import { isEmail, MAX_EMAIL_LENGTH, normalizeEmail } from "../auth/email";
 import {
   checkInvitationTerms,
   invitationState,

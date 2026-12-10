@@ -1,5 +1,6 @@
 import { and, asc, eq } from "drizzle-orm";
 
+import type { MembershipWriter } from "@/application/ports/tenant-unit-of-work";
 import type {
   MembershipRepository,
   MyMembership,
@@ -101,6 +102,47 @@ export function drizzleMembershipRepository(tx: Tx): MembershipRepository {
             })),
         };
       });
+    },
+  };
+}
+
+/**
+ * The tenant transaction's memberships, as accepting an invitation needs
+ * them (`app_tenant` may insert, never update or delete).
+ */
+export function drizzleMembershipWriter(
+  tx: Tx,
+  orgId: OrgId,
+): MembershipWriter {
+  return {
+    async findByUser(userId) {
+      const [row] = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(
+          and(eq(memberships.orgId, orgId), eq(memberships.userId, userId)),
+        );
+      return row ?? null;
+    },
+
+    async create({ userId, role, venueScope }) {
+      if (!isScopeAllowed(role, venueScope)) {
+        throw new Error("Membership scope not allowed for its role");
+      }
+      const [row] = await tx
+        .insert(memberships)
+        .values({ orgId, userId, role, venueScope: venueScope.kind })
+        .returning({ id: memberships.id });
+      if (venueScope.kind === "selected" && venueScope.venueIds.size > 0) {
+        await tx.insert(membershipVenues).values(
+          [...venueScope.venueIds].map((venueId) => ({
+            orgId,
+            membershipId: row!.id,
+            venueId,
+          })),
+        );
+      }
+      return row!.id;
     },
   };
 }

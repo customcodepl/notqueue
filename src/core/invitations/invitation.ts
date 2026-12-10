@@ -3,7 +3,7 @@ import type { Role } from "../authz/role";
 import { isScopeAllowed, type VenueScope } from "../authz/venue-scope";
 import type { Locale } from "../i18n/locale";
 import { isUuid, type OrgId } from "../tenancy/ids";
-import { isEmail, normalizeEmail } from "./email";
+import { isEmail, normalizeEmail } from "../auth/email";
 
 declare const brand: unique symbol;
 

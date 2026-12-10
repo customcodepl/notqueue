@@ -11,7 +11,9 @@ import type {
 import { parseUserId, type Profile } from "@/core/auth/identity";
 
 import { getMe } from "./get-me";
-import { normalizeEmail, signInWithPassword } from "./sign-in";
+import { normalizeEmail } from "@/core/auth/email";
+
+import { signInWithPassword } from "./sign-in";
 import { signOut } from "./sign-out";
 
 const identity = {

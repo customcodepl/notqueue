@@ -54,12 +54,15 @@ function tenants(actor: Omit<Actor, "userId" | "orgId"> | null) {
         list: () => Promise.resolve(venues),
         get: (id) => Promise.resolve(venues.find((v) => v.id === id) ?? null),
       },
+      // Not used by these use cases.
+      invitations: {} as ActorTransactionContext["invitations"],
+      memberships: {} as ActorTransactionContext["memberships"],
       actor: { userId, orgId, ...actor },
       audit: { record: vi.fn() },
     };
     return fn(ctx);
   }) as TenantUnitOfWork["runAs"];
-  return { run: vi.fn(), runAs } as TenantUnitOfWork;
+  return { run: vi.fn(), runAs, runAsInvitee: vi.fn() } as TenantUnitOfWork;
 }
 
 const admin = { role: "admin" as const, venueScope: ALL_VENUES };

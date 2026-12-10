@@ -10,7 +10,12 @@ import type { OrgId } from "@/core/tenancy/ids";
 
 import { drizzleMemberAuditLog, drizzlePlatformAuditLog } from "./audit-log";
 import type { Db } from "./client";
-import { drizzleMembershipRepository, findActor } from "./memberships";
+import { drizzleInvitationRepository } from "./invitations";
+import {
+  drizzleMembershipRepository,
+  drizzleMembershipWriter,
+  findActor,
+} from "./memberships";
 import {
   drizzleOrganizationRepository,
   drizzleVenueRepository,
@@ -30,6 +35,8 @@ function tenantContext(tx: Tx, orgId: OrgId): TenantTransactionContext {
     outbox: drizzleEventOutbox(tx),
     organization: drizzleOrganizationRepository(tx, orgId),
     venues: drizzleVenueRepository(tx),
+    invitations: drizzleInvitationRepository(tx, orgId),
+    memberships: drizzleMembershipWriter(tx, orgId),
   };
 }
 
@@ -54,6 +61,20 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
             audit: drizzleMemberAuditLog(tx, orgId, userId),
           });
         },
+        { userId },
+      ),
+    // No membership yet: the invitee becomes a member in `fn` (F-AUTH-INVITES).
+    // `app.user_id` is set, so the audit entry's actor passes RLS.
+    runAsInvitee: (userId, orgId, fn) =>
+      withTenantTransaction(
+        getDb(),
+        orgId,
+        (tx) =>
+          fn({
+            ...tenantContext(tx, orgId),
+            userId,
+            audit: drizzleMemberAuditLog(tx, orgId, userId),
+          }),
         { userId },
       ),
   };
