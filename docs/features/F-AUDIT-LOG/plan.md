@@ -156,5 +156,6 @@ Recorded during implementation; none changes an ADR.
 2. **The "nothing recorded" check lives in `application`** (`auditedPlatformWork` in `src/application/audit/`, with `UnauditedPlatformWorkError`), so it has unit tests with a fake log; the platform unit of work in `infra` runs every transaction through it.
 3. **Demo steps 19–21 instead of one `update` step.** The update and delete triggers fire per row, so on an empty staging table an `update` succeeds with no rows; step 19 uses `truncate`, which the statement trigger refuses. Step 20 shows a tenant can't read the log; step 21 points at the integration tests.
 4. **Test cleanup helper `purgeAuditEvents`.** `seedTwoTenants` now also writes one audit entry per tenant, and two test files commit their seed and delete it afterwards; the trigger refused that cleanup. The helper disables the trigger inside its own transaction (only the owner can), as a correcting migration would.
+5. **`src/server/units-of-work.ts` is unchanged.** The audit logs are built inside `src/infra/db/unit-of-work.ts`, so the composition root wires the same three units of work as before.
 
 **After merge (product owner):** once "Migrate staging" has applied `0004`, run Stage 1 demo steps 19–21.

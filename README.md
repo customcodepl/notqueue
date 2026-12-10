@@ -96,7 +96,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 - All data is stored and processed in the EU: Vercel `fra1`, Supabase `eu-central-1`, Sentry EU, Brevo (France) for auth emails. US-owned providers are covered by DPAs and SCCs/DPF; see [ADR-0003](docs/adr/0003-eu-regions-of-us-providers.md) for the rationale and the portability exit.
 - Each venue's organization is the **data controller**; the platform is the **processor**. We provide a DPA, a subprocessor list and a privacy notice template.
 - **Minimization:** each venue chooses which contact fields are required, optional or hidden. No PII appears in realtime payloads, URLs, logs or error reports.
-- **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept.
+- **Retention:** customer PII is anonymized automatically after a per-organization period (default 30 days). Anonymized statistics are kept. The audit log holds no customer PII, but it holds staff user IDs; its retention period is still open (ROADMAP question 21).
 - Each venue's consent text version and timestamp are recorded per entry. There are tools for data export and erasure requests.
 - End customers have no account. Access to an entry uses an unguessable token, and only its hash is stored ([ADR-0008](docs/adr/0008-hashed-entry-tokens.md)).
 

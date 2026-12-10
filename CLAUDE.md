@@ -86,6 +86,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
   - All DB access goes through `withTenantTransaction` (use cases: `TenantUnitOfWork`; `runAs` for work on behalf of a signed-in member, which then checks `requirePermission` on `ctx.actor`, [ADR-0032](docs/adr/0032-authorization-model.md)), for operator work `withPlatformTransaction` (`PlatformUnitOfWork`), or for a person's own data `withUserTransaction` (`UserUnitOfWork`, [ADR-0030](docs/adr/0030-user-scoped-transactions.md)); the runtime role `notqueue_api` has no privileges of its own ([ADR-0022](docs/adr/0022-database-roles-and-tenant-scoped-transactions.md)).
   - Every new endpoint must be covered by the cross-tenant isolation suite (`src/server/isolation.int.test.ts`): declare it with its access class, and give a `tenant` route a request recipe in `TENANT_REQUESTS` ([ADR-0033](docs/adr/0033-tenant-addressed-api-paths.md)).
   - Never query across tenants outside the `platform` module (the `platform/` use cases in `application`, through `PlatformUnitOfWork`).
+- **Audit log.** Admin actions record an entry through `ctx.audit` in the same `runAs` transaction. `PlatformUnitOfWork.run(actor, fn)` takes an operator or system actor, and the work must record at least one entry, reads of tenant data included, or it rolls back with `UnauditedPlatformWorkError` ([ADR-0034](docs/adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](docs/adr/0035-every-platform-transaction-is-audited.md)).
 - **Business logic lives in the API layer.**
   - Layers: `core` (pure domain) → `application` (use cases) → `infra` → `api` / `app`.
   - `src/server/` is the composition root: the only place that wires `infra` into use cases and the API; only Next.js entry points import it ([ADR-0015](docs/adr/0015-composition-root.md)).
@@ -115,7 +116,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
   - Check phone and tablet sizes and the longest locale.
 - **State changes** go through the domain state machine and write a domain event to the outbox in the same transaction.
 - **GDPR.**
-  - No PII in logs, URLs, realtime payloads, outbox payloads or Sentry.
+  - No PII in logs, URLs, realtime payloads, outbox payloads, audit payloads or Sentry.
   - Collect only the contact fields the venue requires.
   - Entry tokens are stored hashed.
 - **Notifications** go through a `NotificationChannel` adapter, never as direct provider calls from use cases.
