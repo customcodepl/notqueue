@@ -104,10 +104,10 @@ Plan states: `not started` → `drafted` → `approved` → `in implementation`.
 |---|---|---|---|---|
 | F-GDPR-DATA | PII retention & data-subject rights | planned | F-QUEUE-MODEL, F-EVENTS-OUTBOX, F-AUDIT-LOG, F-PLATFORM-CONSOLE | Nightly anonymization; find, export and erase by phone or email, each recorded in the audit log; deleting audit entries past their retention period (ROADMAP question 21); deleting invitations 30 days after they are accepted, revoked or expired (F-AUTH-INVITES decision 9) |
 | F-ABUSE-PROTECT | Abuse protection | planned | F-QUEUE-JOIN, F-QUEUE-STATUS | Rate limits, optional Turnstile, active-entry caps per device or phone |
-| F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, MFA for the operator account (TOTP, checked by the API; ROADMAP question 22), security review, including the Supabase secret key in the request path and the `AuthAdmin` port ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)) |
+| F-SEC-HARDENING | Security hardening | planned | F-REALTIME, F-ABUSE-PROTECT, F-FOUND-PIPELINE, F-PLATFORM-CONSOLE | Security headers, CSP (Supabase wss, Sentry, Turnstile), CSRF and Origin checks, MFA for the operator account (TOTP, checked by the API; ROADMAP question 22; the plan marks it **(ADR)**), security review, including the Supabase secret key in the request path and the `AuthAdmin` port ([ADR-0038](adr/0038-supabase-secret-key-in-the-request-path.md)) |
 | F-LEGAL-DOCS | Legal documents | planned | – | DPA, subprocessor list, privacy notice template, versioned consent text |
 | F-VENUE-STATS | Venue statistics | planned | F-STAFF-ACTIONS, F-DESIGN-SYSTEM | Served count, average wait, no-show rate |
-| F-RELEASE-READINESS | v1.0 release readiness | planned | F-I18N-COMPLETE, F-NOTIF-CORE, F-QUEUE-ETA, F-GDPR-DATA, F-SEC-HARDENING, F-LEGAL-DOCS, F-VENUE-STATS | Move Supabase (and Vercel, if not done in F-EVENTS-OUTBOX) to Pro, enable point-in-time recovery, production auth emails (Brevo paid plan on the product domain, custom SMTP and the templates in Supabase Auth, ADR-0031; invitation emails from the app with `SMTP_URL` and `EMAIL_FROM` on Production, ADR-0037), load test, restore drill, accessibility audit, alerting, runbook (including secret rotation and a leak of the Supabase secret key, ADR-0038), go-live, tag `v1.0.0` |
+| F-RELEASE-READINESS | v1.0 release readiness | planned | F-I18N-COMPLETE, F-NOTIF-CORE, F-QUEUE-ETA, F-GDPR-DATA, F-SEC-HARDENING, F-LEGAL-DOCS, F-VENUE-STATS | Move Supabase (and Vercel, if not done in F-EVENTS-OUTBOX) to Pro, enable point-in-time recovery, production auth emails (Brevo paid plan on the product domain, custom SMTP and the templates in Supabase Auth, ADR-0031; invitation emails from the app with `SMTP_URL` and `EMAIL_FROM` on Production, ADR-0037), load test, restore drill, accessibility audit, alerting, runbook (including secret rotation, a leak of the Supabase secret key (ADR-0038), and a review of the operator account in the Supabase Auth logs), go-live, tag `v1.0.0` |
 
 **Total: 43 features.**
 
@@ -245,7 +245,7 @@ flowchart LR
 
   QUEUE_MODEL & EVENTS_OUTBOX & AUDIT_LOG & PLATFORM_CONSOLE --> GDPR_DATA
   QUEUE_JOIN & QUEUE_STATUS --> ABUSE_PROTECT
-  REALTIME & ABUSE_PROTECT & FOUND_PIPELINE --> SEC_HARDENING
+  REALTIME & ABUSE_PROTECT & FOUND_PIPELINE & PLATFORM_CONSOLE --> SEC_HARDENING
   STAFF_ACTIONS & DESIGN_SYSTEM --> VENUE_STATS
   I18N_COMPLETE & NOTIF_CORE & QUEUE_ETA & GDPR_DATA & SEC_HARDENING & LEGAL_DOCS & VENUE_STATS --> RELEASE_READINESS
 ```
