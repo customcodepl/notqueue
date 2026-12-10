@@ -146,7 +146,7 @@ Unstyled default components, as ROADMAP Stage 1 says; restyled in F-DESIGN-SYSTE
   - only `src/infra/auth/admin.ts` uses it at runtime, reachable only from `src/server/`; the helpers that reset passwords and delete users are in `admin-fixtures.ts`, which only the seed and tests may import (dependency-cruiser);
   - never logged; errors carry only the status and the provider's error code (unit test);
   - a dedicated named key per project, marked Sensitive in Vercel (README); Preview gets the staging key only, which holds test data, as the staging `DATABASE_URL` already does, so staging passwords are never reused on production;
-  - F-SEC-HARDENING reviews it, the F-RELEASE-READINESS runbook covers rotation and a leak, and ROADMAP question 22 asks for operator MFA before F-PLATFORM-CONSOLE.
+  - F-SEC-HARDENING reviews it, the F-RELEASE-READINESS runbook covers rotation and a leak, and operator MFA comes in F-SEC-HARDENING (ROADMAP question 22, resolved 2026-12-10).
 - **An account without a membership** if acceptance step 3 fails after step 2 created the account (e.g. a concurrent acceptance wins). Only the token holder can cause it, and the account is the invited address's own; they sign in to accept another invitation. Not cleaned up in v1.
 - **Production has no app email until the product domain** (ADR-0031). Production has no tenants before F-PLATFORM-CONSOLE, so nothing is blocked; without `SMTP_URL` the invite endpoints answer 503 `email_unavailable` rather than falling back to Mailpit.
 - **Brevo free plan: 300 emails a day**, shared with Supabase Auth emails on staging. Mitigation: at most 50 pending invitations per organization (409 `invitation_limit_reached`).
