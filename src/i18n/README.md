@@ -10,6 +10,7 @@ Presentation-side localization: next-intl setup, message catalogs, request local
 - `locale.ts`: resolves the request locale from the `NEXT_LOCALE` cookie (the explicit choice), then `Accept-Language`, then the platform default.
 - `format.ts`: the only way to display dates and times. Instants take the venue's IANA timezone; wall-clock times and calendar dates are never converted; relative times take `now` from `serverTime` or the `Clock`. A lint rule rejects next-intl's formatters and `Intl` date formatting elsewhere, and the global next-intl `timeZone` is `UTC`.
 - `translator.ts`: `getTranslator(locale, namespace)` for code outside React, such as notification templates; `src/server/` wires it into the port that needs it.
+- `emails/`: the app's own emails, rendered per locale with `getTranslator` (`invitation-email.ts`, [ADR-0037](../../docs/adr/0037-app-sent-staff-emails-over-smtp.md)); `src/server/` hands them to the `EmailSender`.
 - `messages/`: one catalog per locale (`en.json`, `pl.json`), nested by surface. `en.json` is the type source (`next-intl.d.ts`), so an unknown key is a type error.
 
 ## Adding a message

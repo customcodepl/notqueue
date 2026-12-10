@@ -9,9 +9,9 @@ Adapters for the outside world: database (Drizzle, tenant-scoped transactions, R
 Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-0029](../../docs/adr/0029-api-managed-sessions-and-local-jwt-verification.md)). Only the composition root, the local seed and tests may import this folder, and only this folder may import `jose` (dependency-cruiser).
 - `supabase-auth.ts`: `supabaseAuthProvider`, plain `fetch` calls to the Supabase Auth REST API with the publishable key; stateless, no SDK session. Unknown addresses get the same answer as known ones.
 - `verify.ts`: `jwksAccessTokenVerifier`, local verification of access tokens against the project's JWKS (ES256 or RS256, issuer, audience, expiry against the injected `Clock`).
-- `admin.ts`: `ensureConfirmedUser` and `deleteUser` with the secret key, for the seed and the E2E setup only.
-- `mailpit.ts`: test helper that reads sign-in and reset emails from the local stack's Mailpit inbox.
-- `env.ts`: reads `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`; outside CI and Vercel they fall back to the local stack. The local secret key is a constant there, for the seed and the E2E setup only.
+- `admin.ts`: `supabaseAuthAdmin`, the `AuthAdmin` port on the admin API with the secret key: find an account by email, create a confirmed account when an invitation is accepted ([ADR-0038](../../docs/adr/0038-supabase-secret-key-in-the-request-path.md)); and `ensureConfirmedUser` and `deleteUser` for the seed and the tests.
+- `mailpit.ts`: test helper that reads emails (Supabase Auth's and the app's own) from the local stack's Mailpit inbox.
+- `env.ts`: reads `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and `SUPABASE_SECRET_KEY`; outside CI and Vercel they fall back to the local stack's fixed keys.
 - `demo-staff.ts`: the local demo staff accounts (`staff@demo.local`, `venue-staff@demo.local`), created by `pnpm db:seed` and the E2E setup.
 
 ## `db/`
@@ -35,6 +35,11 @@ Supabase Auth behind the `AuthProvider` and `AccessTokenVerifier` ports ([ADR-00
 - `demo-tenant.ts`: the demo organization with two venues, and the memberships of the two demo accounts (admin, and staff scoped to the venue); idempotent, used by the seed and the E2E setup.
 - `seed.ts`: `pnpm db:seed`, the demo tenant and both staff accounts (their password is printed) on the local stack only.
 - `testing/`: helpers for integration tests (`*.int.test.ts`): owner connection, rolled-back transactions, global setup ([ADR-0012](../../docs/adr/0012-integration-tests-on-supabase-local-stack.md)), the two-tenant isolation harness (`seedTwoTenants`, `asTenant`, `asPlatform` and the `TENANT_TABLES` registry) and the two-user one (`seedTwoUsers`, `asUser` and `USER_TABLES`). A new tenant or user-scoped table goes into its registry; `isolation.int.test.ts` fails until it does. Tests that commit their seed remove its audit entries with `purgeAuditEvents`, which disables the append-only trigger inside its own transaction.
+
+## `email/`
+The app's own emails over SMTP behind the `EmailSender` port ([ADR-0037](../../docs/adr/0037-app-sent-staff-emails-over-smtp.md)). Only the composition root and tests may import this folder, and only this folder may import `nodemailer` (dependency-cruiser).
+- `smtp-email-sender.ts`: `smtpEmailSender(config)`; without a config every send fails with `EmailUnavailableError`. Errors keep only the SMTP response code, never the address.
+- `env.ts`: reads `SMTP_URL` and `EMAIL_FROM`. Off Vercel a missing value means the local stack's Mailpit (SMTP 54325); on Vercel it means sending isn't configured, never the local stack.
 
 ## `observability/`
 - `sentry.ts`: options shared by the server, edge and browser Sentry SDKs (errors only, EU host, no PII collected).

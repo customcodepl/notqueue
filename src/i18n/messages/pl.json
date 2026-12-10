@@ -77,5 +77,14 @@
   "globalError": {
     "heading": "Coś poszło nie tak.",
     "retry": "Spróbuj ponownie"
+  },
+  "invitationEmail": {
+    "subject": "Zaproszenie do {organization} — notqueue",
+    "greeting": "Dzień dobry,",
+    "body": "Zaproszono Cię do organizacji {organization} w notqueue jako {role, select, admin {administratora} other {pracownika}}.",
+    "action": "Przyjmij zaproszenie",
+    "validity": "Link jest ważny przez {days, plural, one {# dzień} few {# dni} many {# dni} other {# dni}} i działa jeden raz.",
+    "linkFallback": "Jeśli przycisk nie działa, skopiuj ten link do przeglądarki:",
+    "ignore": "Jeśli nie spodziewasz się tego zaproszenia, zignoruj tę wiadomość."
   }
 }
