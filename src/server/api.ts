@@ -15,11 +15,9 @@ import {
 } from "@/application/invitations/accept-invitation";
 import {
   createInvitation,
-  listInvitations,
   resendInvitation,
   revokeInvitation,
 } from "@/application/invitations/manage-invitations";
-import { getOrganization } from "@/application/tenancy/get-organization";
 import { getVenue } from "@/application/tenancy/get-venue";
 import { getDb } from "@/infra/db/client";
 import { drizzleDatabaseHealth } from "@/infra/db/database-health";
@@ -32,7 +30,7 @@ import { accessTokenVerifier, authAdmin, authProvider } from "./auth";
 import { buildInfo } from "./build-info";
 import { invitationMailer } from "./email";
 import { tenantUnitOfWork, userUnitOfWork } from "./units-of-work";
-import { myMemberships } from "./use-cases";
+import { myMemberships, organization, pendingInvitations } from "./use-cases";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
 // into use cases and the API. Nothing here touches the database at import.
@@ -72,10 +70,10 @@ export const api = createApi({
   }),
   changePassword: changePassword({ provider: authProvider }),
   listMyMemberships: myMemberships,
-  getOrganization: getOrganization({ tenants: tenantUnitOfWork }),
+  getOrganization: organization,
   getVenue: getVenue({ tenants: tenantUnitOfWork }),
   createInvitation: createInvitation(invitations),
-  listInvitations: listInvitations(invitations),
+  listInvitations: pendingInvitations,
   resendInvitation: resendInvitation(invitations),
   revokeInvitation: revokeInvitation(invitations),
   previewInvitation: previewInvitation(invitations),

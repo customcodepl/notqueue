@@ -81,7 +81,8 @@
     "noOrganizations": "You don't have access to any organization yet. Ask an administrator to invite you.",
     "role": "Role: {role, select, admin {Administrator} staff {Staff} other {{role}}}",
     "venues": "Venues",
-    "noVenues": "No venues assigned."
+    "noVenues": "No venues assigned.",
+    "invitations": "Invitations"
   },
   "globalError": {
     "heading": "Something went wrong.",
@@ -120,6 +121,44 @@
       "too_long": "The password is too long.",
       "needs_letter_and_digit": "The password needs both letters and digits.",
       "weak_password": "Choose a different password."
+    }
+  },
+  "invitations": {
+    "title": "Invitations",
+    "heading": "Invitations to {organization}",
+    "back": "Back",
+    "inviteTitle": "Invite someone",
+    "email": "Email address",
+    "role": "Role",
+    "roles": {
+      "admin": "Administrator: everything, in every venue",
+      "staff": "Staff: works the queues of their venues"
+    },
+    "scope": "Venues",
+    "allVenues": "All venues",
+    "selectedVenues": "Selected venues",
+    "venuesHint": "Administrators always have every venue.",
+    "language": "Email language",
+    "languages": {
+      "pl": "Polish",
+      "en": "English"
+    },
+    "send": "Send invitation",
+    "sent": "Invitation sent to {email}.",
+    "pendingTitle": "Pending invitations",
+    "none": "No pending invitations.",
+    "item": "{email}, {role, select, admin {administrator} other {staff}}",
+    "itemVenues": "{count, plural, =0 {all venues} one {# venue} other {# venues}}",
+    "expired": "Expired",
+    "resend": "Resend",
+    "resent": "Invitation sent again to {email}.",
+    "revoke": "Revoke",
+    "revoked": "Invitation to {email} revoked.",
+    "invalidField": {
+      "invalid_email": "Enter a valid email address.",
+      "no_venues": "Select at least one venue.",
+      "scope_not_allowed": "An administrator always has every venue.",
+      "unknown_venue": "Select venues of this organization."
     }
   }
 }

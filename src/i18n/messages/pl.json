@@ -81,7 +81,8 @@
     "noOrganizations": "Nie masz jeszcze dostępu do żadnej organizacji. Poproś administratora o zaproszenie.",
     "role": "Rola: {role, select, admin {Administrator} staff {Personel} other {{role}}}",
     "venues": "Lokale",
-    "noVenues": "Brak przypisanych lokali."
+    "noVenues": "Brak przypisanych lokali.",
+    "invitations": "Zaproszenia"
   },
   "globalError": {
     "heading": "Coś poszło nie tak.",
@@ -120,6 +121,44 @@
       "too_long": "Hasło jest za długie.",
       "needs_letter_and_digit": "Hasło musi zawierać litery i cyfry.",
       "weak_password": "Wybierz inne hasło."
+    }
+  },
+  "invitations": {
+    "title": "Zaproszenia",
+    "heading": "Zaproszenia do {organization}",
+    "back": "Wróć",
+    "inviteTitle": "Zaproś osobę",
+    "email": "Adres e-mail",
+    "role": "Rola",
+    "roles": {
+      "admin": "Administrator: wszystko, we wszystkich lokalach",
+      "staff": "Pracownik: obsługuje kolejki swoich lokali"
+    },
+    "scope": "Lokale",
+    "allVenues": "Wszystkie lokale",
+    "selectedVenues": "Wybrane lokale",
+    "venuesHint": "Administrator ma zawsze wszystkie lokale.",
+    "language": "Język e-maila",
+    "languages": {
+      "pl": "polski",
+      "en": "angielski"
+    },
+    "send": "Wyślij zaproszenie",
+    "sent": "Wysłano zaproszenie na adres {email}.",
+    "pendingTitle": "Oczekujące zaproszenia",
+    "none": "Brak oczekujących zaproszeń.",
+    "item": "{email}, {role, select, admin {administrator} other {pracownik}}",
+    "itemVenues": "{count, plural, =0 {wszystkie lokale} one {# lokal} few {# lokale} many {# lokali} other {# lokalu}}",
+    "expired": "Wygasło",
+    "resend": "Wyślij ponownie",
+    "resent": "Ponownie wysłano zaproszenie na adres {email}.",
+    "revoke": "Wycofaj",
+    "revoked": "Wycofano zaproszenie dla {email}.",
+    "invalidField": {
+      "invalid_email": "Wpisz poprawny adres e-mail.",
+      "no_venues": "Wybierz co najmniej jeden lokal.",
+      "scope_not_allowed": "Administrator ma zawsze wszystkie lokale.",
+      "unknown_venue": "Wybierz lokale tej organizacji."
     }
   }
 }

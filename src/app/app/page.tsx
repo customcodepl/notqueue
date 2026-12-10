@@ -3,6 +3,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import Link from "next/link";
 
+import { hasPermission } from "@/core/authz/permissions";
 import { resolveLocalizedText } from "@/core/i18n/localized-text";
 import { isLocale } from "@/core/i18n/locale";
 import { requireSignedIn } from "@/server/session";
@@ -39,6 +40,11 @@ export default async function SignedInHome() {
               <li key={membership.orgId} className="flex flex-col gap-1">
                 <h3>{membership.orgName}</h3>
                 <p>{t("role", { role: membership.role })}</p>
+                {hasPermission(membership.role, "staff.manage") && (
+                  <Link href={`/app/orgs/${membership.orgId}/invitations`}>
+                    {t("invitations")}
+                  </Link>
+                )}
                 {membership.venues.length === 0 ? (
                   <p>{t("noVenues")}</p>
                 ) : (
