@@ -1,7 +1,7 @@
 # F-AUTH-INVITES: Invitations
 
 - **Stage:** 1 (Tenancy, auth & operator console)
-- **Status:** plan approved (2026-12-10)
+- **Status:** done (2026-12-10); plan approved 2026-12-10
 - **Depends on:** F-AUTH-RBAC (done)
 - **Unblocks:** F-PLATFORM-CONSOLE (invite the first admin), F-STAFF-MGMT (invite staff screen)
 - **ADRs:** [ADR-0008](../../adr/0008-hashed-entry-tokens.md), [ADR-0014](../../adr/0014-api-conventions.md), [ADR-0015](../../adr/0015-composition-root.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0031](../../adr/0031-brevo-for-auth-emails.md), [ADR-0032](../../adr/0032-authorization-model.md), [ADR-0033](../../adr/0033-tenant-addressed-api-paths.md), [ADR-0034](../../adr/0034-append-only-audit-log-written-in-the-action-transaction.md); new: [ADR-0036](../../adr/0036-invitation-tokens-addressed-by-organization.md) (decisions 1, 4, 8), [ADR-0037](../../adr/0037-app-sent-staff-emails-over-smtp.md) (decisions 2, 7), [ADR-0038](../../adr/0038-supabase-secret-key-in-the-request-path.md) (decision 3)
@@ -167,4 +167,15 @@ All approved by the product owner on 2026-12-10 as recommended. Decisions 1, 4 a
 9. **Retention of invitation emails:** recommended that F-GDPR-DATA deletes invitations 30 days after they are accepted, revoked or expired (the audit log keeps the IDs). Recorded in F-GDPR-DATA's description in FEATURES.md. Alternative: keep them with the membership until the member is erased.
 
 ## Deviations
-_To be filled in after implementation._
+Recorded during implementation; none changes an ADR.
+
+1. **A weak password answers 400 `validation_failed`** with the rule in `errors[0].code` (`too_short`, `too_long`, `needs_letter_and_digit` or `weak_password`), not 422 `weak_password`: the same shape `POST /me/password` already uses, so clients handle one convention.
+2. **The invitation repository came in step 5**, with the use cases that need it, not in step 2 with the tables; step 2 shipped the schema, migration `0005_invitations`, policies and grants.
+3. **Email helpers moved to `src/core/auth/email.ts`** (`normalizeEmail`, `isEmail`, `MAX_EMAIL_LENGTH`), shared by sign-in, email links and invitations instead of a copy in `core/invitations`.
+4. **Re-inviting an address whose pending invitation has expired** revokes the expired one in the same transaction (audited as `staff.invitation.revoked` with `replaced: true`) and creates a new one, since the partial unique index allows one pending invitation per address.
+5. **No axe checks yet:** the repository has no axe setup; it arrives with F-DESIGN-SYSTEM ("axe in CI"), which restyles and checks every Stage 1 screen, these two included. The screens use labelled fields, `role="alert"`/`role="status"` messages and headings, covered by the E2E role locators.
+6. **The operator path is not built here:** the create core takes a tenant transaction; F-PLATFORM-CONSOLE shares it from a platform transaction when it adds "invite the first admin".
+7. **Test seeding:** `seedTwoTenants` now creates a pending invitation per tenant, and `deleteSeededTenants` removes seeded tenants in foreign-key order; the integration tests that seed committed tenants use it.
+8. **E2E needs the local secret key:** `playwright.config.ts` passes `SUPABASE_SECRET_KEY` (the local stack's well-known key) to the web server. The email flows are `@local` (Mailpit); on previews only the link-error states run, and the Brevo flow is the manual demo (Stage 1 demo steps 22–27).
+9. **Preview E2E and demo need migration `0005` on staging** and the Preview variables `SUPABASE_SECRET_KEY`, `SMTP_URL` and `EMAIL_FROM`, set by the product owner after merge.
+10. **Commit `aba11e1` also carries documentation and tooling changes made in parallel outside this plan:** the `admin-fixtures.ts` split with its dependency-cruiser rule, the local-only secret-key fallback in `env.ts`, ROADMAP question 22 (operator account protection, blocks F-PLATFORM-CONSOLE), and wording in FEATURES, README and this plan's risks.

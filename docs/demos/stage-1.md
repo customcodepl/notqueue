@@ -6,7 +6,7 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
 
 ## Setup
 - Logged in to GitHub, Vercel (team NotQueue) and Supabase (staging and production projects).
-- Docker running, for the local checks (steps 4 and 17).
+- Docker running, for the local checks (steps 4, 17 and 27).
 
 ## Steps and expected results
 
@@ -97,6 +97,22 @@ insert into app.memberships (org_id, user_id, role)
     - **Expected:** `permission denied for table audit_events`: a tenant can't read the log, not even its own entries.
 21. In the CI run of the F-AUDIT-LOG PR, open the "Integration" job's log.
     - **Expected:** `src/infra/db/audit-events.int.test.ts` and `src/infra/db/audit-log.int.test.ts` pass (policies, constraints, the append-only trigger for every role, entries committed and rolled back with the work, platform work without an entry refused), and `src/infra/db/isolation.int.test.ts` covers `app.audit_events`.
+
+### Invitations (F-AUTH-INVITES)
+Setup, once, after the F-AUTH-INVITES merge (product owner, steps in the PR): "Migrate staging" has applied `0005`; Vercel Preview has `SUPABASE_SECRET_KEY` (the staging project's dedicated secret key), `SMTP_URL` (Brevo's SMTP relay with an SMTP key) and `EMAIL_FROM`; the latest preview was redeployed after they were set. You need an inbox you can read that has no notqueue account on staging.
+
+22. _Automated_ (`e2e/invitations.spec.ts`): open `/invite#o=00000000-0000-4000-8000-000000000000&t=AAAA…` (43 × `A`) on the preview, then `/invite` without a fragment.
+    - **Expected:** "Ten link z zaproszeniem jest nieprawidłowy. Poproś o nowe zaproszenie."; without a fragment, "Ta strona potrzebuje linku z e-maila z zaproszeniem…".
+23. On the preview, sign in as the test user, open "Zaproszenia" under "E2E Org", and invite your inbox as "Pracownik" with "Wybrane lokale" → "Lokal E2E", email language Polish.
+    - **Expected:** "Wysłano zaproszenie na adres …", and the address under "Oczekujące zaproszenia" with "1 lokal". Within a minute the inbox has "Zaproszenie do E2E Org — notqueue", from Brevo's shared domain, with a link to the preview's `/invite#o=…&t=…` and "Link jest ważny przez 7 dni".
+24. Open the link in a private window, set a password that is too short, then a valid one, and accept.
+    - **Expected:** the short password is refused with "Hasło jest za krótkie…"; then `/app` shows "Zalogowano jako <your address>", "E2E Org" with "Rola: Personel" and only "Lokal E2E". Opening the link again says "To zaproszenie zostało już użyte albo wycofane."
+25. Back as the test user, invite a second address, click "Wycofaj", then open that email's link.
+    - **Expected:** the invitation leaves the list ("Wycofano zaproszenie dla …"); the link says "To zaproszenie zostało już użyte albo wycofane."
+26. In the staging SQL editor: `select action, actor_kind, payload from app.audit_events where target_type = 'invitation' order by occurred_at desc limit 5;`
+    - **Expected:** `staff.invitation.revoked`, `staff.invitation.created`, `staff.invitation.accepted` (by the invitee's user ID, with a `membershipId`) and `staff.invitation.created`; payloads hold only `role`, `venueScope`, `venueCount` and IDs, never an address.
+27. Locally, the same flow through Mailpit is automated (`@local` in `e2e/invitations.spec.ts`: a new account, an existing account signing in to accept, a revoked link). In the CI run of the F-AUTH-INVITES PR, the "Integration" job passes `src/server/isolation.int.test.ts` with the six invitation routes and the case "a token of A finds nothing under B's ID", and `src/infra/db/invitations-flow.int.test.ts` (two concurrent acceptances make one member).
+    - **Expected:** both green.
 
 ## Runs
 | Date | Result | Notes |
