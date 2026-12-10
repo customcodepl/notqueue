@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import {
   LOCAL_PUBLISHABLE_KEY,
+  LOCAL_SECRET_KEY,
   LOCAL_SUPABASE_URL,
+  readAuthAdminConfig,
   readAuthConfig,
 } from "./env";
 
@@ -43,5 +45,32 @@ describe("readAuthConfig", () => {
     } catch (error) {
       expect((error as Error).message).not.toContain("p.supabase.co");
     }
+  });
+});
+
+describe("readAuthAdminConfig", () => {
+  it("falls back to the local stack's secret key outside CI and Vercel", () => {
+    expect(readAuthAdminConfig({})).toEqual({
+      url: LOCAL_SUPABASE_URL,
+      secretKey: LOCAL_SECRET_KEY,
+    });
+  });
+
+  it("requires the secret key on Vercel", () => {
+    expect(() =>
+      readAuthAdminConfig({
+        VERCEL: "1",
+        SUPABASE_URL: "https://p.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "pub",
+      }),
+    ).toThrow("SUPABASE_SECRET_KEY is not set");
+    expect(
+      readAuthAdminConfig({
+        VERCEL: "1",
+        SUPABASE_URL: "https://p.supabase.co",
+        SUPABASE_PUBLISHABLE_KEY: "pub",
+        SUPABASE_SECRET_KEY: "sb_secret_x",
+      }).secretKey,
+    ).toBe("sb_secret_x");
   });
 });
