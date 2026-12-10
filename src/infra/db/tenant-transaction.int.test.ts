@@ -14,6 +14,7 @@ import { organizations, outboxEvents, venues } from "./schema";
 import { withTenantTransaction } from "./tenant-transaction";
 import {
   insertOrganization,
+  purgeAuditEvents,
   seedTwoTenants,
   testDatabaseUrl,
   type SeededTenant,
@@ -138,6 +139,7 @@ describe("drizzleTenantUnitOfWork.runAs", () => {
       // Memberships and their venues go with the users (cascade).
       await db.execute(sql`delete from auth.users where id in ${users}`);
       const orgs = [a.orgId, b.orgId];
+      await purgeAuditEvents(db, { orgIds: orgs });
       await db.delete(outboxEvents).where(inArray(outboxEvents.orgId, orgs));
       await db.delete(venues).where(inArray(venues.orgId, orgs));
       await db.delete(organizations).where(inArray(organizations.id, orgs));

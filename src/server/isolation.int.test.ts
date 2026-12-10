@@ -15,6 +15,7 @@ import { LOCAL_API_DATABASE_URL } from "@/infra/db/env";
 import { organizations, outboxEvents, venues } from "@/infra/db/schema";
 import {
   createTestDb,
+  purgeAuditEvents,
   seedTwoTenants,
   type SeededTenant,
 } from "@/infra/db/testing";
@@ -101,6 +102,7 @@ afterAll(async () => {
   // Memberships, their venues and profiles go with the users (cascade).
   await owner.db.execute(sql`delete from auth.users where id in ${userIds}`);
   const orgIds = [a.orgId, b.orgId];
+  await purgeAuditEvents(owner.db, { orgIds });
   await owner.db
     .delete(outboxEvents)
     .where(inArray(outboxEvents.orgId, orgIds));

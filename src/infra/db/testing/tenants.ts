@@ -1,16 +1,17 @@
 import { randomUUID } from "node:crypto";
 
-import { sql } from "drizzle-orm";
+import { inArray, or, sql } from "drizzle-orm";
 
 import type { Db } from "../client";
 import {
+  auditEvents,
   memberships,
   membershipVenues,
   organizations,
   outboxEvents,
   venues,
 } from "../schema";
-import type { Tx } from "../transaction";
+import { withTransaction, type Tx } from "../transaction";
 import { insertAuthUser } from "./users";
 
 // The two-tenant isolation harness (ADR-0005, ADR-0012, ADR-0022). Seeding
@@ -61,8 +62,9 @@ async function insertVenue(
 }
 
 /**
- * Two organizations, each with two venues, one outbox event, an admin and a
- * staff member scoped to the first venue (ADR-0032).
+ * Two organizations, each with two venues, one outbox event, an admin, a
+ * staff member scoped to the first venue (ADR-0032) and one audit entry by
+ * the admin (ADR-0034).
  */
 export async function seedTwoTenants(
   tx: Tx,
@@ -94,6 +96,14 @@ export async function seedTwoTenants(
     await tx
       .insert(membershipVenues)
       .values({ orgId, membershipId: staff!.id, venueId });
+    await tx.insert(auditEvents).values({
+      orgId,
+      actorKind: "member",
+      actorUserId: adminUserId,
+      action: "staff.membership.created",
+      targetType: "membership",
+      targetId: staff!.id,
+    });
     return {
       orgId,
       venueId,
@@ -104,6 +114,37 @@ export async function seedTwoTenants(
     };
   };
   return { a: await seed("a"), b: await seed("b") };
+}
+
+/**
+ * Deletes the committed audit entries of `orgIds`, or of `actorUserIds`, for
+ * tests that commit their seed. The append-only trigger (ADR-0034) is
+ * disabled only inside this transaction, as a correcting migration would do;
+ * only the table's owner can.
+ */
+export async function purgeAuditEvents(
+  db: Db,
+  {
+    orgIds = [],
+    actorUserIds = [],
+  }: { orgIds?: string[]; actorUserIds?: string[] },
+): Promise<void> {
+  await withTransaction(db, async (tx) => {
+    await tx.execute(
+      sql`alter table app.audit_events disable trigger audit_events_no_update_delete`,
+    );
+    await tx
+      .delete(auditEvents)
+      .where(
+        or(
+          inArray(auditEvents.orgId, orgIds),
+          inArray(auditEvents.actorUserId, actorUserIds),
+        ),
+      );
+    await tx.execute(
+      sql`alter table app.audit_events enable trigger audit_events_no_update_delete`,
+    );
+  });
 }
 
 class Rollback extends Error {}
