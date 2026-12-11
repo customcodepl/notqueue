@@ -1,7 +1,7 @@
 # F-PLATFORM-CONSOLE: Operator console
 
 - **Stage:** 1 (Tenancy, auth & operator console)
-- **Status:** plan approved (2026-12-10)
+- **Status:** done (2026-12-11); plan approved 2026-12-10
 - **Depends on:** F-AUTH-INVITES, F-AUDIT-LOG (both `done`)
 - **Unblocks:** F-DESIGN-SYSTEM (restyles the console), F-GDPR-DATA (retention days, operator search), F-SEC-HARDENING (operator MFA, ROADMAP question 22); closes Stage 1
 - **ADRs:** [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0032](../../adr/0032-authorization-model.md), [ADR-0033](../../adr/0033-tenant-addressed-api-paths.md), [ADR-0034](../../adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](../../adr/0035-every-platform-transaction-is-audited.md), [ADR-0036](../../adr/0036-invitation-tokens-addressed-by-organization.md), [ADR-0037](../../adr/0037-app-sent-staff-emails-over-smtp.md), [ADR-0038](../../adr/0038-supabase-secret-key-in-the-request-path.md); new: [ADR-0039](../../adr/0039-platform-admins-and-platform-access-class.md) (decisions 1 and 2), [ADR-0040](../../adr/0040-what-suspension-blocks.md) (decision 4), superseded by [ADR-0041](../../adr/0041-suspension-answers-403-everywhere.md) (deviation 8)

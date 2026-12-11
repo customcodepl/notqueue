@@ -114,6 +114,35 @@ Setup, once, after the F-AUTH-INVITES merge (product owner, steps in the PR): "M
 27. Locally, the same flow through Mailpit is automated (`@local` in `e2e/invitations.spec.ts`: a new account, an existing account signing in to accept, a revoked link). In the CI run of the F-AUTH-INVITES PR, the "Integration" job passes `src/server/isolation.int.test.ts` with the six invitation routes and the case "a token of A finds nothing under B's ID", and `src/infra/db/invitations-flow.int.test.ts` (two concurrent acceptances make one member).
     - **Expected:** both green.
 
+### Operator console (F-PLATFORM-CONSOLE)
+Setup, once, after the F-PLATFORM-CONSOLE merge: "Migrate staging" has applied `0006`. Make your own staging account the operator (F-PLATFORM-CONSOLE decision 8; the E2E test user stays a non-operator). In the staging SQL editor, run the statement below with your address in place of `<YOUR_EMAIL>`.
+- **Expected:** one row with your user ID. An empty result means the address matches no user; list them with `select email from auth.users order by created_at;`.
+
+```sql
+insert into app.platform_admins (user_id)
+  select id from auth.users where email = lower(trim('<YOUR_EMAIL>'))
+  on conflict do nothing
+  returning user_id;
+```
+You also need an inbox you can read that has no notqueue account on staging, for the new organization's first admin.
+
+28. _Automated_ (`e2e/platform.spec.ts`): signed in on the preview as the test user, look for "Konsola operatora" on `/app`, then open `/platform` and `/api/v1/platform/organizations`.
+    - **Expected:** no console link; `/platform` answers 404; the API answers 404 problem+json with `"code": "not_found"`.
+29. Sign in on the preview with your operator account and follow "Konsola operatora".
+    - **Expected:** `/platform` lists every staging organization, "E2E Org" among them, with its status, venue count and member count.
+30. Press "Nowa organizacja". Enter a name, a venue name, `Nie Tak` as "Adres lokalu" and your spare inbox as the admin's address, and press "Utwórz organizację". Then enter `demo-<today's date>` as the address and press it again.
+    - **Expected:** first "Popraw zaznaczone pola." with the message under "Adres lokalu"; "Strefa czasowa" is preselected as `Europe/Warsaw`. Then the organization's page opens with "Wysłano zaproszenie na adres …", the address under "Oczekujące zaproszenia", and within a minute the inbox has "Zaproszenie do <name> — notqueue".
+31. Open the link in a private window, set a password and accept.
+    - **Expected:** "Zaproszono Cię do organizacji <name> jako administratora."; then `/app` lists only the new organization, with "Rola: Administrator" and the venue. (Also automated locally, `@local`, with the suspension in step 32.)
+32. As the operator, press "Zawieś" on the organization's page; as the new admin, reload `/app` and open `/api/v1/orgs/<the organization's ID>`. Then press "Przywróć" and reload again.
+    - **Expected:** "Zawieszono."; the admin sees "<name> · Zawieszona" with "Ta organizacja jest zawieszona…" and no "Zaproszenia" link, and the API answers 403 problem+json with `"code": "organization_suspended"`. After "Przywróć", the organization and its link are back.
+33. As the operator, set "Dni do anonimizacji danych klientów" to `0` and save, then to `60`. Add a venue, then press "Zawieś" next to it.
+    - **Expected:** `0` is refused with "Wpisz liczbę od 1 do 365."; `60` gives "Zapisano." and stays after a reload. The venue appears in the list, then shows "Zawieszony".
+34. In the staging SQL editor: `select action, actor_kind, payload from app.audit_events where actor_kind = 'operator' order by occurred_at desc limit 15;`
+    - **Expected:** entries from steps 29–33, such as `platform.organization.listed`, `platform.organization.created`, `platform.venue.created`, `staff.invitation.created`, `platform.organization.suspended`, `platform.organization.reactivated`, `platform.organization.retention_changed` (payload `{"from": 30, "to": 60}`), `platform.venue.suspended` and `platform.organization.viewed`. Payloads hold only IDs, enums and numbers, never a name or an address.
+35. In the CI run of the F-PLATFORM-CONSOLE PR, open the "Integration" and "Build and E2E" jobs' logs.
+    - **Expected:** "Integration" passes `src/server/isolation.int.test.ts` with the `platform` routes (a non-operator member gets 404, an anonymous caller 401), `src/server/platform-flow.int.test.ts` (create a tenant end to end through Mailpit), `src/infra/db/platform-unit-of-work.int.test.ts` and `src/infra/db/suspension.int.test.ts`; "Build and E2E" passes the `@local` onboarding flow in `e2e/platform.spec.ts`.
+
 ## Runs
 | Date | Result | Notes |
 |---|---|---|

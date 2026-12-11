@@ -53,7 +53,7 @@ The baseline definition of done has two levels. A check applies once the tool it
 - Organizations, venues (every settings column with its default; edited in Stages 3 and 5), profiles, memberships, invitations, platform admins.
 - Supabase Auth (email + password and magic link, custom EU SMTP; on production with the product domain in Stage 7); JWT verification in the API.
 - Tenant-scoped transactions, RLS policies and DB roles; the cross-tenant isolation test harness (two seeded tenants).
-- Operator console: create an organization and venue, invite the first admin. Invitation acceptance.
+- Operator console: create an organization and venue, invite the first admin; suspend and reactivate organizations and venues; set retention days. Invitation acceptance.
 - Audit log.
 
 The operator and login screens here use unstyled default components. They are aligned with the design system in a later stage.
