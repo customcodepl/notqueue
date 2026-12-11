@@ -73,7 +73,7 @@ describe("prHookDecision", () => {
     }
   });
 
-  it("denies the first attempt per HEAD, asks for the reviewer and lists the map as a hint", () => {
+  it("denies the first attempt per HEAD, asks for both reviewers and lists the map as a hint", () => {
     const decision = prHookDecision({
       ...base,
       command: "git push && gh pr create --title x",
@@ -81,6 +81,8 @@ describe("prHookDecision", () => {
     expect(decision).toMatchObject({ action: "deny", stamp: "abc" });
     const reason = decision.action === "deny" ? decision.reason : "";
     expect(reason).toContain("run the docs-reviewer agent");
+    expect(reason).toContain("the code-reviewer agent");
+    expect(reason).toContain('"Code review" section');
     expect(reason).toContain(
       "- src/infra/README.md (not changed in this branch): src/infra/db/client.ts",
     );
@@ -110,7 +112,7 @@ describe("prHookDecision", () => {
     }
   });
 
-  it("asks for the reviewer even when no mapped code changed", () => {
+  it("asks for the reviewers even when no mapped code changed", () => {
     const decision = prHookDecision({
       ...base,
       review: [],
@@ -135,6 +137,10 @@ describe("prHookDecision", () => {
       stamp: "abc",
     });
     expect(after(["README.md", "src/infra/db/client.ts"])).toMatchObject({
+      action: "deny",
+    });
+    // Markdown under .claude/ is agent prompts: the code review must see it.
+    expect(after([".claude/agents/code-reviewer.md"])).toMatchObject({
       action: "deny",
     });
     // The stamp isn't an ancestor of HEAD (another branch, a rebase).
