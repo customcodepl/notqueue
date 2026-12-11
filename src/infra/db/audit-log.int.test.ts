@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { UnauditedPlatformWorkError } from "@/application/audit/audited-platform-work";
@@ -44,8 +44,14 @@ async function withTenants(
   }
 }
 
-/** The entries written by the test, without the seeded ones. */
-async function entries(action: string) {
+/**
+ * The entries the test wrote: by its own actor, so neither the seed's nor
+ * those of earlier runs on the same database (E2E commits real ones) count.
+ */
+async function entries(
+  action: string,
+  by: { userId: string } | { job: string },
+) {
   return db
     .select({
       orgId: auditEvents.orgId,
@@ -57,7 +63,14 @@ async function entries(action: string) {
       payload: auditEvents.payload,
     })
     .from(auditEvents)
-    .where(eq(auditEvents.action, action))
+    .where(
+      and(
+        eq(auditEvents.action, action),
+        "userId" in by
+          ? eq(auditEvents.actorUserId, by.userId)
+          : eq(auditEvents.actorJob, by.job),
+      ),
+    )
     .orderBy(auditEvents.id);
 }
 
@@ -76,7 +89,7 @@ describe("the audit log in runAs", () => {
             payload: { role: "staff", venues: 1 },
           }),
       );
-      expect(await entries(action)).toEqual([
+      expect(await entries(action, { userId: a.adminUserId })).toEqual([
         {
           orgId: a.orgId,
           actorKind: "member",
@@ -103,7 +116,7 @@ describe("the audit log in runAs", () => {
           },
         ),
       ).rejects.toThrow("the action failed");
-      expect(await entries(action)).toEqual([]);
+      expect(await entries(action, { userId: a.adminUserId })).toEqual([]);
     });
   });
 
@@ -145,7 +158,7 @@ describe("the audit log in platform transactions", () => {
           });
         },
       );
-      expect(await entries(action)).toEqual([
+      expect(await entries(action, { userId: operator })).toEqual([
         expect.objectContaining({
           orgId: b.orgId,
           actorKind: "operator",
@@ -170,7 +183,7 @@ describe("the audit log in platform transactions", () => {
             payload: { entries: 12 },
           }),
       );
-      expect(await entries(action)).toEqual([
+      expect(await entries(action, { job: "retention-sweep" })).toEqual([
         expect.objectContaining({
           orgId: a.orgId,
           actorKind: "system",
