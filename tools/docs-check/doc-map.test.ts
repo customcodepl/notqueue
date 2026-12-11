@@ -139,6 +139,10 @@ describe("prHookDecision", () => {
     expect(after(["README.md", "src/infra/db/client.ts"])).toMatchObject({
       action: "deny",
     });
+    // Markdown under .claude/ is agent prompts: the code review must see it.
+    expect(after([".claude/agents/code-reviewer.md"])).toMatchObject({
+      action: "deny",
+    });
     // The stamp isn't an ancestor of HEAD (another branch, a rebase).
     expect(after(undefined)).toMatchObject({ action: "deny" });
   });

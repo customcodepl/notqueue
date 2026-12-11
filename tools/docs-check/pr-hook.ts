@@ -18,7 +18,8 @@ const MOVES_HEAD =
  * attempt for a branch state (HEAD) is denied and asks for the docs-reviewer
  * and code-reviewer agents, with the doc map as a hint. The retry for the same HEAD goes through, and
  * so does a later HEAD whose only changes since the review are Markdown
- * (the review's own fixes). Any other new commit asks again.
+ * (the docs review's own fixes), except under `.claude/`, where Markdown is
+ * agent prompts and commands. Any other new commit asks again.
  */
 export function prHookDecision(input: {
   command: string;
@@ -39,7 +40,9 @@ export function prHookDecision(input: {
   if (input.stamp === input.head) return { action: "allow" };
   if (
     input.changedSinceStamp?.length &&
-    input.changedSinceStamp.every((file) => file.endsWith(".md"))
+    input.changedSinceStamp.every(
+      (file) => file.endsWith(".md") && !file.startsWith(".claude/"),
+    )
   ) {
     return { action: "allow", stamp: input.head };
   }

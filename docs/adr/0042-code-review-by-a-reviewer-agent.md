@@ -22,5 +22,5 @@ Before every PR that Claude Code opens, the `gh pr create` hook asks for a read-
 - **Negative / accepted trade-offs:** not deterministic, it can miss or misreport; one more agent run per PR, and again after fixes that change code; PRs opened outside Claude Code get no agent review.
 - **Follow-ups:**
   - the `gh pr create` hook (`tools/docs-check/pr-hook.ts`) asks for both agents, and a retry passes only for the reviewed HEAD or Markdown-only changes since;
-  - a replay set of past PRs that introduced bugs later fixed (the PRs behind #40 and #41, plus a clean PR with no expected findings), recorded in `tools/docs-check/README.md`; it is rerun whenever the agent's prompt or model changes;
+  - a replay set of past PRs that introduced bugs later fixed, plus a clean PR with no expected findings, recorded in `tools/docs-check/README.md`; it is rerun whenever the agent's prompt or model changes;
   - CLAUDE.md (rule 5), the PR template ("Code review" section) and the baseline definition of done in ROADMAP follow this ADR.
