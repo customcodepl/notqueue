@@ -84,7 +84,10 @@
     "role": "Rola: {role, select, admin {Administrator} staff {Personel} other {{role}}}",
     "venues": "Lokale",
     "noVenues": "Brak przypisanych lokali.",
-    "invitations": "Zaproszenia"
+    "invitations": "Zaproszenia",
+    "operatorConsole": "Konsola operatora",
+    "suspended": "Zawieszona",
+    "suspendedHint": "Ta organizacja jest zawieszona. Skontaktuj się z zespołem notqueue, aby przywrócić dostęp."
   },
   "globalError": {
     "heading": "Coś poszło nie tak.",
@@ -162,5 +165,71 @@
       "scope_not_allowed": "Administrator ma zawsze wszystkie lokale.",
       "unknown_venue": "Wybierz lokale tej organizacji."
     }
+  },
+  "platform": {
+    "title": "Konsola operatora",
+    "back": "Wróć",
+    "toConsole": "Wróć do listy organizacji",
+    "organizations": "Organizacje",
+    "newOrganization": "Nowa organizacja",
+    "noOrganizations": "Nie ma jeszcze żadnej organizacji.",
+    "columns": {
+      "name": "Nazwa",
+      "status": "Status",
+      "venues": "Lokale",
+      "members": "Członkowie"
+    },
+    "status": "{status, select, active {Aktywna} suspended {Zawieszona} other {{status}}}",
+    "venueStatus": "{status, select, active {Aktywny} suspended {Zawieszony} other {{status}}}",
+    "newTitle": "Nowa organizacja",
+    "organizationSection": "Organizacja",
+    "venueSection": "Pierwszy lokal",
+    "adminSection": "Pierwszy administrator",
+    "name": "Nazwa",
+    "venueName": "Nazwa lokalu",
+    "slug": "Adres lokalu",
+    "slugHint": "Małe litery, cyfry i myślniki, od 3 do 50 znaków. Jest częścią adresu strony lokalu.",
+    "timezone": "Strefa czasowa",
+    "defaultLocale": "Język domyślny",
+    "email": "Adres e-mail",
+    "emailLocale": "Język e-maila",
+    "languages": {
+      "pl": "polski",
+      "en": "angielski"
+    },
+    "create": "Utwórz organizację",
+    "invitationSent": "Wysłano zaproszenie na adres {email}.",
+    "statusSection": "Status",
+    "suspend": "Zawieś",
+    "reactivate": "Przywróć",
+    "suspended": "Zawieszono.",
+    "reactivated": "Przywrócono.",
+    "retentionSection": "Przechowywanie danych",
+    "retentionDays": "Dni do anonimizacji danych klientów",
+    "retentionHint": "Od 1 do 365 dni.",
+    "save": "Zapisz",
+    "saved": "Zapisano.",
+    "membersCount": "{count, plural, =0 {Brak członków} one {# członek} few {# członków} many {# członków} other {# członka}}",
+    "venuesSection": "Lokale",
+    "addVenue": "Dodaj lokal",
+    "venueAdded": "Dodano lokal.",
+    "invitationsSection": "Oczekujące zaproszenia",
+    "noInvitations": "Brak oczekujących zaproszeń.",
+    "inviteAdmin": "Zaproś administratora",
+    "send": "Wyślij zaproszenie",
+    "expired": "Wygasło",
+    "resend": "Wyślij ponownie",
+    "resent": "Ponownie wysłano zaproszenie na adres {email}.",
+    "revoke": "Wycofaj",
+    "revoked": "Wycofano zaproszenie dla {email}.",
+    "fieldErrors": {
+      "blank": "To pole jest wymagane.",
+      "too_long": "Wpisz najwyżej 120 znaków.",
+      "invalid_slug": "Użyj od 3 do 50 małych liter, cyfr lub myślników, bez myślnika na początku i końcu.",
+      "invalid_time_zone": "Wybierz strefę czasową z listy.",
+      "out_of_range": "Wpisz liczbę od 1 do 365.",
+      "invalid_email": "Wpisz poprawny adres e-mail."
+    },
+    "formHasErrors": "Popraw zaznaczone pola."
   }
 }

@@ -19,7 +19,6 @@ import {
   revokeInvitation,
 } from "@/application/invitations/manage-invitations";
 import { createTenant } from "@/application/platform/create-tenant";
-import { isOperator } from "@/application/platform/is-operator";
 import {
   inviteOrganizationAdmin,
   resendOrganizationInvitation,
@@ -27,8 +26,6 @@ import {
 } from "@/application/platform/organization-invitations";
 import {
   addVenue,
-  getOrganizationDetails,
-  listOrganizations,
   setVenueStatus,
   updateOrganization,
 } from "@/application/platform/organizations";
@@ -48,7 +45,14 @@ import {
   tenantUnitOfWork,
   userUnitOfWork,
 } from "./units-of-work";
-import { myMemberships, organization, pendingInvitations } from "./use-cases";
+import {
+  allOrganizations,
+  myMemberships,
+  operatorCheck,
+  organization,
+  organizationDetails,
+  pendingInvitations,
+} from "./use-cases";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
 // into use cases and the API. Nothing here touches the database at import.
@@ -103,10 +107,10 @@ export const api = createApi({
   revokeInvitation: revokeInvitation(invitations),
   previewInvitation: previewInvitation(invitations),
   acceptInvitation: acceptInvitation({ ...invitations, signIn }),
-  isOperator: isOperator({ users: userUnitOfWork }),
-  listOrganizations: listOrganizations(platform),
+  isOperator: operatorCheck,
+  listOrganizations: allOrganizations,
   createTenant: createTenant(platform),
-  getOrganizationDetails: getOrganizationDetails(platform),
+  getOrganizationDetails: organizationDetails,
   updateOrganization: updateOrganization(platform),
   addVenue: addVenue(platform),
   setVenueStatus: setVenueStatus(platform),
