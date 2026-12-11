@@ -47,6 +47,7 @@ The app's own emails over SMTP behind the `EmailSender` port ([ADR-0037](../../d
 - `sentry.ts`: options shared by the server, edge and browser Sentry SDKs (errors only, EU host, no PII collected).
 - `scrub.ts`: `beforeSend` and `beforeBreadcrumb` scrubbers, the second line of defence against PII.
 - `report-error.ts`: `reportErrorToSentry`, the `ErrorReporter` port used by the API for 5xx errors.
+- `hono.ts`: `captureHonoContextError`, the `shouldHandleError` of Sentry's Hono integration (set in `src/instrumentation.ts`, Node runtime): it captures nothing, because the API's `onError` maps every error and reports the 5xx ones itself; otherwise domain errors without an HTTP status, such as `NotAMemberError` answered 404, reach Sentry as unhandled.
 
 ## `time/`
 - `system-clock.ts`: `systemClock`, the real `Clock`. Wired only in the composition root (`src/server/`); tests use `FakeClock`.
