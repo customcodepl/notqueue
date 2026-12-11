@@ -229,4 +229,12 @@ All approved by the product owner on 2026-12-10 as recommended. Decisions 1 and 
 8. **Operators on previews:** recommended that the E2E test user stays a non-operator, so "Preview E2E" checks the 404 and the operator flow runs `@local`. The product owner's own staging account becomes the operator for the demo, through the SQL in the demo setup. Alternative: make the E2E user an operator on staging, which would let the job's credentials read every staging tenant.
 
 ## Deviations
-_To be filled in after implementation._
+Recorded during implementation; none changes an ADR.
+
+1. **`NotAPlatformAdminError` answers 404 from step 2**, not step 6: the API maps it with `NotAMemberError`, so it never surfaces as a 500 before the platform routes exist.
+2. **Use case names and one update for the organization:** `getOrganizationDetails` (not `getOrganization`, which is the member's read), `updateOrganization` (status and retention days in one transaction, for one `PATCH`, instead of `setOrganizationStatus` and `setRetentionDays`), and `inviteOrganizationAdmin`, `resendOrganizationInvitation`, `revokeOrganizationInvitation`.
+3. **Outbox event types have three parts,** like the existing ones: `tenancy.organization.{created,suspended,reactivated}` and `tenancy.venue.{created,suspended,reactivated}`. A retention change also writes `tenancy.organization.retention_changed` (payload `from`, `to`), since it is a state change.
+4. **Setting a status or retention days a record already has changes nothing** and records `platform.organization.viewed` or `platform.venue.viewed`: the request read tenant data, and ADR-0035 requires an entry.
+5. **`isTimeZone` also accepts IANA aliases** the runtime resolves (e.g. `Asia/Kolkata`, `Europe/Kyiv`, which ICU lists as `Asia/Calcutta` and `Europe/Kiev`), in their exact case; `Etc/` zones, abbreviations such as `CET` and offsets are refused. The picker lists the canonical names.
+6. **Organization and venue names** are trimmed and 1–120 characters (`checkName` in `core/tenancy/organization.ts`); the plan didn't set a limit.
+7. **`infra/db/platform.ts` doesn't import the platform port:** dependency-cruiser allows it only in `unit-of-work.ts`, which checks the repositories against it. `drizzleVenueRepository` now takes `orgId` and filters by it, so the platform scope doesn't rely on RLS; `pgErrorCode` moved from the test helpers to `infra/db/pg-errors.ts`.

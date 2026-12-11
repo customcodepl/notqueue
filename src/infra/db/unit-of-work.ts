@@ -23,6 +23,11 @@ import {
 } from "./organizations";
 import { drizzleEventOutbox } from "./outbox";
 import { isPlatformAdmin } from "./platform-admins";
+import {
+  drizzlePlatformOrganizationRepository,
+  drizzlePlatformVenueRepository,
+  platformInvitationScope,
+} from "./platform";
 import { withPlatformTransaction } from "./platform-transaction";
 import { drizzleProfileRepository } from "./profiles";
 import type { Tx } from "./transaction";
@@ -36,7 +41,7 @@ function tenantContext(tx: Tx, orgId: OrgId): TenantTransactionContext {
     orgId,
     outbox: drizzleEventOutbox(tx),
     organization: drizzleOrganizationRepository(tx, orgId),
-    venues: drizzleVenueRepository(tx),
+    venues: drizzleVenueRepository(tx, orgId),
     invitations: drizzleInvitationRepository(tx, orgId),
     memberships: drizzleMembershipWriter(tx, orgId),
   };
@@ -93,7 +98,14 @@ export function drizzlePlatformUnitOfWork(getDb: () => Db): PlatformUnitOfWork {
         );
         return auditedPlatformWork(
           drizzlePlatformAuditLog(tx, actor),
-          (audit) => fn({ outbox: drizzleEventOutbox(tx), audit }),
+          (audit) =>
+            fn({
+              outbox: drizzleEventOutbox(tx),
+              audit,
+              organizations: drizzlePlatformOrganizationRepository(tx),
+              venues: drizzlePlatformVenueRepository(tx),
+              scope: (orgId) => platformInvitationScope(tx, orgId, audit),
+            }),
         );
       }),
   };

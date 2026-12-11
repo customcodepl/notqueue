@@ -241,11 +241,6 @@ export function asPlatform<T>(tx: Tx, fn: (sp: Tx) => Promise<T>): Promise<T> {
   });
 }
 
-/** The Postgres error code of a failed query (drizzle wraps pg's error). */
-export function pgErrorCode(error: unknown): string | undefined {
-  const candidate = error as { code?: unknown; cause?: { code?: unknown } };
-  const code = candidate?.cause?.code ?? candidate?.code;
-  return typeof code === "string" ? code : undefined;
-}
+export { pgErrorCode } from "../pg-errors";
 
 export const INSUFFICIENT_PRIVILEGE = "42501";

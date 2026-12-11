@@ -280,7 +280,7 @@ describe("tenant repositories", () => {
         expect(
           await drizzleOrganizationRepository(sp, parseOrgId(b.orgId)).get(),
         ).toBeNull();
-        const venues = drizzleVenueRepository(sp);
+        const venues = drizzleVenueRepository(sp, orgId);
         expect((await venues.list()).map((venue) => venue.id)).toEqual([
           a.venueId,
           a.secondVenueId,
