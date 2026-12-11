@@ -16,6 +16,7 @@
     "email_not_confirmed": "Confirm your email address first, then sign in.",
     "origin_mismatch": "This request was blocked. Reload the page and try again.",
     "forbidden": "You don't have permission to do this.",
+    "venue_slug_taken": "Another venue already uses this address. Choose a different one.",
     "organization_suspended": "This organization is suspended. Contact the notqueue team to restore access.",
     "rate_limited": "Too many attempts. Wait a moment and try again.",
     "auth_unavailable": "Signing in is temporarily unavailable. Please try again in a moment.",

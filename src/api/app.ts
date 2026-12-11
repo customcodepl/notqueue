@@ -17,7 +17,21 @@ import {
   NotFoundError,
   OrganizationSuspendedError,
 } from "@/application/authz/errors";
+import type { CreateTenant } from "@/application/platform/create-tenant";
 import { NotAPlatformAdminError } from "@/application/platform/errors";
+import type { IsOperator } from "@/application/platform/is-operator";
+import type {
+  InviteOrganizationAdmin,
+  ResendOrganizationInvitation,
+  RevokeOrganizationInvitation,
+} from "@/application/platform/organization-invitations";
+import type {
+  AddVenue,
+  GetOrganizationDetails,
+  ListOrganizations,
+  SetVenueStatus,
+  UpdateOrganization,
+} from "@/application/platform/organizations";
 import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
 import type { CheckHealth } from "@/application/health/check-health";
 import type {
@@ -44,6 +58,7 @@ import type { ApiEnv } from "./context";
 import { authenticate } from "./middleware/authenticate";
 import { noStore } from "./middleware/no-store";
 import { originCheck } from "./middleware/origin-check";
+import { requireOperator } from "./middleware/require-operator";
 import { requestId, requestIdOf } from "./middleware/request-id";
 import { ApiProblem, PROBLEM_CONTENT_TYPE, toProblemBody } from "./problems";
 import {
@@ -91,6 +106,26 @@ import {
   venueHandler,
   venueRoute,
 } from "./routes/organizations";
+import {
+  addVenueHandler,
+  addVenueRoute,
+  createTenantHandler,
+  createTenantRoute,
+  getOrganizationHandler,
+  getOrganizationRoute,
+  inviteAdminHandler,
+  inviteAdminRoute,
+  listOrganizationsHandler,
+  listOrganizationsRoute,
+  resendAdminInvitationHandler,
+  resendAdminInvitationRoute,
+  revokeAdminInvitationHandler,
+  revokeAdminInvitationRoute,
+  updateOrganizationHandler,
+  updateOrganizationRoute,
+  updateVenueHandler,
+  updateVenueRoute,
+} from "./routes/platform";
 
 export const API_BASE_PATH = "/api/v1";
 
@@ -120,6 +155,17 @@ export interface ApiDeps {
   revokeInvitation: RevokeInvitation;
   previewInvitation: PreviewInvitation;
   acceptInvitation: AcceptInvitation;
+  /** The operator console (F-PLATFORM-CONSOLE, ADR-0039). */
+  isOperator: IsOperator;
+  listOrganizations: ListOrganizations;
+  createTenant: CreateTenant;
+  getOrganizationDetails: GetOrganizationDetails;
+  updateOrganization: UpdateOrganization;
+  addVenue: AddVenue;
+  setVenueStatus: SetVenueStatus;
+  inviteOrganizationAdmin: InviteOrganizationAdmin;
+  resendOrganizationInvitation: ResendOrganizationInvitation;
+  revokeOrganizationInvitation: RevokeOrganizationInvitation;
 }
 
 const VALIDATION_TARGETS: Record<string, string> = {
@@ -217,6 +263,20 @@ export function createApi(deps: ApiDeps) {
   app.openapi(revokeInvitationRoute, revokeInvitationHandler(deps));
   app.openapi(previewInvitationRoute, previewInvitationHandler(deps));
   app.openapi(acceptInvitationRoute, acceptInvitationHandler(deps));
+
+  // Operator routes (ADR-0039): the guard runs before each route's own
+  // middleware and validation, so a non-operator gets 404 for any request.
+  app.use("/platform/*", requireOperator(deps.isOperator));
+  app.openapi(listOrganizationsRoute, listOrganizationsHandler(deps));
+  app.openapi(createTenantRoute, createTenantHandler(deps));
+  app.openapi(getOrganizationRoute, getOrganizationHandler(deps));
+  app.openapi(updateOrganizationRoute, updateOrganizationHandler(deps));
+  app.openapi(addVenueRoute, addVenueHandler(deps));
+  app.openapi(updateVenueRoute, updateVenueHandler(deps));
+  app.openapi(inviteAdminRoute, inviteAdminHandler(deps));
+  // Before revoke, as for the tenant routes (isolation suite order).
+  app.openapi(resendAdminInvitationRoute, resendAdminInvitationHandler(deps));
+  app.openapi(revokeAdminInvitationRoute, revokeAdminInvitationHandler(deps));
   app.doc31("/openapi.json", OPENAPI_DOCUMENT);
 
   return app;

@@ -1,5 +1,6 @@
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 
+import { inArray, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { routeAccesses, type RouteAccess } from "@/api/access";
@@ -17,6 +18,20 @@ import {
   resendInvitation,
   revokeInvitation,
 } from "@/application/invitations/manage-invitations";
+import { createTenant } from "@/application/platform/create-tenant";
+import { isOperator } from "@/application/platform/is-operator";
+import {
+  inviteOrganizationAdmin,
+  resendOrganizationInvitation,
+  revokeOrganizationInvitation,
+} from "@/application/platform/organization-invitations";
+import {
+  addVenue,
+  getOrganizationDetails,
+  listOrganizations,
+  setVenueStatus,
+  updateOrganization,
+} from "@/application/platform/organizations";
 import type { AccessTokenVerifier } from "@/application/ports/auth-provider";
 import type { InvitationEmail } from "@/application/ports/invitation-mailer";
 import { getOrganization } from "@/application/tenancy/get-organization";
@@ -25,13 +40,23 @@ import { parseUserId } from "@/core/auth/identity";
 import { createDb } from "@/infra/db/client";
 import { LOCAL_API_DATABASE_URL } from "@/infra/db/env";
 import {
+  invitations as invitationRows,
+  organizations,
+  outboxEvents,
+  venues,
+} from "@/infra/db/schema";
+import {
   createTestDb,
   deleteSeededTenants,
+  insertAuthUser,
+  makePlatformAdmin,
+  purgeAuditEvents,
   seedTwoTenants,
   type SeededTenant,
 } from "@/infra/db/testing";
 import { withTransaction } from "@/infra/db/transaction";
 import {
+  drizzlePlatformUnitOfWork,
   drizzleTenantUnitOfWork,
   drizzleUserUnitOfWork,
 } from "@/infra/db/unit-of-work";
@@ -63,6 +88,56 @@ const TENANT_REQUESTS: Readonly<Record<string, { body?: unknown }>> = {
   // Resend runs before revoke (route order), both on the seeded invitation.
   "POST /orgs/{orgId}/invitations/{invitationId}/resend": {},
   "DELETE /orgs/{orgId}/invitations/{invitationId}": {},
+};
+
+/**
+ * How to call each `platform` route (ADR-0039). Path parameters are filled
+ * from tenant B (`{invitationId}`: its seeded pending invitation), so the
+ * operator's positive calls never touch what the tenant routes use. A
+ * platform route missing from this list fails the suite.
+ */
+const PLATFORM_REQUESTS: Readonly<Record<string, { body?: () => unknown }>> = {
+  "GET /platform/organizations": {},
+  "POST /platform/organizations": {
+    body: () => ({
+      name: "Isolation tenant",
+      venue: {
+        name: "Venue",
+        slug: `isolation-${randomUUID().slice(0, 8)}`,
+        timezone: "Europe/Warsaw",
+        defaultLocale: "pl",
+      },
+      admin: {
+        email: `first-${randomUUID().slice(0, 8)}@example.com`,
+        locale: "pl",
+      },
+    }),
+  },
+  "GET /platform/organizations/{orgId}": {},
+  // A value B already has: changes nothing.
+  "PATCH /platform/organizations/{orgId}": {
+    body: () => ({ retentionDays: 30 }),
+  },
+  "POST /platform/organizations/{orgId}/venues": {
+    body: () => ({
+      name: "Extra",
+      slug: `isolation-${randomUUID().slice(0, 8)}`,
+      timezone: "Europe/Warsaw",
+      defaultLocale: "en",
+    }),
+  },
+  "PATCH /platform/organizations/{orgId}/venues/{venueId}": {
+    body: () => ({ status: "active" }),
+  },
+  "POST /platform/organizations/{orgId}/invitations": {
+    body: () => ({
+      email: `admin-${randomUUID().slice(0, 8)}@example.com`,
+      locale: "en",
+    }),
+  },
+  // Resend runs before revoke (route order), both on B's seeded invitation.
+  "POST /platform/organizations/{orgId}/invitations/{invitationId}/resend": {},
+  "DELETE /platform/organizations/{orgId}/invitations/{invitationId}": {},
 };
 
 /** Bodies for `user` and `public` routes that need one to pass validation. */
@@ -129,6 +204,12 @@ const invitations = {
   },
   randomBytes: (size: number) => new Uint8Array(randomBytes(size)),
 };
+const platform = {
+  platform: drizzlePlatformUnitOfWork(() => runtime.db),
+  admin: invitations.admin,
+  mailer: invitations.mailer,
+  randomBytes: invitations.randomBytes,
+};
 const api = createApi({
   ...fakeApiDeps(),
   auth: { verifier, provider: fakeApiDeps().auth.provider },
@@ -145,6 +226,16 @@ const api = createApi({
     ...invitations,
     signIn: () => Promise.reject(new Error("unexpected signIn")),
   }),
+  isOperator: isOperator({ users }),
+  listOrganizations: listOrganizations(platform),
+  createTenant: createTenant(platform),
+  getOrganizationDetails: getOrganizationDetails(platform),
+  updateOrganization: updateOrganization(platform),
+  addVenue: addVenue(platform),
+  setVenueStatus: setVenueStatus(platform),
+  inviteOrganizationAdmin: inviteOrganizationAdmin(platform),
+  resendOrganizationInvitation: resendOrganizationInvitation(platform),
+  revokeOrganizationInvitation: revokeOrganizationInvitation(platform),
 });
 
 const routes = routeAccesses(api);
@@ -154,12 +245,35 @@ const byAccess = (access: RouteAccess["access"]) =>
 
 let a: SeededTenant;
 let b: SeededTenant;
+/** A platform admin who is a member of no organization (ADR-0039). */
+let operator: string;
+/** Organizations the operator's positive calls create. */
+const createdOrgIds: string[] = [];
 
 beforeAll(async () => {
   ({ a, b } = await withTransaction(owner.db, seedTwoTenants));
+  operator = await withTransaction(owner.db, (tx) =>
+    insertAuthUser(tx, "operator"),
+  );
+  await makePlatformAdmin(owner.db, operator);
 });
 
 afterAll(async () => {
+  await purgeAuditEvents(owner.db, {
+    orgIds: createdOrgIds,
+    actorUserIds: [operator],
+  });
+  if (createdOrgIds.length > 0) {
+    const ids = createdOrgIds;
+    await owner.db
+      .delete(invitationRows)
+      .where(inArray(invitationRows.orgId, ids));
+    await owner.db.delete(outboxEvents).where(inArray(outboxEvents.orgId, ids));
+    await owner.db.delete(venues).where(inArray(venues.orgId, ids));
+    await owner.db.delete(organizations).where(inArray(organizations.id, ids));
+  }
+  // Cascades to app.platform_admins.
+  await owner.db.execute(sql`delete from auth.users where id = ${operator}`);
   await deleteSeededTenants(owner.db, [a, b]);
 });
 
@@ -220,6 +334,14 @@ describe("the route registry", () => {
         `${keyOf(route)} needs an access class (defineRoute in src/api/access.ts)`,
       ).toBeDefined();
     }
+  });
+
+  it("has a request recipe for every platform route, and no stale ones", () => {
+    const platformRoutes = byAccess("platform").map(keyOf).sort();
+    expect(
+      Object.keys(PLATFORM_REQUESTS).sort(),
+      "PLATFORM_REQUESTS in src/server/isolation.int.test.ts must list exactly the platform routes",
+    ).toEqual(platformRoutes);
   });
 
   it("has a request recipe for every tenant route, and no stale ones", () => {
@@ -302,6 +424,43 @@ describe.each(byAccess("tenant").map((route) => [keyOf(route), route]))(
     it("answers 401 without a session", async () => {
       const result = await call(route, pathFor(route, own()), null, body());
       expect(result.status).toBe(401);
+    });
+  },
+);
+
+describe.each(byAccess("platform").map((route) => [keyOf(route), route]))(
+  "platform route %s",
+  (key, route) => {
+    const body = () => PLATFORM_REQUESTS[key]?.body?.();
+    const path = () =>
+      pathFor(route, {
+        orgId: b.orgId,
+        venueId: b.venueId,
+        invitationId: b.invitationId,
+      });
+
+    it("answers 401 without a session", async () => {
+      const result = await call(route, path(), null, body());
+      expect(result.status, result.text).toBe(401);
+    });
+
+    it("answers 404 to a member who isn't a platform admin, and shows nothing", async () => {
+      for (const member of [a.adminUserId, b.adminUserId]) {
+        const result = await call(route, path(), member, body());
+        expect(result.status, result.text).toBe(404);
+        expect(JSON.parse(result.text)).toMatchObject({ code: "not_found" });
+        expectNoneOf(result.text, [...idsOf(a), ...idsOf(b)]);
+      }
+    });
+
+    it("answers a platform admin (positive control)", async () => {
+      const result = await call(route, path(), operator, body());
+      expect(result.status, result.text).toBeLessThan(400);
+      if (key === "POST /platform/organizations") {
+        createdOrgIds.push(
+          (JSON.parse(result.text) as { orgId: string }).orgId,
+        );
+      }
     });
   },
 );

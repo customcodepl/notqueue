@@ -1,5 +1,7 @@
 import { z } from "@hono/zod-openapi";
 
+import { isTimeZone } from "@/core/tenancy/time-zone";
+
 // Shared API formats for time (CLAUDE.md "Time", ADR-0014). Every endpoint
 // uses these instead of ad-hoc strings.
 
@@ -36,19 +38,15 @@ export const DurationSeconds = z
     example: 900,
   });
 
-// Canonical names only: Intl also accepts fixed offsets (`+01:00`),
-// `Etc/GMT-1` and lowercase names, none of which a venue may use.
-const IANA_TIME_ZONES = new Set(Intl.supportedValuesOf("timeZone"));
-
 /** A venue timezone: an IANA name such as `Europe/Warsaw`, never a fixed offset. */
 export const IanaTimeZone = z
   .string()
-  .refine((value) => IANA_TIME_ZONES.has(value), {
-    message: "Must be a canonical IANA timezone name",
+  .refine(isTimeZone, {
+    message: "Must be an IANA timezone name",
   })
   .openapi("IanaTimeZone", {
     description:
-      "A canonical IANA timezone name. Fixed offsets and `Etc/*` zones are rejected.",
+      "An IANA timezone name, or `UTC` (`isTimeZone` in core). Fixed offsets, abbreviations such as `CET` and `Etc/*` zones are rejected.",
     example: "Europe/Warsaw",
   });
 

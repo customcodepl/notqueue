@@ -18,6 +18,20 @@ import {
   resendInvitation,
   revokeInvitation,
 } from "@/application/invitations/manage-invitations";
+import { createTenant } from "@/application/platform/create-tenant";
+import { isOperator } from "@/application/platform/is-operator";
+import {
+  inviteOrganizationAdmin,
+  resendOrganizationInvitation,
+  revokeOrganizationInvitation,
+} from "@/application/platform/organization-invitations";
+import {
+  addVenue,
+  getOrganizationDetails,
+  listOrganizations,
+  setVenueStatus,
+  updateOrganization,
+} from "@/application/platform/organizations";
 import { getVenue } from "@/application/tenancy/get-venue";
 import { getDb } from "@/infra/db/client";
 import { drizzleDatabaseHealth } from "@/infra/db/database-health";
@@ -29,7 +43,11 @@ import { randomBytes } from "node:crypto";
 import { accessTokenVerifier, authAdmin, authProvider } from "./auth";
 import { buildInfo } from "./build-info";
 import { invitationMailer } from "./email";
-import { tenantUnitOfWork, userUnitOfWork } from "./units-of-work";
+import {
+  platformUnitOfWork,
+  tenantUnitOfWork,
+  userUnitOfWork,
+} from "./units-of-work";
 import { myMemberships, organization, pendingInvitations } from "./use-cases";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
@@ -44,6 +62,13 @@ const invitations = {
   admin: authAdmin,
   mailer: invitationMailer,
   randomBytes: (size: number) => new Uint8Array(randomBytes(size)),
+};
+
+const platform = {
+  platform: platformUnitOfWork,
+  admin: authAdmin,
+  mailer: invitationMailer,
+  randomBytes: invitations.randomBytes,
 };
 
 export const api = createApi({
@@ -78,4 +103,14 @@ export const api = createApi({
   revokeInvitation: revokeInvitation(invitations),
   previewInvitation: previewInvitation(invitations),
   acceptInvitation: acceptInvitation({ ...invitations, signIn }),
+  isOperator: isOperator({ users: userUnitOfWork }),
+  listOrganizations: listOrganizations(platform),
+  createTenant: createTenant(platform),
+  getOrganizationDetails: getOrganizationDetails(platform),
+  updateOrganization: updateOrganization(platform),
+  addVenue: addVenue(platform),
+  setVenueStatus: setVenueStatus(platform),
+  inviteOrganizationAdmin: inviteOrganizationAdmin(platform),
+  resendOrganizationInvitation: resendOrganizationInvitation(platform),
+  revokeOrganizationInvitation: revokeOrganizationInvitation(platform),
 });

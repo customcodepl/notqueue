@@ -113,7 +113,7 @@ export const Invitation = z
   })
   .openapi("Invitation");
 
-function toInvitation(view: InvitationView) {
+export function toInvitation(view: InvitationView) {
   return {
     invitationId: view.invitationId,
     email: view.email,
@@ -350,7 +350,8 @@ export const acceptInvitationRoute = defineRoute("public", {
   },
 });
 
-function inviteUrl(c: Parameters<typeof requestOrigin>[0]): string {
+/** The `/invite` page on the request's own origin. */
+export function inviteUrl(c: Parameters<typeof requestOrigin>[0]): string {
   return `${requestOrigin(c)}${INVITE_PAGE_PATH}`;
 }
 

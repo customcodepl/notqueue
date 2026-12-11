@@ -29,6 +29,7 @@ const PROBLEMS = {
     title: "Too many pending invitations",
   },
   already_member: { status: 409, title: "Already a member" },
+  venue_slug_taken: { status: 409, title: "Venue slug already taken" },
   account_exists: { status: 409, title: "The address has an account" },
   invitation_email_mismatch: {
     status: 403,
