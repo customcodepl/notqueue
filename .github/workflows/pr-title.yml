@@ -8,6 +8,10 @@ on:
 
 permissions:
   contents: read
+  # To shorten Dependabot's titles. PRs from forks get a read-only token
+  # anyway; branches in this repository are pushed by people with write
+  # access, and by Dependabot.
+  pull-requests: write
 
 concurrency:
   group: pr-title-${{ github.event.pull_request.number }}
@@ -24,8 +28,32 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
-      - name: Lint PR title
+      # Dependabot can't be told how to shape its titles; one over the
+      # header limit is shortened here and linted in the same job, since an
+      # edit made with GITHUB_TOKEN starts no new run.
+      - name: Shorten Dependabot's title
+        id: title
         env:
           # Passed through env, never interpolated into the script.
           PR_TITLE: ${{ github.event.pull_request.title }}
+          IS_DEPENDABOT: ${{ github.event.pull_request.user.login == 'dependabot[bot]' }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          title="$PR_TITLE"
+          if [ "$IS_DEPENDABOT" = "true" ]; then
+            title="$(pnpm exec tsx tools/dependabot-title/cli.ts)"
+            if [ "$title" != "$PR_TITLE" ]; then
+              gh pr edit "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --title "$title"
+              echo "Shortened the title to: $title"
+            fi
+          fi
+          {
+            echo "value<<EOF_TITLE"
+            printf '%s\n' "$title"
+            echo "EOF_TITLE"
+          } >> "$GITHUB_OUTPUT"
+      - name: Lint PR title
+        env:
+          PR_TITLE: ${{ steps.title.outputs.value }}
         run: printf '%s\n' "$PR_TITLE" | pnpm exec commitlint --verbose

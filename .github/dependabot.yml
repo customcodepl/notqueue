@@ -7,3 +7,16 @@ updates:
       interval: weekly
     commit-message:
       prefix: ci
+
+  # No version updates for npm, only security updates, one PR per package
+  # (grouped security updates are off in the repository settings). The
+  # prefix gives "build(deps): bump …"; the PR title check shortens a title
+  # over the header limit.
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 0
+    commit-message:
+      prefix: build
+      include: scope
