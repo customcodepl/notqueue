@@ -18,6 +18,17 @@ import {
   resendInvitation,
   revokeInvitation,
 } from "@/application/invitations/manage-invitations";
+import { createTenant } from "@/application/platform/create-tenant";
+import {
+  inviteOrganizationAdmin,
+  resendOrganizationInvitation,
+  revokeOrganizationInvitation,
+} from "@/application/platform/organization-invitations";
+import {
+  addVenue,
+  setVenueStatus,
+  updateOrganization,
+} from "@/application/platform/organizations";
 import { getVenue } from "@/application/tenancy/get-venue";
 import { getDb } from "@/infra/db/client";
 import { drizzleDatabaseHealth } from "@/infra/db/database-health";
@@ -29,8 +40,19 @@ import { randomBytes } from "node:crypto";
 import { accessTokenVerifier, authAdmin, authProvider } from "./auth";
 import { buildInfo } from "./build-info";
 import { invitationMailer } from "./email";
-import { tenantUnitOfWork, userUnitOfWork } from "./units-of-work";
-import { myMemberships, organization, pendingInvitations } from "./use-cases";
+import {
+  platformUnitOfWork,
+  tenantUnitOfWork,
+  userUnitOfWork,
+} from "./units-of-work";
+import {
+  allOrganizations,
+  myMemberships,
+  operatorCheck,
+  organization,
+  organizationDetails,
+  pendingInvitations,
+} from "./use-cases";
 
 // The composition root (ADR-0015): the only place that wires infra adapters
 // into use cases and the API. Nothing here touches the database at import.
@@ -44,6 +66,13 @@ const invitations = {
   admin: authAdmin,
   mailer: invitationMailer,
   randomBytes: (size: number) => new Uint8Array(randomBytes(size)),
+};
+
+const platform = {
+  platform: platformUnitOfWork,
+  admin: authAdmin,
+  mailer: invitationMailer,
+  randomBytes: invitations.randomBytes,
 };
 
 export const api = createApi({
@@ -78,4 +107,14 @@ export const api = createApi({
   revokeInvitation: revokeInvitation(invitations),
   previewInvitation: previewInvitation(invitations),
   acceptInvitation: acceptInvitation({ ...invitations, signIn }),
+  isOperator: operatorCheck,
+  listOrganizations: allOrganizations,
+  createTenant: createTenant(platform),
+  getOrganizationDetails: organizationDetails,
+  updateOrganization: updateOrganization(platform),
+  addVenue: addVenue(platform),
+  setVenueStatus: setVenueStatus(platform),
+  inviteOrganizationAdmin: inviteOrganizationAdmin(platform),
+  resendOrganizationInvitation: resendOrganizationInvitation(platform),
+  revokeOrganizationInvitation: revokeOrganizationInvitation(platform),
 });

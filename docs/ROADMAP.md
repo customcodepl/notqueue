@@ -53,7 +53,7 @@ The baseline definition of done has two levels. A check applies once the tool it
 - Organizations, venues (every settings column with its default; edited in Stages 3 and 5), profiles, memberships, invitations, platform admins.
 - Supabase Auth (email + password and magic link, custom EU SMTP; on production with the product domain in Stage 7); JWT verification in the API.
 - Tenant-scoped transactions, RLS policies and DB roles; the cross-tenant isolation test harness (two seeded tenants).
-- Operator console: create an organization and venue, invite the first admin. Invitation acceptance.
+- Operator console: create an organization and venue, invite the first admin; suspend and reactivate organizations and venues; set retention days. Invitation acceptance.
 - Audit log.
 
 The operator and login screens here use unstyled default components. They are aligned with the design system in a later stage.
@@ -168,7 +168,7 @@ Each question names the features whose plan must not be approved until it's answ
 4. **Required contact fields.** With no SMS in v1, is phone required, optional or hidden by default? **Resolved 2026-11-12:** optional by default (no SMS in v1, data minimization); each venue can change it (F-VENUE-SETTINGS). The defaults for name and email are in the [F-TENANT-CORE plan](features/F-TENANT-CORE/plan.md).
 5. **Staff login on shared devices.** Are individual accounts enough for 1.0, or is a host-stand tablet mode needed? **Resolved 2026-11-20:** individual accounts in v1; a tablet stays signed in for 30 days and staff switch by signing out and in (the email link makes it quick). A device mode with a PIN per person waits for the first client's feedback ([F-AUTH-LOGIN plan](features/F-AUTH-LOGIN/plan.md), decision 1).
 6. **ETA method.** Is the throughput-based estimate with a configured fallback acceptable, or does the first client need per-service durations from day one? **Blocks:** F-QUEUE-MODEL (baseline ETA), F-QUEUE-ETA.
-7. **Retention period.** Is 30 days the right default before PII is anonymized? It should be confirmed with the first client and legal counsel. **Blocks:** F-PLATFORM-CONSOLE (the default), F-GDPR-DATA.
+7. **Retention period.** Is 30 days the right default before PII is anonymized? It should be confirmed with the first client and legal counsel. **Blocks:** F-GDPR-DATA. **Resolved 2026-12-10 for the default:** 30 days, set per organization by the operator between 1 and 365 (`organizations.retention_days`); legal counsel confirms it with the first client, and changing the default later is one migration ([F-PLATFORM-CONSOLE plan](features/F-PLATFORM-CONSOLE/plan.md), decision 3).
 8. **Bot protection.** Use Cloudflare Turnstile on the join form, or rely on rate limits only? **Blocks:** F-ABUSE-PROTECT, F-SEC-HARDENING (CSP).
 9. **Backups.** **Resolved 2026-10-11:** daily backups of the Supabase Pro plan until go-live; point-in-time recovery is enabled in F-RELEASE-READINESS, before any real customer data. **Updated 2026-11-12:** Vercel and Supabase stay on their free plans until the first client, so there are no daily backups before then (there is no real data). Both move to Pro before the first client, in F-RELEASE-READINESS.
 10. **Domains.** **Resolved 2026-10-11:** one shared domain with venue slugs in the path. Subdomains or custom domains per venue are a possible later (paid) extension.

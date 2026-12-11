@@ -50,6 +50,9 @@ import { MemberRole } from "./memberships";
 /** The page the email links to; the token goes in its fragment. */
 export const INVITE_PAGE_PATH = "/invite";
 
+const FORBIDDEN =
+  "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)";
+
 const NOT_FOUND =
   "Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`";
 
@@ -110,7 +113,7 @@ export const Invitation = z
   })
   .openapi("Invitation");
 
-function toInvitation(view: InvitationView) {
+export function toInvitation(view: InvitationView) {
   return {
     invitationId: view.invitationId,
     email: view.email,
@@ -165,7 +168,7 @@ export const createInvitationRoute = defineRoute("tenant", {
       "Invalid terms (`validation_failed`, with `invalid_email`, `scope_not_allowed`, `no_venues` or `unknown_venue`)",
     ),
     401: problemResponse("Not signed in (`unauthenticated`)"),
-    403: problemResponse("Without `staff.manage` (`forbidden`)"),
+    403: problemResponse(FORBIDDEN),
     404: problemResponse(NOT_FOUND),
     ...emailErrors,
   },
@@ -191,7 +194,7 @@ export const listInvitationsRoute = defineRoute("tenant", {
       },
     },
     401: problemResponse("Not signed in (`unauthenticated`)"),
-    403: problemResponse("Without `staff.manage` (`forbidden`)"),
+    403: problemResponse(FORBIDDEN),
     404: problemResponse(NOT_FOUND),
   },
 });
@@ -217,7 +220,7 @@ export const resendInvitationRoute = defineRoute("tenant", {
       content: { "application/json": { schema: Invitation } },
     },
     401: problemResponse("Not signed in (`unauthenticated`)"),
-    403: problemResponse("Without `staff.manage` (`forbidden`)"),
+    403: problemResponse(FORBIDDEN),
     ...invitationStateErrors,
     503: emailErrors[503],
   },
@@ -234,7 +237,7 @@ export const revokeInvitationRoute = defineRoute("tenant", {
   responses: {
     204: { description: "Revoked" },
     401: problemResponse("Not signed in (`unauthenticated`)"),
-    403: problemResponse("Without `staff.manage` (`forbidden`)"),
+    403: problemResponse(FORBIDDEN),
     ...invitationStateErrors,
   },
 });
@@ -254,6 +257,9 @@ const linkErrors = {
   ),
   404: problemResponse(
     "No such invitation in that organization (`invitation_not_found`)",
+  ),
+  403: problemResponse(
+    "The organization is suspended (`organization_suspended`)",
   ),
   410: problemResponse(
     "Expired (`invitation_expired`), or accepted or revoked (`invitation_closed`)",
@@ -333,7 +339,7 @@ export const acceptInvitationRoute = defineRoute("public", {
       "The address has an account: sign in first (`unauthenticated`)",
     ),
     403: problemResponse(
-      "Signed in as another address (`invitation_email_mismatch`), or a request from another origin (`origin_mismatch`)",
+      "Signed in as another address (`invitation_email_mismatch`), the organization is suspended (`organization_suspended`), or a request from another origin (`origin_mismatch`)",
     ),
     409: problemResponse(
       "Already a member (`already_member`), or the account was created meanwhile (`account_exists`)",
@@ -344,7 +350,8 @@ export const acceptInvitationRoute = defineRoute("public", {
   },
 });
 
-function inviteUrl(c: Parameters<typeof requestOrigin>[0]): string {
+/** The `/invite` page on the request's own origin. */
+export function inviteUrl(c: Parameters<typeof requestOrigin>[0]): string {
   return `${requestOrigin(c)}${INVITE_PAGE_PATH}`;
 }
 

@@ -50,10 +50,17 @@ function ownerIds(sp: Tx, table: UserTable) {
   });
 }
 
+async function seedUsers(tx: Tx, table: UserTable) {
+  const users = await seedTwoUsers(tx);
+  await table.seedRow?.(tx, users.a);
+  await table.seedRow?.(tx, users.b);
+  return users;
+}
+
 describe.each(USER_TABLES)("isolation of app.$table", (table) => {
   it("shows a user only their own rows", async () => {
     await inRollback(db, async (tx) => {
-      const { a } = await seedTwoUsers(tx);
+      const { a } = await seedUsers(tx, table);
       const seen = await asUser(tx, a.userId, (sp) => ownerIds(sp, table));
       expect(seen).toEqual([a.userId]);
     });
@@ -61,7 +68,7 @@ describe.each(USER_TABLES)("isolation of app.$table", (table) => {
 
   it("shows nothing without a user context", async () => {
     await inRollback(db, async (tx) => {
-      await seedTwoUsers(tx);
+      await seedUsers(tx, table);
       const seen = await asUser(tx, null, (sp) => ownerIds(sp, table));
       expect(seen === DENIED || seen.length === 0).toBe(true);
     });
@@ -69,7 +76,7 @@ describe.each(USER_TABLES)("isolation of app.$table", (table) => {
 
   it("rejects a row owned by another user", async () => {
     await inRollback(db, async (tx) => {
-      const { a } = await seedTwoUsers(tx);
+      const { a } = await seedUsers(tx, table);
       const other = { userId: await insertAuthUser(tx, "c") };
       const values = table.newRow(other);
       const columns = Object.keys(values).map((name) => sql.identifier(name));
@@ -90,7 +97,7 @@ describe.each(USER_TABLES)("isolation of app.$table", (table) => {
 
   it("changes none of another user's rows", async () => {
     await inRollback(db, async (tx) => {
-      const { a, b } = await seedTwoUsers(tx);
+      const { a, b } = await seedUsers(tx, table);
       const column = sql.identifier(table.touchColumn);
       const result = await asUser(tx, a.userId, (sp) =>
         attempt(() =>
@@ -107,13 +114,13 @@ describe.each(USER_TABLES)("isolation of app.$table", (table) => {
   it("is invisible to the tenant role", async () => {
     await inRollback(db, async (tx) => {
       const { a } = await seedTwoTenants(tx);
-      await seedTwoUsers(tx);
+      await seedUsers(tx, table);
       const seen = await asTenant(tx, a.orgId, (sp) => ownerIds(sp, table));
       expect(seen === DENIED || seen.length === 0).toBe(true);
     });
   });
 
-  it.each(["anon", "authenticated", "app_tenant", "app_platform"])(
+  it.each(["anon", "authenticated", "app_tenant"])(
     "gives %s no direct privileges",
     async (role) => {
       const { rows } = await db.execute<{ allowed: boolean }>(
@@ -121,6 +128,19 @@ describe.each(USER_TABLES)("isolation of app.$table", (table) => {
               'select, insert, update, delete') as allowed`,
       );
       expect(rows).toEqual([{ allowed: false }]);
+    },
+  );
+
+  it.each(["select", "insert", "update", "delete"] as const)(
+    "gives app_platform %s only where the registry says so",
+    async (privilege) => {
+      const { rows } = await db.execute<{ allowed: boolean }>(
+        sql`select has_table_privilege('app_platform', ${`app.${table.table}`},
+              ${privilege}) as allowed`,
+      );
+      expect(rows).toEqual([
+        { allowed: (table.platformPrivileges ?? []).includes(privilege) },
+      ]);
     },
   );
 });

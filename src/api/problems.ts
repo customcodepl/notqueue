@@ -9,6 +9,10 @@ const PROBLEMS = {
   email_not_confirmed: { status: 403, title: "Email address not confirmed" },
   origin_mismatch: { status: 403, title: "Request origin not allowed" },
   forbidden: { status: 403, title: "Permission denied" },
+  organization_suspended: {
+    status: 403,
+    title: "The organization is suspended",
+  },
   not_found: { status: 404, title: "Resource not found" },
   invitation_not_found: { status: 404, title: "Invitation not found" },
   invitation_expired: { status: 410, title: "Invitation expired" },
@@ -25,6 +29,7 @@ const PROBLEMS = {
     title: "Too many pending invitations",
   },
   already_member: { status: 409, title: "Already a member" },
+  venue_slug_taken: { status: 409, title: "Venue slug already taken" },
   account_exists: { status: 409, title: "The address has an account" },
   invitation_email_mismatch: {
     status: 403,

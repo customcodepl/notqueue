@@ -1,6 +1,10 @@
 import { auditedPlatformWork } from "@/application/audit/audited-platform-work";
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
-import { NotAMemberError } from "@/application/authz/errors";
+import {
+  NotAMemberError,
+  OrganizationSuspendedError,
+} from "@/application/authz/errors";
+import { requirePlatformAdmin } from "@/application/platform/require-platform-admin";
 import type {
   TenantTransactionContext,
   TenantUnitOfWork,
@@ -21,6 +25,12 @@ import {
   drizzleVenueRepository,
 } from "./organizations";
 import { drizzleEventOutbox } from "./outbox";
+import { isPlatformAdmin } from "./platform-admins";
+import {
+  drizzlePlatformOrganizationRepository,
+  drizzlePlatformVenueRepository,
+  platformInvitationScope,
+} from "./platform";
 import { withPlatformTransaction } from "./platform-transaction";
 import { drizzleProfileRepository } from "./profiles";
 import type { Tx } from "./transaction";
@@ -34,7 +44,7 @@ function tenantContext(tx: Tx, orgId: OrgId): TenantTransactionContext {
     orgId,
     outbox: drizzleEventOutbox(tx),
     organization: drizzleOrganizationRepository(tx, orgId),
-    venues: drizzleVenueRepository(tx),
+    venues: drizzleVenueRepository(tx, orgId),
     invitations: drizzleInvitationRepository(tx, orgId),
     memberships: drizzleMembershipWriter(tx, orgId),
   };
@@ -47,14 +57,20 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
         fn(tenantContext(tx, orgId)),
       ),
     // The membership is read in the same transaction as the work, so a
-    // disabled member is refused on their next request (ADR-0029, ADR-0032).
+    // disabled member is refused on their next request (ADR-0029, ADR-0032),
+    // and so is every member of a suspended organization (ADR-0041). A
+    // non-member learns nothing, suspended or not.
     runAs: (userId, orgId, fn) =>
       withTenantTransaction(
         getDb(),
         orgId,
         async (tx) => {
-          const actor = await findActor(tx, userId, orgId);
-          if (!actor) throw new NotAMemberError();
+          const found = await findActor(tx, userId, orgId);
+          if (!found) throw new NotAMemberError();
+          if (found.organizationStatus === "suspended") {
+            throw new OrganizationSuspendedError();
+          }
+          const { actor } = found;
           return fn({
             ...tenantContext(tx, orgId),
             actor,
@@ -82,13 +98,25 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
 
 export function drizzlePlatformUnitOfWork(getDb: () => Db): PlatformUnitOfWork {
   return {
-    // Every platform transaction is attributed and audited (ADR-0035).
+    // An operator is checked in the same transaction as the work
+    // (ADR-0039), which is attributed and audited (ADR-0035).
     run: (actor, fn) =>
-      withPlatformTransaction(getDb(), (tx) =>
-        auditedPlatformWork(drizzlePlatformAuditLog(tx, actor), (audit) =>
-          fn({ outbox: drizzleEventOutbox(tx), audit }),
-        ),
-      ),
+      withPlatformTransaction(getDb(), async (tx) => {
+        await requirePlatformAdmin(actor, (userId) =>
+          isPlatformAdmin(tx, userId),
+        );
+        return auditedPlatformWork(
+          drizzlePlatformAuditLog(tx, actor),
+          (audit) =>
+            fn({
+              outbox: drizzleEventOutbox(tx),
+              audit,
+              organizations: drizzlePlatformOrganizationRepository(tx),
+              venues: drizzlePlatformVenueRepository(tx),
+              scope: (orgId) => platformInvitationScope(tx, orgId, audit),
+            }),
+        );
+      }),
   };
 }
 
@@ -100,6 +128,7 @@ export function drizzleUserUnitOfWork(getDb: () => Db): UserUnitOfWork {
           userId,
           profiles: drizzleProfileRepository(tx, userId),
           memberships: drizzleMembershipRepository(tx),
+          isPlatformAdmin: () => isPlatformAdmin(tx, userId),
         }),
       ),
   };

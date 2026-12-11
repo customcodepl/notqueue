@@ -15,27 +15,30 @@ import {
   selectedVenues,
 } from "@/core/authz/venue-scope";
 import { parseOrgId, parseVenueId, type OrgId } from "@/core/tenancy/ids";
+import type { RecordStatus } from "@/core/tenancy/venue";
 
 import { memberships, membershipVenues, organizations, venues } from "./schema";
 import type { Tx } from "./transaction";
 
 /**
- * The actor behind `userId`'s active membership in `orgId`, or null
- * (ADR-0032). Runs in the caller's tenant transaction, so RLS limits it to
- * `orgId` as well.
+ * The actor behind `userId`'s active membership in `orgId`, with the
+ * organization's status (ADR-0041), or null (ADR-0032). Runs in the caller's
+ * tenant transaction, so RLS limits it to `orgId` as well.
  */
 export async function findActor(
   tx: Tx,
   userId: UserId,
   orgId: OrgId,
-): Promise<Actor | null> {
+): Promise<{ actor: Actor; organizationStatus: RecordStatus } | null> {
   const rows = await tx
     .select({
       role: memberships.role,
       venueScope: memberships.venueScope,
       venueId: membershipVenues.venueId,
+      organizationStatus: organizations.status,
     })
     .from(memberships)
+    .innerJoin(organizations, eq(organizations.id, memberships.orgId))
     .leftJoin(
       membershipVenues,
       eq(membershipVenues.membershipId, memberships.id),
@@ -63,7 +66,10 @@ export async function findActor(
   if (!isScopeAllowed(first.role, venueScope)) {
     throw new Error("Membership scope not allowed for its role");
   }
-  return { userId, orgId, role: first.role, venueScope };
+  return {
+    actor: { userId, orgId, role: first.role, venueScope },
+    organizationStatus: first.organizationStatus,
+  };
 }
 
 /**
@@ -78,6 +84,7 @@ export function drizzleMembershipRepository(tx: Tx): MembershipRepository {
         .select({
           orgId: memberships.orgId,
           orgName: organizations.name,
+          orgStatus: organizations.status,
           role: memberships.role,
         })
         .from(memberships)
@@ -93,6 +100,7 @@ export function drizzleMembershipRepository(tx: Tx): MembershipRepository {
         return {
           orgId: parseOrgId(row.orgId),
           orgName: row.orgName,
+          orgStatus: row.orgStatus,
           role: row.role,
           venues: venueRows
             .filter((venue) => venue.orgId === row.orgId)

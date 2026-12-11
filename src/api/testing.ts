@@ -56,6 +56,7 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
       Promise.resolve({
         identity,
         profile: { userId: identity.userId, displayName: null, locale: null },
+        isOperator: false,
       }),
     ),
     sendSignInLink: vi.fn(() => Promise.resolve({ ok: true as const })),
@@ -86,6 +87,33 @@ export function fakeApiDeps(overrides: Partial<ApiDeps> = {}) {
     ),
     acceptInvitation: vi.fn(() =>
       Promise.reject(new Error("unexpected acceptInvitation")),
+    ),
+    // Nobody is an operator unless a test says so.
+    isOperator: vi.fn(() => Promise.resolve(false)),
+    listOrganizations: vi.fn(() =>
+      Promise.reject(new Error("unexpected listOrganizations")),
+    ),
+    createTenant: vi.fn(() =>
+      Promise.reject(new Error("unexpected createTenant")),
+    ),
+    getOrganizationDetails: vi.fn(() =>
+      Promise.reject(new Error("unexpected getOrganizationDetails")),
+    ),
+    updateOrganization: vi.fn(() =>
+      Promise.reject(new Error("unexpected updateOrganization")),
+    ),
+    addVenue: vi.fn(() => Promise.reject(new Error("unexpected addVenue"))),
+    setVenueStatus: vi.fn(() =>
+      Promise.reject(new Error("unexpected setVenueStatus")),
+    ),
+    inviteOrganizationAdmin: vi.fn(() =>
+      Promise.reject(new Error("unexpected inviteOrganizationAdmin")),
+    ),
+    resendOrganizationInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected resendOrganizationInvitation")),
+    ),
+    revokeOrganizationInvitation: vi.fn(() =>
+      Promise.reject(new Error("unexpected revokeOrganizationInvitation")),
     ),
     ...overrides,
   } satisfies ApiDeps;

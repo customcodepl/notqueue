@@ -66,6 +66,7 @@
               "email_not_confirmed",
               "origin_mismatch",
               "forbidden",
+              "organization_suspended",
               "not_found",
               "invitation_not_found",
               "invitation_expired",
@@ -73,6 +74,7 @@
               "invitation_pending",
               "invitation_limit_reached",
               "already_member",
+              "venue_slug_taken",
               "account_exists",
               "invitation_email_mismatch",
               "rate_limited",
@@ -198,13 +200,18 @@
                 "description": "The language the user chose, or null until they choose one."
               }
             ]
+          },
+          "isOperator": {
+            "type": "boolean",
+            "description": "Whether the user is a platform admin, who may open the operator console."
           }
         },
         "required": [
           "userId",
           "email",
           "displayName",
-          "locale"
+          "locale",
+          "isOperator"
         ]
       },
       "ChangePasswordRequest": {
@@ -235,6 +242,14 @@
                 "orgName": {
                   "type": "string"
                 },
+                "orgStatus": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended"
+                  ],
+                  "description": "`suspended`: the organization's tenant requests answer 403 `organization_suspended` until the operator reactivates it."
+                },
                 "role": {
                   "$ref": "#/components/schemas/MemberRole"
                 },
@@ -261,6 +276,7 @@
               "required": [
                 "orgId",
                 "orgName",
+                "orgStatus",
                 "role",
                 "venues"
               ]
@@ -380,7 +396,7 @@
       },
       "IanaTimeZone": {
         "type": "string",
-        "description": "A canonical IANA timezone name. Fixed offsets and `Etc/*` zones are rejected.",
+        "description": "An IANA timezone name, or `UTC` (`isTimeZone` in core). Fixed offsets, abbreviations such as `CET` and `Etc/*` zones are rejected.",
         "example": "Europe/Warsaw"
       },
       "WallClockTime": {
@@ -587,6 +603,295 @@
               }
             }
           }
+        ]
+      },
+      "OrganizationList": {
+        "type": "object",
+        "properties": {
+          "organizations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "orgId": {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "status": {
+                  "$ref": "#/components/schemas/RecordStatus"
+                },
+                "venueCount": {
+                  "type": "integer"
+                },
+                "memberCount": {
+                  "type": "integer"
+                },
+                "createdAt": {
+                  "$ref": "#/components/schemas/Instant"
+                }
+              },
+              "required": [
+                "orgId",
+                "name",
+                "status",
+                "venueCount",
+                "memberCount",
+                "createdAt"
+              ]
+            }
+          }
+        },
+        "required": [
+          "organizations"
+        ]
+      },
+      "RecordStatus": {
+        "type": "string",
+        "enum": [
+          "active",
+          "suspended"
+        ],
+        "description": "`suspended`: the organization's members get 403 `organization_suspended`, or the venue is closed to customers (ADR-0041)."
+      },
+      "CreatedTenant": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "venueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "invitation": {
+            "$ref": "#/components/schemas/Invitation"
+          }
+        },
+        "required": [
+          "orgId",
+          "venueId",
+          "invitation"
+        ]
+      },
+      "CreateTenantRequest": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Trimmed; 1 to 120 characters (`blank`, `too_long`)."
+          },
+          "venue": {
+            "$ref": "#/components/schemas/PlatformVenueInput"
+          },
+          "admin": {
+            "type": "object",
+            "properties": {
+              "email": {
+                "type": "string",
+                "maxLength": 320,
+                "example": "ola@example.com"
+              },
+              "locale": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/Locale"
+                  },
+                  {
+                    "description": "The language of the email."
+                  }
+                ]
+              }
+            },
+            "required": [
+              "email",
+              "locale"
+            ]
+          }
+        },
+        "required": [
+          "name",
+          "venue",
+          "admin"
+        ]
+      },
+      "PlatformVenueInput": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 500,
+            "description": "Trimmed; 1 to 120 characters (`blank`, `too_long`)."
+          },
+          "slug": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "Lowercase letters, digits and inner hyphens, 3 to 50 characters; unique across all organizations (`invalid_slug`, 409 `venue_slug_taken`).",
+            "example": "bistro-rynek"
+          },
+          "timezone": {
+            "type": "string",
+            "maxLength": 100,
+            "description": "An IANA timezone name such as `Europe/Warsaw` (`invalid_time_zone`).",
+            "example": "Europe/Warsaw"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "name",
+          "slug",
+          "timezone",
+          "defaultLocale"
+        ]
+      },
+      "PlatformOrganizationDetails": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/PlatformOrganization"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "venues": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/PlatformVenue"
+                }
+              },
+              "memberCount": {
+                "type": "integer"
+              },
+              "invitations": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              },
+              "serverTime": {
+                "$ref": "#/components/schemas/Instant"
+              }
+            },
+            "required": [
+              "venues",
+              "memberCount",
+              "invitations",
+              "serverTime"
+            ]
+          }
+        ]
+      },
+      "PlatformVenue": {
+        "type": "object",
+        "properties": {
+          "venueId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "$ref": "#/components/schemas/LocalizedText"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "timezone": {
+            "type": "string"
+          },
+          "defaultLocale": {
+            "$ref": "#/components/schemas/Locale"
+          }
+        },
+        "required": [
+          "venueId",
+          "slug",
+          "name",
+          "status",
+          "timezone",
+          "defaultLocale"
+        ]
+      },
+      "PlatformOrganization": {
+        "type": "object",
+        "properties": {
+          "orgId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "retentionDays": {
+            "type": "integer"
+          },
+          "createdAt": {
+            "$ref": "#/components/schemas/Instant"
+          }
+        },
+        "required": [
+          "orgId",
+          "name",
+          "status",
+          "retentionDays",
+          "createdAt"
+        ]
+      },
+      "UpdateOrganizationRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          },
+          "retentionDays": {
+            "type": "number",
+            "description": "Days before customer PII is anonymized, 1 to 365 (`out_of_range`)."
+          }
+        }
+      },
+      "UpdateVenueRequest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/RecordStatus"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "InviteAdminRequest": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "maxLength": 320,
+            "format": "email",
+            "example": "ola@example.com"
+          },
+          "locale": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Locale"
+              },
+              {
+                "description": "The language of the email."
+              }
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "locale"
         ]
       }
     },
@@ -1014,7 +1319,7 @@
     "/api/v1/me/memberships": {
       "get": {
         "summary": "The signed-in user's organizations",
-        "description": "Active memberships, ordered by organization name, each with the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
+        "description": "Active memberships, ordered by organization name, each with the organization's status and the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
         "x-access": "user",
         "responses": {
           "200": {
@@ -1082,6 +1387,16 @@
           },
           "401": {
             "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1165,6 +1480,16 @@
               }
             }
           },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not a member of the organization, or the venue is outside the caller's scope or doesn't exist (`not_found`)",
             "content": {
@@ -1239,7 +1564,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1320,7 +1645,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1395,7 +1720,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1483,7 +1808,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1543,6 +1868,16 @@
           },
           "400": {
             "description": "A malformed organization ID or token (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1631,7 +1966,7 @@
             }
           },
           "403": {
-            "description": "Signed in as another address (`invitation_email_mismatch`), or a request from another origin (`origin_mismatch`)",
+            "description": "Signed in as another address (`invitation_email_mismatch`), the organization is suspended (`organization_suspended`), or a request from another origin (`origin_mismatch`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1672,6 +2007,670 @@
           },
           "503": {
             "description": "The auth provider is unavailable (`auth_unavailable`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations": {
+      "get": {
+        "summary": "Every organization",
+        "description": "Ordered by name, with venue and active member counts. Platform admins only; audited (ADR-0035).",
+        "x-access": "platform",
+        "responses": {
+          "200": {
+            "description": "The organizations",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganizationList"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a tenant",
+        "description": "Creates the organization, its first venue and an invitation of its first admin (every venue) in one transaction, and emails the link last: a taken slug or a failed email leaves nothing (F-PLATFORM-CONSOLE decision 7).",
+        "x-access": "platform",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateTenantRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created; the invitation was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedTenant"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields (`validation_failed`, one error per field: `blank`, `too_long`, `invalid_slug`, `invalid_time_zone`, `invalid_email`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The slug is taken (`venue_slug_taken`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email couldn't be sent (`email_unavailable`), or the auth provider is unavailable (`auth_unavailable`); nothing was kept",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}": {
+      "get": {
+        "summary": "One organization, as the operator manages it",
+        "description": "With its venues (by slug), active member count and pending invitations (expired ones flagged). Audited as a view.",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOrganizationDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed ID (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "summary": "Suspend, reactivate or set retention days",
+        "description": "Both fields in one transaction; a value the organization already has changes nothing. Suspension follows ADR-0041.",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateOrganizationRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The organization after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformOrganization"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed request, or retention days out of range (`validation_failed` with `out_of_range`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}/venues": {
+      "post": {
+        "summary": "Add a venue",
+        "description": "Every setting but the name, slug, timezone and default language takes its default.",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlatformVenueInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid fields (`validation_failed`: `blank`, `too_long`, `invalid_slug`, `invalid_time_zone`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The slug is taken (`venue_slug_taken`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}/venues/{venueId}": {
+      "patch": {
+        "summary": "Suspend or reactivate a venue",
+        "description": "Its organization's staff still see it; public flows refuse it (ADR-0041).",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The venue's ID.",
+              "example": "9b2f6c1e-1d0a-4c8e-8f43-2a7d5e6b9c10"
+            },
+            "required": true,
+            "description": "The venue's ID.",
+            "name": "venueId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateVenueRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The venue after the change",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlatformVenue"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A malformed request (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}/invitations": {
+      "post": {
+        "summary": "Invite an admin of the organization",
+        "description": "As F-AUTH-INVITES, with the role `admin` and every venue (F-PLATFORM-CONSOLE decision 6).",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteAdminRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Invited; the email was sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "An invalid address (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Already a member (`already_member`), a pending invitation to the address (`invitation_pending`), or too many pending invitations (`invitation_limit_reached`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email couldn't be sent (`email_unavailable`), or the auth provider is unavailable (`auth_unavailable`); nothing was kept",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}/invitations/{invitationId}/resend": {
+      "post": {
+        "summary": "Resend an invitation of the organization",
+        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working.",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The invitation's ID.",
+              "example": "5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+            },
+            "required": true,
+            "description": "The invitation's ID.",
+            "name": "invitationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Resent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Invitation"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Accepted or revoked (`invitation_closed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The email couldn't be sent (`email_unavailable`), or the auth provider is unavailable (`auth_unavailable`); nothing was kept",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/platform/organizations/{orgId}/invitations/{invitationId}": {
+      "delete": {
+        "summary": "Revoke an invitation of the organization",
+        "description": "Its link stops working.",
+        "x-access": "platform",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The organization's ID.",
+              "example": "3f2504e0-4f89-41d3-9a0c-0305e82c3301"
+            },
+            "required": true,
+            "description": "The organization's ID.",
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "description": "The invitation's ID.",
+              "example": "5d1c2b3a-4e5f-4a6b-8c7d-9e0f1a2b3c4d"
+            },
+            "required": true,
+            "description": "The invitation's ID.",
+            "name": "invitationId",
+            "in": "path"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Revoked"
+          },
+          "401": {
+            "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "410": {
+            "description": "Accepted or revoked (`invitation_closed`)",
             "content": {
               "application/problem+json": {
                 "schema": {

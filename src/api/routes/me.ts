@@ -20,6 +20,10 @@ export const Me = z
       description:
         "The language the user chose, or null until they choose one.",
     }),
+    isOperator: z.boolean().openapi({
+      description:
+        "Whether the user is a platform admin, who may open the operator console.",
+    }),
   })
   .openapi("Me");
 
@@ -49,13 +53,14 @@ export function meHandler(deps: {
   getMe: GetMe;
 }): RouteHandler<typeof meRoute, ApiEnv> {
   return async (c) => {
-    const { identity, profile } = await deps.getMe(identityOf(c));
+    const { identity, profile, isOperator } = await deps.getMe(identityOf(c));
     return c.json(
       {
         userId: identity.userId,
         email: identity.email,
         displayName: profile.displayName,
         locale: profile.locale,
+        isOperator,
       },
       200,
     );

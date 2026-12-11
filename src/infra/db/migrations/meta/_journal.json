@@ -43,6 +43,13 @@
       "when": 1796900689340,
       "tag": "0005_invitations",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796932287655,
+      "tag": "0006_platform_console",
+      "breakpoints": true
     }
   ]
 }

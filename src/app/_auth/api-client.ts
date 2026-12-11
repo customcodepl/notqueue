@@ -1,4 +1,4 @@
-// Calls from the auth and invitation screens to `/api/v1` (ADR-0029). The browser sends the
+// Calls from the auth, invitation and operator screens to `/api/v1` (ADR-0029). The browser sends the
 // session cookies and the Origin header itself; errors come back as the
 // problem `code`, which the screens translate (ADR-0014).
 
@@ -30,6 +30,8 @@ export const ERROR_MESSAGE_CODES = [
   "account_exists",
   "invitation_email_mismatch",
   "email_unavailable",
+  "organization_suspended",
+  "venue_slug_taken",
 ] as const;
 
 export type ErrorMessageCode = (typeof ERROR_MESSAGE_CODES)[number];
@@ -42,7 +44,10 @@ export function errorMessageCode(code: string): ErrorMessageCode {
 
 export async function callApi(
   path: string,
-  init: { method: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown },
+  init: {
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
+    body?: unknown;
+  },
   fetchImpl: typeof fetch = fetch,
 ): Promise<ApiCallResult> {
   let response: Response;

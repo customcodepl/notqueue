@@ -235,6 +235,7 @@ describe("drizzleMembershipRepository.listMine", () => {
         {
           orgId: a.orgId,
           orgName: "Tenant a",
+          orgStatus: "active",
           role: "staff",
           venues: [
             { venueId: a.venueId, name: { pl: "Lokal a1", en: "Venue a1" } },
@@ -243,6 +244,7 @@ describe("drizzleMembershipRepository.listMine", () => {
         {
           orgId: b.orgId,
           orgName: "Tenant b",
+          orgStatus: "active",
           role: "admin",
           venues: [
             { venueId: b.venueId, name: { pl: "Lokal b1", en: "Venue b1" } },
@@ -280,7 +282,7 @@ describe("tenant repositories", () => {
         expect(
           await drizzleOrganizationRepository(sp, parseOrgId(b.orgId)).get(),
         ).toBeNull();
-        const venues = drizzleVenueRepository(sp);
+        const venues = drizzleVenueRepository(sp, orgId);
         expect((await venues.list()).map((venue) => venue.id)).toEqual([
           a.venueId,
           a.secondVenueId,

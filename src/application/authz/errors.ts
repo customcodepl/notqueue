@@ -1,6 +1,8 @@
 // Authorization failures (ADR-0032, ADR-0033). Use cases throw them; the API
 // maps NotAMemberError and NotFoundError to 404 `not_found`, ForbiddenError
-// to 403 `forbidden`. None carries an ID or other detail for the client.
+// to 403 `forbidden`, OrganizationSuspendedError to 403
+// `organization_suspended` (ADR-0041). None carries an ID or other detail
+// for the client.
 
 /** The user has no active membership in the organization. */
 export class NotAMemberError extends Error {
@@ -23,5 +25,13 @@ export class ForbiddenError extends Error {
   constructor() {
     super("Permission denied");
     this.name = "ForbiddenError";
+  }
+}
+
+/** The user is a member, but the organization is suspended (ADR-0041). */
+export class OrganizationSuspendedError extends Error {
+  constructor() {
+    super("The organization is suspended");
+    this.name = "OrganizationSuspendedError";
   }
 }

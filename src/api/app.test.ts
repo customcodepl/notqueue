@@ -6,6 +6,7 @@ import {
   NotAMemberError,
   NotFoundError,
 } from "@/application/authz/errors";
+import { NotAPlatformAdminError } from "@/application/platform/errors";
 
 import { createApi } from "./app";
 import { ApiProblem } from "./problems";
@@ -59,6 +60,9 @@ function setup() {
   });
   app.get("/out-of-scope", () => {
     throw new NotFoundError();
+  });
+  app.get("/not-an-operator", () => {
+    throw new NotAPlatformAdminError();
   });
   app.get("/forbidden", () => {
     throw new ForbiddenError();
@@ -156,6 +160,7 @@ describe("createApi", () => {
     it.each([
       ["/not-a-member", 404, "not_found"],
       ["/out-of-scope", 404, "not_found"],
+      ["/not-an-operator", 404, "not_found"],
       ["/forbidden", 403, "forbidden"],
     ])(
       "maps the authorization error of %s to %i %s, unreported",

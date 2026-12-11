@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { sql } from "drizzle-orm";
 
+import type { Db } from "../client";
 import type { Tx } from "../transaction";
 
 // The two-user isolation harness for user-scoped tables (ADR-0030), the
@@ -16,6 +17,16 @@ export async function insertAuthUser(tx: Tx, label = "user"): Promise<string> {
             ${`${label}-${id.slice(0, 8)}@test.local`}, now(), now())
   `);
   return id;
+}
+
+/** Makes `userId` a platform admin (ADR-0039), as the owner. */
+export async function makePlatformAdmin(
+  executor: Db | Tx,
+  userId: string,
+): Promise<void> {
+  await executor.execute(
+    sql`insert into app.platform_admins (user_id) values (${userId})`,
+  );
 }
 
 export interface SeededUser {
@@ -49,6 +60,15 @@ export interface UserTable {
   readonly touchColumn: string;
   /** Column values for a new row owned by `user`. */
   readonly newRow: (user: SeededUser) => Record<string, unknown>;
+  /**
+   * Inserts, as the owner, the row a seeded user has in this table, when
+   * `seedTwoUsers` doesn't already create it.
+   */
+  readonly seedRow?: (tx: Tx, user: SeededUser) => Promise<void>;
+  /** What `app_platform` may do on the table; nothing when omitted. */
+  readonly platformPrivileges?: readonly (
+    "select" | "insert" | "update" | "delete"
+  )[];
 }
 
 export const USER_TABLES: readonly UserTable[] = [
@@ -60,5 +80,15 @@ export const USER_TABLES: readonly UserTable[] = [
     // same user would also fail on the primary key; the isolation test
     // inserts for a fresh user instead (see user-isolation.int.test.ts).
     newRow: (user) => ({ user_id: user.userId }),
+  },
+  {
+    // Written by no API role (ADR-0039), so every insert and update is denied.
+    table: "platform_admins",
+    ownerColumn: "user_id",
+    touchColumn: "created_at",
+    newRow: (user) => ({ user_id: user.userId }),
+    seedRow: (tx, user) => makePlatformAdmin(tx, user.userId),
+    // The operator check in the platform transaction.
+    platformPrivileges: ["select"],
   },
 ];

@@ -1,6 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { NotAMemberError, NotFoundError } from "@/application/authz/errors";
+import {
+  NotAMemberError,
+  NotFoundError,
+  OrganizationSuspendedError,
+} from "@/application/authz/errors";
 import { parseOrgId, parseVenueId } from "@/core/tenancy/ids";
 import { DEFAULT_VENUE_SETTINGS, type Venue } from "@/core/tenancy/venue";
 
@@ -32,6 +36,7 @@ describe("GET /me/memberships", () => {
         {
           orgId: parseOrgId(ORG),
           orgName: "Demo",
+          orgStatus: "suspended" as const,
           role: "admin" as const,
           venues: [{ venueId: venue.id, name: venue.name }],
         },
@@ -47,6 +52,7 @@ describe("GET /me/memberships", () => {
         {
           orgId: ORG,
           orgName: "Demo",
+          orgStatus: "suspended",
           role: "admin",
           venues: [{ venueId: VENUE, name: { pl: "Demo Bistro" } }],
         },
@@ -103,6 +109,19 @@ describe("GET /orgs/{orgId}", () => {
     });
     expect(response.status).toBe(404);
     expect(await codeOf(response)).toBe("not_found");
+  });
+
+  it("answers 403 organization_suspended to a member of a suspended organization", async () => {
+    const api = createApi(
+      fakeApiDeps({
+        getOrganization: () => Promise.reject(new OrganizationSuspendedError()),
+      }),
+    );
+    const response = await api.request(`/api/v1/orgs/${ORG}`, {
+      headers: auth,
+    });
+    expect(response.status).toBe(403);
+    expect(await codeOf(response)).toBe("organization_suspended");
   });
 
   it("rejects a malformed ID and needs a session", async () => {

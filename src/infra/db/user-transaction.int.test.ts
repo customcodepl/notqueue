@@ -6,7 +6,7 @@ import { afterAll, describe, expect, it } from "vitest";
 import { parseUserId, type UserId } from "@/core/auth/identity";
 
 import { createDb } from "./client";
-import { testDatabaseUrl } from "./testing";
+import { makePlatformAdmin, testDatabaseUrl } from "./testing";
 import { withTransaction, type Tx } from "./transaction";
 import { drizzleUserUnitOfWork } from "./unit-of-work";
 import { withUserTransaction } from "./user-transaction";
@@ -74,6 +74,35 @@ describe("drizzleUserUnitOfWork", () => {
     } finally {
       // Cascades to app.profiles.
       await db.execute(sql`delete from auth.users where id = ${userId}`);
+    }
+  });
+});
+
+describe("isPlatformAdmin in the user unit of work", () => {
+  it("is true only for a platform admin", async () => {
+    const operator = parseUserId(randomUUID());
+    const member = parseUserId(randomUUID());
+    for (const id of [operator, member]) {
+      await db.execute(sql`
+        insert into auth.users (id, aud, role, email, created_at, updated_at)
+        values (${id}, 'authenticated', 'authenticated',
+                ${`uow-${id.slice(0, 8)}@test.local`}, now(), now())
+      `);
+    }
+    try {
+      await makePlatformAdmin(db, operator);
+      const unitOfWork = drizzleUserUnitOfWork(() => db);
+      expect(
+        await unitOfWork.run(operator, (ctx) => ctx.isPlatformAdmin()),
+      ).toBe(true);
+      expect(await unitOfWork.run(member, (ctx) => ctx.isPlatformAdmin())).toBe(
+        false,
+      );
+    } finally {
+      // Cascades to app.platform_admins.
+      await db.execute(
+        sql`delete from auth.users where id in (${operator}, ${member})`,
+      );
     }
   });
 });

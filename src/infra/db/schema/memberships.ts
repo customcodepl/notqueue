@@ -13,7 +13,13 @@ import { authUsers } from "drizzle-orm/supabase";
 
 import { app } from "./app";
 import { organizations } from "./organizations";
-import { appTenant, appUser, currentOrgId, currentUserId } from "./roles";
+import {
+  appPlatform,
+  appTenant,
+  appUser,
+  currentOrgId,
+  currentUserId,
+} from "./roles";
 import { venues } from "./venues";
 
 export const memberRole = app.enum("member_role", ["admin", "staff"]);
@@ -74,6 +80,13 @@ export const memberships = app
         for: "select",
         to: appUser,
         using: sql`${table.userId} = ${currentUserId}`,
+      }),
+      // Member counts and the "already a member" check of operator
+      // invitations (F-PLATFORM-CONSOLE).
+      pgPolicy("memberships_platform", {
+        for: "select",
+        to: appPlatform,
+        using: sql`true`,
       }),
     ],
   )

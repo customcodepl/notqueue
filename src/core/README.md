@@ -14,5 +14,5 @@ Pure domain: entities, value objects, state machines, domain events and policies
 - `events/`: `DomainEvent`, the shape every state change writes to the outbox ([ADR-0006](../../docs/adr/0006-transactional-outbox.md)).
 - `invitations/`: `Invitation`, its state machine (`pending` → `accepted` | `revoked`, expiry derived), the invitation terms, and the invitation token, its hash and the link fragment ([ADR-0036](../../docs/adr/0036-invitation-tokens-addressed-by-organization.md)).
 - `i18n/`: the supported locales and `LocalizedText` with its fallback resolver ([ADR-0019](../../docs/adr/0019-locales-and-localized-text-in-core.md)).
-- `tenancy/`: organizations and venues (`Venue`, `VenueSettings` and their defaults), branded `OrgId` / `VenueId`, the venue slug rule, contact-field policies and `TimeOfDay`.
+- `tenancy/`: organizations and venues (`Venue`, `VenueSettings` and their defaults), branded `OrgId` / `VenueId`, the venue slug rule, contact-field policies and `TimeOfDay`; status changes (`statusChange`, [ADR-0041](../../docs/adr/0041-suspension-answers-403-everywhere.md)), `RetentionDays` (1–365), `isTimeZone` (IANA names, no offsets) and the name rule for organizations and venues (F-PLATFORM-CONSOLE).
 - `time/`: the `Clock` port and `FakeClock` for tests.

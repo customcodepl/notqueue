@@ -12,8 +12,10 @@ import {
  * - `user`: the signed-in user's own data, across organizations (`/me`).
  * - `tenant`: one organization's data, addressed in the path
  *   (`/orgs/{orgId}/…`); a non-member gets 404.
+ * - `platform`: the operator console under `/platform/…`, across tenants;
+ *   anyone signed in who isn't a platform admin gets 404 (ADR-0039).
  */
-export const ACCESS_CLASSES = ["public", "user", "tenant"] as const;
+export const ACCESS_CLASSES = ["public", "user", "tenant", "platform"] as const;
 export type Access = (typeof ACCESS_CLASSES)[number];
 
 export const ACCESS_EXTENSION = "x-access";

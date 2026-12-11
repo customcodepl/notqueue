@@ -10,6 +10,7 @@ import {
 } from "@/core/invitations/token";
 import type { OrgId } from "@/core/tenancy/ids";
 
+import { OrganizationSuspendedError } from "../authz/errors";
 import type { SignInWithPassword } from "../auth/sign-in";
 import type { AuthAdmin } from "../ports/auth-admin";
 import type { AuthSession } from "../ports/auth-provider";
@@ -67,7 +68,11 @@ export type AcceptInvitation = (
   input: AcceptInvitationInput,
 ) => Promise<{ orgId: OrgId; session: AuthSession | null }>;
 
-/** The invitation behind the token, if it can still be accepted. */
+/**
+ * The invitation behind the token, if it can still be accepted: not expired,
+ * closed, or in a suspended organization (ADR-0041). Only a valid token
+ * learns that the organization is suspended.
+ */
 async function acceptable(
   ctx: TenantTransactionContext,
   token: InvitationToken,
@@ -84,6 +89,10 @@ async function acceptable(
     throw result.problem === "expired"
       ? new InvitationExpiredError()
       : new InvitationClosedError();
+  }
+  const organization = await ctx.organization.get();
+  if (organization?.status === "suspended") {
+    throw new OrganizationSuspendedError();
   }
   return { invitation, now };
 }

@@ -3,7 +3,13 @@ import { parseOrgId } from "@/core/tenancy/ids";
 import { DEFAULT_VENUE_SETTINGS } from "@/core/tenancy/venue";
 
 import type { Db } from "./client";
-import { memberships, membershipVenues, organizations, venues } from "./schema";
+import {
+  memberships,
+  membershipVenues,
+  organizations,
+  platformAdmins,
+  venues,
+} from "./schema";
 import type { Tx } from "./transaction";
 import { toVenueRow } from "./venue-mapper";
 
@@ -87,5 +93,16 @@ export async function seedDemoMemberships(
       membershipId: venueStaff!.id,
       venueId: DEMO_VENUE_ID,
     })
+    .onConflictDoNothing();
+}
+
+/** Makes `operatorUserId` a platform admin (ADR-0039); a second run changes nothing. */
+export async function seedDemoOperator(
+  executor: Db | Tx,
+  operatorUserId: UserId,
+): Promise<void> {
+  await executor
+    .insert(platformAdmins)
+    .values({ userId: operatorUserId })
     .onConflictDoNothing();
 }

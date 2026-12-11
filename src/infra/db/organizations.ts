@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm";
+import { and, asc, eq } from "drizzle-orm";
 
 import type {
   OrganizationRepository,
@@ -28,18 +28,25 @@ export function drizzleOrganizationRepository(
   };
 }
 
-/** The tenant transaction's venues; RLS hides other organizations' (ADR-0005). */
-export function drizzleVenueRepository(tx: Tx): VenueRepository {
+/**
+ * `orgId`'s venues. In a tenant transaction RLS hides other organizations'
+ * as well (ADR-0005); the platform scope relies on the explicit filter.
+ */
+export function drizzleVenueRepository(tx: Tx, orgId: OrgId): VenueRepository {
   return {
     list: async () => {
-      const rows = await tx.select().from(venues).orderBy(asc(venues.slug));
+      const rows = await tx
+        .select()
+        .from(venues)
+        .where(eq(venues.orgId, orgId))
+        .orderBy(asc(venues.slug));
       return rows.map(toVenue);
     },
     get: async (venueId) => {
       const [row] = await tx
         .select()
         .from(venues)
-        .where(eq(venues.id, venueId));
+        .where(and(eq(venues.orgId, orgId), eq(venues.id, venueId)));
       return row ? toVenue(row) : null;
     },
   };

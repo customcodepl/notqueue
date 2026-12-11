@@ -20,6 +20,10 @@ export const MyMemberships = z
       z.object({
         orgId: z.uuid(),
         orgName: z.string(),
+        orgStatus: z.enum(["active", "suspended"]).openapi({
+          description:
+            "`suspended`: the organization's tenant requests answer 403 `organization_suspended` until the operator reactivates it.",
+        }),
         role: MemberRole,
         venues: z.array(z.object({ venueId: z.uuid(), name: LocalizedText })),
       }),
@@ -32,7 +36,7 @@ export const myMembershipsRoute = defineRoute("user", {
   path: "/me/memberships",
   summary: "The signed-in user's organizations",
   description:
-    "Active memberships, ordered by organization name, each with the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
+    "Active memberships, ordered by organization name, each with the organization's status and the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
   middleware: [requireAuth] as const,
   responses: {
     200: {
@@ -53,6 +57,7 @@ export function myMembershipsHandler(deps: {
         memberships: memberships.map((membership) => ({
           orgId: membership.orgId,
           orgName: membership.orgName,
+          orgStatus: membership.orgStatus,
           role: membership.role,
           venues: membership.venues.map((venue) => ({
             venueId: venue.venueId,
