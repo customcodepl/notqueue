@@ -16,7 +16,7 @@ The versioned HTTP API at `/api/v1` (Hono): routing, Zod contracts, OpenAPI, pro
 - `spec.ts`: `pnpm api:spec`; `testing.ts`: `fakeApiDeps` for tests.
 
 ## Conventions ([ADR-0014](../../docs/adr/0014-api-conventions.md))
-- Errors are `application/problem+json`: throw `ApiProblem(code)` with a code from the registry in `problems.ts`. A new code also needs a message under `errors.<code>` in every catalog in `src/i18n/messages/` (a test checks it). Schema failures, unknown routes, authorization errors (`NotAMemberError` and `NotFoundError` → 404 `not_found`, `ForbiddenError` → 403 `forbidden`) and unexpected errors are turned into problems by `app.ts`; every 5xx is reported through `ErrorReporter`.
+- Errors are `application/problem+json`: throw `ApiProblem(code)` with a code from the registry in `problems.ts`. A new code also needs a message under `errors.<code>` in every catalog in `src/i18n/messages/` (a test checks it). Schema failures, unknown routes, authorization errors (`NotAMemberError`, `NotFoundError` and `NotAPlatformAdminError` → 404 `not_found`, `ForbiddenError` → 403 `forbidden`, `OrganizationSuspendedError` → 403 `organization_suspended`, [ADR-0041](../../docs/adr/0041-suspension-answers-403-everywhere.md)) and unexpected errors are turned into problems by `app.ts`; every 5xx is reported through `ErrorReporter`.
 - `detail` and `errors` reach the client: never put PII in them.
 - Every response is `Cache-Control: no-store` and carries `x-request-id`.
 - Time formats come from `schemas/time.ts`; responses that drive countdowns use `withServerTime`.

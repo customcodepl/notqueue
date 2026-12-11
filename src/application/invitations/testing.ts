@@ -11,7 +11,11 @@ import {
   type Invitation,
 } from "@/core/invitations/invitation";
 import { parseOrgId, parseVenueId } from "@/core/tenancy/ids";
-import { DEFAULT_VENUE_SETTINGS, type Venue } from "@/core/tenancy/venue";
+import {
+  DEFAULT_VENUE_SETTINGS,
+  type RecordStatus,
+  type Venue,
+} from "@/core/tenancy/venue";
 
 import { NotAMemberError } from "../authz/errors";
 import type {
@@ -55,6 +59,8 @@ export interface FakeTenants {
   readonly events: DomainEvent[];
   /** The transaction time; move it to test expiry. */
   now: Date;
+  /** The organization's status; suspend it to test ADR-0041. */
+  orgStatus: RecordStatus;
 }
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -70,6 +76,7 @@ export function fakeTenants(): FakeTenants {
     audit: [],
     events: [],
     now: new Date("2026-12-10T10:00:00Z"),
+    orgStatus: "active",
   };
   const expiry = () => new Date(state.now.getTime() + 7 * DAY_MS);
   const find = (predicate: (row: StoredInvitation) => boolean) =>
@@ -151,7 +158,11 @@ export function fakeTenants(): FakeTenants {
       },
       organization: {
         get: () =>
-          Promise.resolve({ id: orgId, name: "Bistro Org", status: "active" }),
+          Promise.resolve({
+            id: orgId,
+            name: "Bistro Org",
+            status: state.orgStatus,
+          }),
       },
       venues: {
         list: () => Promise.resolve([venue]),

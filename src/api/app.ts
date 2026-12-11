@@ -15,6 +15,7 @@ import {
   ForbiddenError,
   NotAMemberError,
   NotFoundError,
+  OrganizationSuspendedError,
 } from "@/application/authz/errors";
 import { NotAPlatformAdminError } from "@/application/platform/errors";
 import type { ListMyMemberships } from "@/application/authz/list-my-memberships";
@@ -176,6 +177,9 @@ export function createApi(deps: ApiDeps) {
       problem = new ApiProblem("not_found");
     } else if (error instanceof ForbiddenError) {
       problem = new ApiProblem("forbidden");
+    } else if (error instanceof OrganizationSuspendedError) {
+      // Members, and holders of a valid invitation link, only (ADR-0041).
+      problem = new ApiProblem("organization_suspended");
     } else if (error instanceof AuthUnavailableError) {
       problem = new ApiProblem("auth_unavailable", { cause: error });
     } else if (error instanceof HTTPException && error.status === 400) {

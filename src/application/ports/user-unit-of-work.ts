@@ -2,6 +2,7 @@ import type { Profile, UserId } from "@/core/auth/identity";
 import type { Role } from "@/core/authz/role";
 import type { LocalizedText } from "@/core/i18n/localized-text";
 import type { OrgId, VenueId } from "@/core/tenancy/ids";
+import type { RecordStatus } from "@/core/tenancy/venue";
 
 /** The signed-in user's own profile; RLS limits it to that user (ADR-0030). */
 export interface ProfileRepository {
@@ -14,6 +15,8 @@ export interface ProfileRepository {
 export interface MyMembership {
   readonly orgId: OrgId;
   readonly orgName: string;
+  /** A suspended organization's members can't use it (ADR-0041). */
+  readonly orgStatus: RecordStatus;
   readonly role: Role;
   /** Ordered by slug. */
   readonly venues: readonly { venueId: VenueId; name: LocalizedText }[];

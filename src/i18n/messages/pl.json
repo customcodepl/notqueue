@@ -16,6 +16,7 @@
     "email_not_confirmed": "Najpierw potwierdź adres e-mail, a potem się zaloguj.",
     "origin_mismatch": "To żądanie zostało zablokowane. Odśwież stronę i spróbuj ponownie.",
     "forbidden": "Nie masz uprawnień do tej czynności.",
+    "organization_suspended": "Ta organizacja jest zawieszona. Skontaktuj się z zespołem notqueue, aby przywrócić dostęp.",
     "rate_limited": "Zbyt wiele prób. Odczekaj chwilę i spróbuj ponownie.",
     "auth_unavailable": "Logowanie jest chwilowo niedostępne. Spróbuj ponownie za chwilę.",
     "invitation_not_found": "Ten link z zaproszeniem jest nieprawidłowy. Poproś o nowe zaproszenie.",

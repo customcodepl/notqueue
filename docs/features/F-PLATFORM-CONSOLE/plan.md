@@ -4,7 +4,7 @@
 - **Status:** plan approved (2026-12-10)
 - **Depends on:** F-AUTH-INVITES, F-AUDIT-LOG (both `done`)
 - **Unblocks:** F-DESIGN-SYSTEM (restyles the console), F-GDPR-DATA (retention days, operator search), F-SEC-HARDENING (operator MFA, ROADMAP question 22); closes Stage 1
-- **ADRs:** [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0032](../../adr/0032-authorization-model.md), [ADR-0033](../../adr/0033-tenant-addressed-api-paths.md), [ADR-0034](../../adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](../../adr/0035-every-platform-transaction-is-audited.md), [ADR-0036](../../adr/0036-invitation-tokens-addressed-by-organization.md), [ADR-0037](../../adr/0037-app-sent-staff-emails-over-smtp.md), [ADR-0038](../../adr/0038-supabase-secret-key-in-the-request-path.md); new: [ADR-0039](../../adr/0039-platform-admins-and-platform-access-class.md) (decisions 1 and 2), [ADR-0040](../../adr/0040-what-suspension-blocks.md) (decision 4)
+- **ADRs:** [ADR-0005](../../adr/0005-tenant-isolation-rls.md), [ADR-0022](../../adr/0022-database-roles-and-tenant-scoped-transactions.md), [ADR-0029](../../adr/0029-api-managed-sessions-and-local-jwt-verification.md), [ADR-0032](../../adr/0032-authorization-model.md), [ADR-0033](../../adr/0033-tenant-addressed-api-paths.md), [ADR-0034](../../adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](../../adr/0035-every-platform-transaction-is-audited.md), [ADR-0036](../../adr/0036-invitation-tokens-addressed-by-organization.md), [ADR-0037](../../adr/0037-app-sent-staff-emails-over-smtp.md), [ADR-0038](../../adr/0038-supabase-secret-key-in-the-request-path.md); new: [ADR-0039](../../adr/0039-platform-admins-and-platform-access-class.md) (decisions 1 and 2), [ADR-0040](../../adr/0040-what-suspension-blocks.md) (decision 4), superseded by [ADR-0041](../../adr/0041-suspension-answers-403-everywhere.md) (deviation 8)
 
 ## Goal
 A platform admin signs in, creates an organization with its first venue and invites its first admin in one step, then manages organizations and venues (add a venue, suspend, reactivate, set retention days). The invited admin accepts, signs in and sees only their own organization, which meets ROADMAP Stage 1 "Done when". Every operator request leaves an audit entry, and anyone who isn't a platform admin gets 404 from every operator endpoint.
@@ -22,7 +22,7 @@ A platform admin signs in, creates an organization with its first venue and invi
 - **Suspension (decision 4):**
   - a suspended organization's members get 403 `organization_suspended` on tenant requests;
   - `/me/memberships` and `/app` show the organization as suspended;
-  - its invitations can't be accepted (409 `organization_suspended`);
+  - its invitations can't be previewed or accepted (403 `organization_suspended`, ADR-0041);
   - a suspended venue keeps working for its organization's staff, marked as suspended; public flows (F-PUBLIC-VENUE, F-QUEUE-JOIN) will refuse it.
 - **Retention days (decision 3, ROADMAP question 7):** column `organizations.retention_days`, default 30, editable by the operator in the range 1–365. F-GDPR-DATA uses it.
 - **API:** a fourth access class, `platform` (decision 2), and routes under `/api/v1/platform/…` (see below); new problem codes; `docs/api/openapi.json`.
@@ -36,7 +36,7 @@ What later features need from this one:
 - **F-DESIGN-SYSTEM:** the three screens, to restyle.
 - **F-GDPR-DATA:** `organizations.retention_days`; the platform module and its audited unit of work for search, export and erase by the operator.
 - **F-SEC-HARDENING:** one place to require MFA, the operator check in `PlatformUnitOfWork.run` and the `platform` access class (question 22).
-- **F-PUBLIC-VENUE, F-QUEUE-JOIN:** the suspension rule for organizations and venues (ADR-0040).
+- **F-PUBLIC-VENUE, F-QUEUE-JOIN:** the suspension rule for organizations and venues (ADR-0041).
 
 ## Out of scope
 | Item | Feature that delivers it |
@@ -104,9 +104,9 @@ What later features need from this one:
 
 Changed:
 - `GET /me` adds `isOperator: boolean`.
-- `GET /me/memberships` adds `organization.status`.
+- `GET /me/memberships` adds `orgStatus` (deviation 9).
 - Tenant routes may answer 403 `organization_suspended`.
-- `POST /invitations/preview` and `POST /invitations/accept` may answer 409 `organization_suspended`.
+- `POST /invitations/preview` and `POST /invitations/accept` may answer 403 `organization_suspended` (ADR-0041).
 
 All changes are additive, so `/api/v1` stays.
 
@@ -238,3 +238,5 @@ Recorded during implementation; none changes an ADR.
 5. **`isTimeZone` also accepts IANA aliases** the runtime resolves (e.g. `Asia/Kolkata`, `Europe/Kyiv`, which ICU lists as `Asia/Calcutta` and `Europe/Kiev`), in their exact case; `Etc/` zones, abbreviations such as `CET` and offsets are refused. The picker lists the canonical names.
 6. **Organization and venue names** are trimmed and 1–120 characters (`checkName` in `core/tenancy/organization.ts`); the plan didn't set a limit.
 7. **`infra/db/platform.ts` doesn't import the platform port:** dependency-cruiser allows it only in `unit-of-work.ts`, which checks the repositories against it. `drizzleVenueRepository` now takes `orgId` and filters by it, so the platform scope doesn't rely on RLS; `pgErrorCode` moved from the test helpers to `infra/db/pg-errors.ts`.
+8. **One status for `organization_suspended`:** ADR-0040 gave it 403 on tenant requests and 409 on invitations, but the problem registry (ADR-0014) allows one status per code. The product owner chose 403 everywhere (2026-12-11), recorded in [ADR-0041](../../adr/0041-suspension-answers-403-everywhere.md), which supersedes ADR-0040; the plan's suspension rule and API changes above say 403.
+9. **`GET /me/memberships` names the field `orgStatus`,** next to the flat `orgId` and `orgName`, not `organization.status`. Previewing or accepting an invitation checks suspension only after the token is found and still open, so not-found and expired answers come first and only a valid link learns of the suspension.

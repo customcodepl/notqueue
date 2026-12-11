@@ -66,6 +66,7 @@
               "email_not_confirmed",
               "origin_mismatch",
               "forbidden",
+              "organization_suspended",
               "not_found",
               "invitation_not_found",
               "invitation_expired",
@@ -240,6 +241,14 @@
                 "orgName": {
                   "type": "string"
                 },
+                "orgStatus": {
+                  "type": "string",
+                  "enum": [
+                    "active",
+                    "suspended"
+                  ],
+                  "description": "`suspended`: the organization's tenant requests answer 403 `organization_suspended` until the operator reactivates it."
+                },
                 "role": {
                   "$ref": "#/components/schemas/MemberRole"
                 },
@@ -266,6 +275,7 @@
               "required": [
                 "orgId",
                 "orgName",
+                "orgStatus",
                 "role",
                 "venues"
               ]
@@ -1019,7 +1029,7 @@
     "/api/v1/me/memberships": {
       "get": {
         "summary": "The signed-in user's organizations",
-        "description": "Active memberships, ordered by organization name, each with the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
+        "description": "Active memberships, ordered by organization name, each with the organization's status and the venues the user can access (ordered by slug). Needs a session cookie or a Bearer token.",
         "x-access": "user",
         "responses": {
           "200": {
@@ -1087,6 +1097,16 @@
           },
           "401": {
             "description": "Not signed in (`unauthenticated`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1170,6 +1190,16 @@
               }
             }
           },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not a member of the organization, or the venue is outside the caller's scope or doesn't exist (`not_found`)",
             "content": {
@@ -1244,7 +1274,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1325,7 +1355,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1400,7 +1430,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1488,7 +1518,7 @@
             }
           },
           "403": {
-            "description": "Without `staff.manage` (`forbidden`)",
+            "description": "Without `staff.manage` (`forbidden`), or the organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1548,6 +1578,16 @@
           },
           "400": {
             "description": "A malformed organization ID or token (`validation_failed`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The organization is suspended (`organization_suspended`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1636,7 +1676,7 @@
             }
           },
           "403": {
-            "description": "Signed in as another address (`invitation_email_mismatch`), or a request from another origin (`origin_mismatch`)",
+            "description": "Signed in as another address (`invitation_email_mismatch`), the organization is suspended (`organization_suspended`), or a request from another origin (`origin_mismatch`)",
             "content": {
               "application/problem+json": {
                 "schema": {

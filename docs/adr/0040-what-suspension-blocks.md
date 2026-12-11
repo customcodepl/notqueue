@@ -1,6 +1,6 @@
 # ADR-0040: What a suspended organization or venue blocks
 
-- **Status:** accepted
+- **Status:** superseded by [ADR-0041](0041-suspension-answers-403-everywhere.md)
 - **Date:** 2026-12-10
 - **Related:** F-PLATFORM-CONSOLE (decision 4), F-PUBLIC-VENUE, F-QUEUE-JOIN, every later tenant feature, [ADR-0032](0032-authorization-model.md), [ADR-0033](0033-tenant-addressed-api-paths.md)
 

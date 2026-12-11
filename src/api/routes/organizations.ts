@@ -45,6 +45,9 @@ export const organizationRoute = defineRoute("tenant", {
     },
     400: problemResponse("A malformed ID (`validation_failed`)"),
     401: problemResponse("Not signed in (`unauthenticated`)"),
+    403: problemResponse(
+      "The organization is suspended (`organization_suspended`)",
+    ),
     404: problemResponse(NOT_FOUND),
   },
 });
@@ -101,6 +104,9 @@ export const venueRoute = defineRoute("tenant", {
     },
     400: problemResponse("A malformed ID (`validation_failed`)"),
     401: problemResponse("Not signed in (`unauthenticated`)"),
+    403: problemResponse(
+      "The organization is suspended (`organization_suspended`)",
+    ),
     404: problemResponse(NOT_FOUND),
   },
 });

@@ -1,6 +1,9 @@
 import { auditedPlatformWork } from "@/application/audit/audited-platform-work";
 import type { PlatformUnitOfWork } from "@/application/ports/platform-unit-of-work";
-import { NotAMemberError } from "@/application/authz/errors";
+import {
+  NotAMemberError,
+  OrganizationSuspendedError,
+} from "@/application/authz/errors";
 import { requirePlatformAdmin } from "@/application/platform/require-platform-admin";
 import type {
   TenantTransactionContext,
@@ -54,14 +57,20 @@ export function drizzleTenantUnitOfWork(getDb: () => Db): TenantUnitOfWork {
         fn(tenantContext(tx, orgId)),
       ),
     // The membership is read in the same transaction as the work, so a
-    // disabled member is refused on their next request (ADR-0029, ADR-0032).
+    // disabled member is refused on their next request (ADR-0029, ADR-0032),
+    // and so is every member of a suspended organization (ADR-0041). A
+    // non-member learns nothing, suspended or not.
     runAs: (userId, orgId, fn) =>
       withTenantTransaction(
         getDb(),
         orgId,
         async (tx) => {
-          const actor = await findActor(tx, userId, orgId);
-          if (!actor) throw new NotAMemberError();
+          const found = await findActor(tx, userId, orgId);
+          if (!found) throw new NotAMemberError();
+          if (found.organizationStatus === "suspended") {
+            throw new OrganizationSuspendedError();
+          }
+          const { actor } = found;
           return fn({
             ...tenantContext(tx, orgId),
             actor,

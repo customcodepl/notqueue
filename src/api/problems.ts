@@ -9,6 +9,10 @@ const PROBLEMS = {
   email_not_confirmed: { status: 403, title: "Email address not confirmed" },
   origin_mismatch: { status: 403, title: "Request origin not allowed" },
   forbidden: { status: 403, title: "Permission denied" },
+  organization_suspended: {
+    status: 403,
+    title: "The organization is suspended",
+  },
   not_found: { status: 404, title: "Resource not found" },
   invitation_not_found: { status: 404, title: "Invitation not found" },
   invitation_expired: { status: 410, title: "Invitation expired" },

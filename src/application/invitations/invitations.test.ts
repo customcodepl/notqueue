@@ -9,7 +9,11 @@ import {
 } from "@/core/invitations/token";
 import type { OrgId } from "@/core/tenancy/ids";
 
-import { ForbiddenError, NotAMemberError } from "../authz/errors";
+import {
+  ForbiddenError,
+  NotAMemberError,
+  OrganizationSuspendedError,
+} from "../authz/errors";
 import type { AuthAdmin } from "../ports/auth-admin";
 import type { AuthSession } from "../ports/auth-provider";
 import { EmailUnavailableError } from "../ports/email-sender";
@@ -342,6 +346,30 @@ describe("previewInvitation", () => {
     );
   });
 
+  it("is refused while the organization is suspended (ADR-0041)", async () => {
+    const t = setup();
+    await t.create(adminId, orgId, staffTerms);
+    t.fake.orgStatus = "suspended";
+    await expect(t.preview(orgId, linkOf(t.sent[0]!).token)).rejects.toThrow(
+      OrganizationSuspendedError,
+    );
+  });
+
+  it("says expired before suspended, and not found before either", async () => {
+    const t = setup();
+    const view = await t.create(adminId, orgId, staffTerms);
+    t.fake.orgStatus = "suspended";
+    const { token } = linkOf(t.sent[0]!);
+    const otherOrg = "00000000-0000-4000-8000-00000000000b" as OrgId;
+    await expect(t.preview(otherOrg, token)).rejects.toThrow(
+      InvitationNotFoundError,
+    );
+    t.fake.now = new Date(view.expiresAt);
+    await expect(t.preview(orgId, token)).rejects.toThrow(
+      InvitationExpiredError,
+    );
+  });
+
   it("finds nothing under another organization's ID", async () => {
     const t = setup();
     await t.create(adminId, orgId, staffTerms);
@@ -358,6 +386,17 @@ describe("acceptInvitation", () => {
     await t.create(adminId, orgId, staffTerms);
     return { ...t, link: linkOf(t.sent[0]!) };
   }
+
+  it("is refused while the organization is suspended, creating no account or member", async () => {
+    const t = await invited();
+    t.fake.orgStatus = "suspended";
+    await expect(
+      t.accept({ ...t.link, identity: null, password: "invitee-1234" }),
+    ).rejects.toThrow(OrganizationSuspendedError);
+    expect(t.admin.createConfirmedUser).not.toHaveBeenCalled();
+    expect(t.fake.members.has(newUserId)).toBe(false);
+    expect(t.fake.invitations[0]?.status).toBe("pending");
+  });
 
   it("creates an account, makes it a member with the invited scope and signs it in", async () => {
     const t = await invited();
