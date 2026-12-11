@@ -35,7 +35,7 @@ function review() {
 
 /**
  * Claude Code PreToolUse hook (.claude/settings.json). Denies the first
- * `gh pr create` per HEAD and asks for the docs reviewer; never breaks other
+ * `gh pr create` per HEAD and asks for the docs and code reviewers; never breaks other
  * commands.
  */
 function hook() {
