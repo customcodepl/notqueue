@@ -19,6 +19,24 @@ export interface VenueInput {
 export type CheckedVenue = Omit<NewVenue, "orgId">;
 
 /**
+ * The same errors for a request whose body is the venue itself (adding a
+ * venue), where the API names the fields without the `venue.` prefix.
+ */
+export function asTopLevelFields(errors: readonly FieldError[]): FieldError[] {
+  return errors.map(({ field, problem }) => ({
+    field:
+      field === "venue.name"
+        ? "name"
+        : field === "venue.slug"
+          ? "slug"
+          : field === "venue.timezone"
+            ? "timezone"
+            : field,
+    problem,
+  }));
+}
+
+/**
  * Checks a venue's fields and adds a problem per field to `errors`. Returns
  * the venue to create, with its name in the default locale only
  * (F-VENUE-LOCALES adds the others), or null when `errors` holds any problem.

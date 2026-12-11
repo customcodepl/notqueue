@@ -21,7 +21,11 @@ import {
   venueAudit,
   venueEvent,
 } from "./records";
-import { checkVenueInput, type VenueInput } from "./venue-input";
+import {
+  asTopLevelFields,
+  checkVenueInput,
+  type VenueInput,
+} from "./venue-input";
 
 // The operator's organizations and venues (F-PLATFORM-CONSOLE). Every
 // transaction records an audit entry, reads included (ADR-0035); setting a
@@ -155,7 +159,9 @@ export function addVenue(deps: { platform: PlatformUnitOfWork }): AddVenue {
   return (operatorId, orgId, input) => {
     const errors: InvalidTenantError["errors"][number][] = [];
     const venue = checkVenueInput(input, errors);
-    if (!venue) return Promise.reject(new InvalidTenantError(errors));
+    if (!venue) {
+      return Promise.reject(new InvalidTenantError(asTopLevelFields(errors)));
+    }
     return deps.platform.run(operator(operatorId), async (ctx) => {
       await requireOrganization(ctx, orgId);
       if (await ctx.venues.slugTaken(venue.slug)) {

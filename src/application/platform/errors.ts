@@ -21,6 +21,8 @@ export class VenueSlugTakenError extends Error {
 /** A field of an operator request, as the API names it in `errors[].path`. */
 export type TenantField =
   | "name"
+  | "slug"
+  | "timezone"
   | "retentionDays"
   | "venue.name"
   | "venue.slug"

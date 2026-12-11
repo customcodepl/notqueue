@@ -347,9 +347,12 @@ describe("addVenue and setVenueStatus", () => {
         slug: fake.state.venues[0]!.slug,
       }),
     ).rejects.toThrow(VenueSlugTakenError);
+    // The body is the venue itself, so the fields carry no `venue.` prefix.
     await expect(
       add(operatorId, orgId, { ...venueInput, timezone: "CET" }),
-    ).rejects.toThrow(InvalidTenantError);
+    ).rejects.toMatchObject({
+      errors: [{ field: "timezone", problem: "invalid_time_zone" }],
+    });
     await expect(add(operatorId, unknownOrg, venueInput)).rejects.toThrow(
       NotFoundError,
     );
