@@ -49,7 +49,7 @@ Every PR preview runs the Playwright suite against the deployed URL (`fra1`, Sup
 None. No migrations, no endpoints; the specs only read.
 
 ## Conventions
-- **GDPR:** no PII is involved; the bypass secret stays in GitHub secrets, and no trace or report contains it or the bypass cookie.
+- **GDPR:** no PII is involved; the bypass secret stays in GitHub secrets, and no uploaded artifact contains it or the bypass cookie: traces are off, failures upload screenshots only, and the log is redacted (deviation 7).
 - **Data residency:** tests hit the `fra1` preview and Supabase staging only; GitHub runners send no data elsewhere.
 - **i18n:** the existing specs check both catalogs on the deployed build.
 - **Action pinning:** full SHAs, as in `ci.yml`.
@@ -77,7 +77,7 @@ None.
 - Baseline definition of done: lint, typecheck, unit, integration and E2E pass in CI; docs current (`pnpm docs:check`, doc-map review). No UI strings.
 
 ## Risks and open questions
-- **Bypass cookie in artifacts:** the repository is public, so workflow artifacts are readable by any GitHub user. A Playwright trace records cookies and would leak access to all previews. Mitigation: `trace: "off"` on deployed URLs; the artifact check in the test plan.
+- **Bypass cookie in artifacts:** the repository is public, so workflow artifacts are readable by any GitHub user. A Playwright trace records cookies, and a failed API request's error message (in the log and the HTML report) prints the cookie and the bypass header; either would leak access to all previews. Mitigation: `trace: "off"` on deployed URLs; the failure artifact is the screenshots only and the log is redacted (deviation 7); the artifact check in the test plan.
 - **One run per Vercel status:** Vercel posts `pending` and then `success`; each triggers the workflow. The job-level `if` skips the `pending` run, which shows up as a skipped check. That is one reason for decision 4.
 - **Which workflow file runs:** for `deployment_status`, GitHub should use the workflow at the deployed commit, so this PR can test itself. If it turns out to need the default branch, the first real run is after merge (as in F-FOUND-PIPELINE, deviation 2) and a failure is fixed in a `fix` PR first.
 - **Vercel plan:** Protection Bypass for Automation is expected on the current plan; it's checked when you create the secret. If it's missing, the feature stops and we decide again.
@@ -107,10 +107,11 @@ All six approved as recommended.
 6. **Negative checks done (2026-11-11):**
    - The PR #16 preview without the secret stops in setup with the redirect message (deviation 3).
    - The PR #18 preview with the SHA of another commit fails only the health test, on `version`, in all three projects.
-   - The uploaded report holds no trace and no `_vercel_jwt` or bypass header.
+   - The uploaded report holds no trace and no `_vercel_jwt` or bypass header. That run failed on an assertion; a failed API request's message would have held both (deviation 7).
    - `workflow_dispatch` writes the "Preview E2E" status on the SHA it is given, so the negative run left a failure status on `main`'s head commit (`993791a`). It blocks nothing, but run future negative checks with the SHA of a commit no one reviews.
 7. **Hardened after a code review (2026-12-14, `fix/f-found-preview-e2e`).** The workflow runs from `main` with secrets but executes the deployed commit's code (setup action, install scripts, global setup, config), so a fork PR's preview would have handed them its code. Fork Protection in Vercel already stops those deployments without approval; the workflow no longer relies on it:
    - The `pending` job checks out the trusted ref (treeless, all branches) and refuses a SHA that is on no branch of this repository: "Preview E2E" becomes `error` ("Not on a branch of this repository") and the suite doesn't run. Branches of this repository, Dependabot's included, still run their own code with the secrets; installs are guarded by pnpm's supply-chain settings.
-   - The `e2e` job has only `contents: read` and checks out without persisting the token.
-   - A failed API request's error message lists its headers, `cookie: _vercel_jwt=…` and the bypass header included (verified with Playwright 1.64). GitHub masks only secret values, so the global setup masks the cookie (`::add-mask::`), and the failure artifact is now the screenshots only (`playwright-screenshots-preview`), not `playwright-report/`, which holds those messages.
-   - A run cancelled by a newer run for the same SHA no longer sets `error` once the newer run has reported its own status.
+   - The `e2e` job has only `contents: read`, checks out without persisting the token, and installs with steps defined on `main` and no cache: the deployed commit's `.github/actions/setup` would save its pnpm store in `main`'s cache scope, where `main`'s CI and deploy restore it.
+   - A failed API request's error message lists its headers: `cookie: _vercel_jwt=…` and the bypass header (verified with Playwright 1.64), and after sign-in the staging test user's `sb-…-auth-token` session. GitHub masks only secret values. On deployments the only reporter is now `e2e/redacting-reporter.ts`, which passes every line of output through `redact()` (`e2e/redact.ts`, unit-tested; verified on a failing request); no HTML report is written, and the failure artifact is the screenshots only (`playwright-screenshots-preview`). The global setup also masks the bypass cookie (`::add-mask::`).
+   - Both protections run from the deployed commit's code, so a branch based before this fix still logs unredacted messages until it is rebased.
+   - A SHA whose branch is deleted (squash-merged) or force-pushed between the deployment and the dispatch is refused too; its status is `error` although nothing was wrong.
