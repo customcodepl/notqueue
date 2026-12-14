@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { docReview, formatDocReview, readDocMap } from "./doc-map";
 import { hookFailureReason, prHookDecision } from "./pr-hook";
 import { gitRepo } from "./repo";
-import { isPrCreate } from "./shell-command";
+import { mentionsPrCreate } from "./shell-command";
 
 const git = (cwd: string, ...args: string[]) =>
   execFileSync("git", args, { cwd, encoding: "utf8" })
@@ -70,8 +70,11 @@ function hook() {
       tool_input?: { command?: string };
     };
     command = input.tool_input?.command ?? "";
-    if (!isPrCreate(command)) return;
-    const cwd = input.cwd || process.cwd();
+    if (!mentionsPrCreate(command)) return;
+    // The repository's root from the command's directory: a subdirectory
+    // reads the root's doc map, a worktree its own HEAD.
+    const cwd =
+      git(input.cwd || process.cwd(), "rev-parse", "--show-toplevel")[0] ?? "";
     // Per clone, outside the work tree: never committed.
     const stampFile =
       git(
@@ -101,7 +104,7 @@ function hook() {
     if (decision.action === "deny") deny(decision.reason);
   } catch (error) {
     // Only a command that may be gh pr create is refused.
-    if (/\bgh\b[\s\S]*\bpr\b[\s\S]*\bcreate\b/.test(command)) {
+    if (mentionsPrCreate(command)) {
       deny(hookFailureReason(error));
     }
   }

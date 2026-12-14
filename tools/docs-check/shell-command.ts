@@ -1,12 +1,15 @@
 // What a Bash command runs, for the hook before `gh pr create` (ADR-0021,
-// ADR-0042): its own text, without the text it carries. Heredoc bodies,
-// quoted strings and comments are blanked, so a commit message or a script
-// that mentions `gh pr create` is not taken for it; a string given to
-// `sh -c` or `eval` is a command again. A best effort, not a shell parser.
+// ADR-0042). Two readings: `mentionsPrCreate` finds the words anywhere, so
+// nothing slips past; `isPrCreate` reads the command's own text (heredoc
+// bodies, quoted strings and comments blanked; `sh -c` / `eval` strings and
+// `$(…)` inside quotes read again) and decides whether it plainly runs it.
+// The hook records a review only for the second; a best effort, not a shell
+// parser, so whatever it can't read is refused, never let through.
 
 const SHELL_STRING =
   /(?:^|[\s;&|(])(?:(?:ba|z|da)?sh(?:\s+-\w+)*\s+-\w*c|eval)\s*$/;
-const HEREDOC = /^<<(-?)\s*(['"]?)([A-Za-z_]\w*)\2/;
+// `<<EOF`, `<<-EOF`, `<<'END-MSG'`, `<<"EOF"`, `<<\EOF`.
+const HEREDOC = /^<<(-?)\s*(?:(['"])([^'"\n]+)\2|\\?([A-Za-z_][\w-]*))/;
 const MAX_DEPTH = 3;
 
 /**
@@ -99,8 +102,12 @@ export function commandTexts(command: string, depth = 0): string[] {
       out += "<<<";
       i += 3;
     } else if (HEREDOC.test(rest)) {
-      const [match, dash, , delimiter] = HEREDOC.exec(rest)!;
-      heredocs.push({ delimiter: delimiter!, tabs: dash === "-" });
+      const [match, dash, , quotedDelimiter, bareDelimiter] =
+        HEREDOC.exec(rest)!;
+      heredocs.push({
+        delimiter: (quotedDelimiter ?? bareDelimiter)!,
+        tabs: dash === "-",
+      });
       out += "<<''";
       i += match.length;
     } else if (char === "\n" && heredocs.length > 0) {
@@ -130,16 +137,24 @@ export function commandTexts(command: string, depth = 0): string[] {
 const START = String.raw`(?:^|[;&|(\n\`]|\$\()\s*`;
 const PREFIX = String.raw`(?:(?:[A-Za-z_]\w*=\S*|env(?:\s+-\S+)*|command|time|nohup|exec|sudo)\s+)*`;
 
+// `gh pr new` is gh's alias for `gh pr create`.
 const PR_CREATE = new RegExp(
-  `${START}${PREFIX}(?:\\S*/)?gh\\s+pr\\s+create\\b`,
+  `${START}${PREFIX}(?:\\S*/)?gh\\s+pr\\s+(?:create|new)\\b`,
 );
+const MENTIONS_PR_CREATE = /\bgh\s+pr\s+(?:create|new)\b/;
+const CHANGES_DIRECTORY = new RegExp(`${START}${PREFIX}(?:cd|pushd|popd)\\b`);
 
 // Git commands that move HEAD.
 const MOVES_HEAD = new RegExp(
   `${START}${PREFIX}(?:\\S*/)?git\\s+(?:-[Cc]\\s+\\S+\\s+)*(?:commit|merge|revert|cherry-pick|rebase|pull|am)\\b`,
 );
 
-/** Whether the command runs `gh pr create`. */
+/** Whether the words `gh pr create` (or `gh pr new`) appear anywhere in the command. */
+export function mentionsPrCreate(command: string): boolean {
+  return MENTIONS_PR_CREATE.test(command.replaceAll("\\\n", " "));
+}
+
+/** Whether the command plainly runs `gh pr create` (or `gh pr new`). */
 export function isPrCreate(command: string): boolean {
   return commandTexts(command).some((text) => PR_CREATE.test(text));
 }
@@ -147,4 +162,9 @@ export function isPrCreate(command: string): boolean {
 /** Whether the command runs a git command that moves HEAD. */
 export function movesHead(command: string): boolean {
   return commandTexts(command).some((text) => MOVES_HEAD.test(text));
+}
+
+/** Whether the command changes directory (`cd`, `pushd`, `popd`). */
+export function changesDirectory(command: string): boolean {
+  return commandTexts(command).some((text) => CHANGES_DIRECTORY.test(text));
 }

@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { commandTexts, isPrCreate, movesHead } from "./shell-command";
+import {
+  changesDirectory,
+  commandTexts,
+  isPrCreate,
+  mentionsPrCreate,
+  movesHead,
+} from "./shell-command";
 
 describe("isPrCreate", () => {
   it.each([
@@ -68,7 +74,51 @@ describe("movesHead", () => {
   });
 });
 
+describe("mentionsPrCreate", () => {
+  it.each([
+    "echo gh pr create",
+    "gh pr \\\n  create",
+    "gh pr new",
+    "git commit -m 'run gh pr create'",
+  ])("finds %j", (command) => {
+    expect(mentionsPrCreate(command)).toBe(true);
+  });
+
+  it.each([
+    "gh pr view",
+    "rg createRoute .github/ src/problems.ts",
+    "ghpr create",
+  ])("ignores %j", (command) => {
+    expect(mentionsPrCreate(command)).toBe(false);
+  });
+});
+
+describe("changesDirectory", () => {
+  it.each(["cd x && gh pr create", "(pushd x; gh pr create)"])(
+    "finds %j",
+    (command) => {
+      expect(changesDirectory(command)).toBe(true);
+    },
+  );
+
+  it.each(["gh pr create --body 'cd x first'", "echo abcd"])(
+    "ignores %j",
+    (command) => {
+      expect(changesDirectory(command)).toBe(false);
+    },
+  );
+});
+
 describe("commandTexts", () => {
+  it("blanks heredocs whose delimiter has a dash or a backslash", () => {
+    expect(
+      commandTexts(
+        "cat <<'END-MSgh pr create'\nit's\nEND-MSgh pr create\ngh pr create",
+      )[0],
+    ).toBe("cat <<''\ngh pr create");
+    expect(commandTexts("cat <<\\EOF\nit's\nEOF\nls")[0]).toBe("cat <<''\nls");
+  });
+
   it("blanks heredoc bodies and quoted strings, and keeps what follows", () => {
     const [text] = commandTexts(
       "cat <<'EOF' >f\nsecret line\nEOF\necho 'a' \"b\" done",

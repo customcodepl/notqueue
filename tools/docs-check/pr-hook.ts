@@ -1,5 +1,10 @@
 import { type DocReviewItem, formatDocReview } from "./doc-map";
-import { isPrCreate, movesHead } from "./shell-command";
+import {
+  changesDirectory,
+  isPrCreate,
+  mentionsPrCreate,
+  movesHead,
+} from "./shell-command";
 
 export type PrHookDecision =
   | { action: "ignore" }
@@ -31,7 +36,22 @@ export function prHookDecision(input: {
   changedSinceStamp: string[] | undefined;
   review: DocReviewItem[];
 }): PrHookDecision {
-  if (!isPrCreate(input.command)) return { action: "ignore" };
+  if (!mentionsPrCreate(input.command)) return { action: "ignore" };
+  // Refused without a stamp: a mention must not count as the review request.
+  if (!isPrCreate(input.command)) {
+    return {
+      action: "deny",
+      reason:
+        "Review (ADR-0021, ADR-0042): this command mentions gh pr create, but the hook can't read it as one: the words sit in a string, a heredoc or a comment, or after a shell keyword such as then. Nothing was recorded. If it opens a PR, run gh pr create as a command of its own; if it only mentions it, put that text in a file first and pass the file (e.g. git commit -F <file>).",
+    };
+  }
+  if (changesDirectory(input.command)) {
+    return {
+      action: "deny",
+      reason:
+        "Review (ADR-0021, ADR-0042): this command changes directory before gh pr create, and the hook checks the branch of the directory the command starts in. Change directory in a command of its own, then run gh pr create as a command of its own.",
+    };
+  }
   // The hook runs before the whole command, so a commit chained before
   // `gh pr create` would be missing from the review.
   if (movesHead(input.command)) {

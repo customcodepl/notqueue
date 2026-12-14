@@ -61,16 +61,51 @@ describe("prHookDecision", () => {
     review,
   };
 
-  it("ignores commands other than gh pr create", () => {
-    for (const command of [
-      "git commit -m 'gh pr'",
-      "python3 - <<'EOF'\ntext = 'run `gh pr create` later'\nEOF",
-      "echo gh pr create",
-    ]) {
+  it("ignores commands that don't mention gh pr create", () => {
+    for (const command of ["git commit -m 'gh pr'", "gh pr view 12", "ls"]) {
       expect(prHookDecision({ ...base, command })).toEqual({
         action: "ignore",
       });
     }
+  });
+
+  it("refuses, without a stamp, a mention it can't read as the command", () => {
+    for (const command of [
+      "python3 - <<'EOF'\ntext = 'run `gh pr create` later'\nEOF",
+      "echo gh pr create",
+      // A heredoc in a substitution whose body has an apostrophe.
+      "git commit -m \"$(cat <<'EOF'\nfix: x\n\nIt doesn't\nEOF\n)\" && git push && gh pr create --fill",
+      "if git push; then gh pr create --fill; fi",
+      "{ gh pr create; }",
+      "timeout 60 gh pr create",
+    ]) {
+      const decision = prHookDecision({ ...base, command });
+      expect(decision).toMatchObject({ action: "deny" });
+      expect(decision).not.toHaveProperty("stamp");
+      expect(decision.action === "deny" && decision.reason).toContain(
+        "can't read it as one",
+      );
+    }
+  });
+
+  it("refuses, without a stamp, gh pr create after a change of directory", () => {
+    for (const command of [
+      "cd ../notqueue-wt && gh pr create",
+      "(cd repo && gh pr create)",
+    ]) {
+      const decision = prHookDecision({ ...base, command });
+      expect(decision).toMatchObject({ action: "deny" });
+      expect(decision).not.toHaveProperty("stamp");
+      expect(decision.action === "deny" && decision.reason).toContain(
+        "changes directory",
+      );
+    }
+  });
+
+  it("treats gh pr new, gh's alias, as gh pr create", () => {
+    expect(
+      prHookDecision({ ...base, command: "gh pr new --fill" }),
+    ).toMatchObject({ action: "deny", stamp: "abc" });
   });
 
   it("denies the first attempt per HEAD, asks for both reviewers and lists the map as a hint", () => {
