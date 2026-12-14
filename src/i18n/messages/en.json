@@ -158,6 +158,8 @@
     "resend": "Resend",
     "resent": "Invitation sent again to {email}.",
     "revoke": "Revoke",
+    "resendLabel": "Resend invitation to {email}",
+    "revokeLabel": "Revoke invitation for {email}",
     "revoked": "Invitation to {email} revoked.",
     "invalidField": {
       "invalid_email": "Enter a valid email address.",
@@ -221,6 +223,8 @@
     "resend": "Resend",
     "resent": "Invitation resent to {email}.",
     "revoke": "Revoke",
+    "resendLabel": "Resend invitation to {email}",
+    "revokeLabel": "Revoke invitation for {email}",
     "revoked": "Invitation for {email} revoked.",
     "fieldErrors": {
       "blank": "This field is required.",

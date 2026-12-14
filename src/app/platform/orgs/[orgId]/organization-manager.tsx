@@ -410,6 +410,7 @@ export function OrganizationManager({
                     type="button"
                     disabled={disabled}
                     onClick={() => resend(invitation)}
+                    aria-label={t("resendLabel", { email: invitation.email })}
                   >
                     {t("resend")}
                   </button>
@@ -417,6 +418,7 @@ export function OrganizationManager({
                     type="button"
                     disabled={disabled}
                     onClick={() => revoke(invitation)}
+                    aria-label={t("revokeLabel", { email: invitation.email })}
                   >
                     {t("revoke")}
                   </button>
