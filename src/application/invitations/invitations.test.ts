@@ -242,6 +242,7 @@ describe("createInvitation", () => {
     ).rejects.toThrow(InvitationLimitError);
     // Every create took the invitation lock before checking.
     expect(t.fake.locks).toBe(51);
+    expect(t.fake.unlockedChecks).toBe(0);
   });
 
   it("keeps nothing when the email can't be sent", async () => {
@@ -319,6 +320,8 @@ describe("resendInvitation and revokeInvitation", () => {
     ).rejects.toThrow(InvitationLimitError);
     // An open one is only renewed: the count doesn't change.
     await t.resend(adminId, orgId, open!.invitationId, INVITE_URL);
+    // Resend checks the cap under the lock too.
+    expect(t.fake.unlockedChecks).toBe(0);
   });
 
   it("revokes, after which nothing more can be done with it", async () => {
