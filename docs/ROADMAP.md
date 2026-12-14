@@ -10,6 +10,7 @@ The baseline definition of done has two levels. A check applies once the tool it
 - **Quality**
   - Lint, typecheck, unit, integration (real Postgres with RLS) and E2E tests pass in CI.
   - Docs are current: `pnpm docs:check` passes in CI, and the `docs-reviewer` agent's findings on the branch were fixed or answered before the PR was opened, as recorded in the PR's "Docs" section ([ADR-0021](adr/0021-documentation-review-by-a-reviewer-agent.md)).
+  - Code reviewed: the `code-reviewer` agent's findings on the branch were fixed or answered before the PR was opened, as recorded in the PR's "Code review" section ([ADR-0042](adr/0042-code-review-by-a-reviewer-agent.md)).
   - Cross-tenant isolation tests cover all new endpoints (harness from F-TENANT-CORE, per-endpoint generation from F-AUTH-RBAC).
 - **i18n**
   - All new UI strings exist in every enabled locale.

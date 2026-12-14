@@ -2,7 +2,7 @@
 
 - **Status:** accepted
 - **Date:** 2026-11-12
-- **Related:** supersedes [ADR-0017](0017-documentation-review-before-opening-a-pull-request.md); F-FOUND-DOCS-REVIEWER, F-FOUND-DOCS, every feature (baseline definition of done)
+- **Related:** supersedes [ADR-0017](0017-documentation-review-before-opening-a-pull-request.md); complemented by [ADR-0042](0042-code-review-by-a-reviewer-agent.md); F-FOUND-DOCS-REVIEWER, F-FOUND-DOCS, every feature (baseline definition of done)
 
 ## Context
 [ADR-0017](0017-documentation-review-before-opening-a-pull-request.md) has Claude Code review the docs that `docs/doc-map.json` assigns to the changed files, right before `gh pr create`. After Stage 0, four docs were stale although `docs:check` was green and that review had run: the README status line and `pnpm check` comment, the Stage 0 scope in ROADMAP, and the secrets table. None is reachable from a code → doc map: they depend on other docs or on settings. The review was also done by the author of the change, who shares its blind spots, so the product owner kept asking before each PR whether the docs were current.
