@@ -1,10 +1,12 @@
 // What a Bash command runs, for the hook before `gh pr create` (ADR-0021,
-// ADR-0042). Two readings: `mentionsPrCreate` finds the words anywhere, so
-// nothing slips past; `isPrCreate` reads the command's own text (heredoc
-// bodies, quoted strings and comments blanked; `sh -c` / `eval` strings and
-// `$(…)` inside quotes read again) and decides whether it plainly runs it.
-// The hook records a review only for the second; a best effort, not a shell
-// parser, so whatever it can't read is refused, never let through.
+// ADR-0042). Two readings. `mentionsPrCreate` finds the words anywhere,
+// quoted or with gh's flags between them, so nothing slips past.
+// `isPlainPrCreate` reads the command's own text (heredoc bodies, quoted
+// strings and comments blanked) and accepts only `git push …` and the PR
+// command itself, so the HEAD the hook checks is the one the PR is opened
+// from. The hook records a review only for a plain one and refuses every
+// other mention: a best effort, not a shell parser, so whatever it can't read
+// is refused, never let through.
 
 const SHELL_STRING =
   /(?:^|[\s;&|(])(?:(?:ba|z|da)?sh(?:\s+-\w+)*\s+-\w*c|eval)\s*$/;
@@ -137,11 +139,18 @@ export function commandTexts(command: string, depth = 0): string[] {
 const START = String.raw`(?:^|[;&|(\n\`]|\$\()\s*`;
 const PREFIX = String.raw`(?:(?:[A-Za-z_]\w*=\S*|env(?:\s+-\S+)*|command|time|nohup|exec|sudo)\s+)*`;
 
+// gh's own flags may stand between the words: `gh -R o/r pr create`,
+// `gh pr --repo o/r create`. A flag's value is any word but the next one.
+const flags = (next: string) =>
+  String.raw`(?:\s+-\S+(?:\s+(?!-|${next}\b)\S+)?)*`;
 // `gh pr new` is gh's alias for `gh pr create`.
-const PR_CREATE = new RegExp(
-  `${START}${PREFIX}(?:\\S*/)?gh\\s+pr\\s+(?:create|new)\\b`,
+const PR_WORDS = String.raw`(?:\S*/)?gh${flags("pr")}\s+pr${flags("create|new")}\s+(?:create|new)\b`;
+
+const MENTIONS_PR_CREATE = new RegExp(String.raw`(?:^|[^\w/-])${PR_WORDS}`);
+const PLAIN_PART = new RegExp(
+  String.raw`^${PREFIX}(?:${PR_WORDS}|(?:\S*/)?git\s+push\b)`,
 );
-const MENTIONS_PR_CREATE = /\bgh\s+pr\s+(?:create|new)\b/;
+const PR_PART = new RegExp(String.raw`^${PREFIX}${PR_WORDS}`);
 const CHANGES_DIRECTORY = new RegExp(`${START}${PREFIX}(?:cd|pushd|popd)\\b`);
 
 // Git commands that move HEAD.
@@ -149,22 +158,43 @@ const MOVES_HEAD = new RegExp(
   `${START}${PREFIX}(?:\\S*/)?git\\s+(?:-[Cc]\\s+\\S+\\s+)*(?:commit|merge|revert|cherry-pick|rebase|pull|am)\\b`,
 );
 
-/** Whether the words `gh pr create` (or `gh pr new`) appear anywhere in the command. */
+/**
+ * Whether `gh pr create` (or `gh pr new`) appears anywhere in the command,
+ * in a string, quoted word by word or with gh's flags between the words.
+ */
 export function mentionsPrCreate(command: string): boolean {
-  return MENTIONS_PR_CREATE.test(command.replaceAll("\\\n", " "));
+  return MENTIONS_PR_CREATE.test(
+    command.replaceAll("\\\n", " ").replaceAll(/["'\\]/g, ""),
+  );
 }
 
-/** Whether the command plainly runs `gh pr create` (or `gh pr new`). */
-export function isPrCreate(command: string): boolean {
-  return commandTexts(command).some((text) => PR_CREATE.test(text));
+/**
+ * Whether the command does nothing but `git push …` and the PR command, in
+ * its own text: every part between `;`, `&&`, `||`, `|`, `&` and new lines
+ * is one of them, none runs an unquoted substitution, and one is the PR.
+ * Text in quotes or heredocs (`--body "$(cat <<'EOF' … EOF)"`) is fine.
+ */
+export function isPlainPrCreate(command: string): boolean {
+  const [text = ""] = commandTexts(command);
+  const parts = text
+    // Redirections such as 2>&1 are not separators.
+    .replaceAll(/\d*[<>]&\d*-?/g, " ")
+    .split(/&&|\|\||[;|&\n]/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  return (
+    parts.length > 0 &&
+    parts.every((part) => PLAIN_PART.test(part) && !/\$\(|`/.test(part)) &&
+    parts.some((part) => PR_PART.test(part))
+  );
 }
 
-/** Whether the command runs a git command that moves HEAD. */
+/** Whether the command runs a git command that moves HEAD (for the message). */
 export function movesHead(command: string): boolean {
   return commandTexts(command).some((text) => MOVES_HEAD.test(text));
 }
 
-/** Whether the command changes directory (`cd`, `pushd`, `popd`). */
+/** Whether the command changes directory: `cd`, `pushd`, `popd` (for the message). */
 export function changesDirectory(command: string): boolean {
   return commandTexts(command).some((text) => CHANGES_DIRECTORY.test(text));
 }

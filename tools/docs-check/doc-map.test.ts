@@ -83,7 +83,7 @@ describe("prHookDecision", () => {
       expect(decision).toMatchObject({ action: "deny" });
       expect(decision).not.toHaveProperty("stamp");
       expect(decision.action === "deny" && decision.reason).toContain(
-        "can't read it as one",
+        "Nothing was recorded",
       );
     }
   });
@@ -100,6 +100,17 @@ describe("prHookDecision", () => {
         "changes directory",
       );
     }
+  });
+
+  it("tells a commit that only mentions it to pass its message as a file", () => {
+    const decision = prHookDecision({
+      ...base,
+      command: "git commit -F - <<'EOF'\nfix: x\n\nthen gh pr create\nEOF",
+    });
+    expect(decision).not.toHaveProperty("stamp");
+    const reason = decision.action === "deny" ? decision.reason : "";
+    expect(reason).toContain("put that text in a file");
+    expect(reason).not.toContain("changes HEAD");
   });
 
   it("treats gh pr new, gh's alias, as gh pr create", () => {
@@ -142,7 +153,7 @@ describe("prHookDecision", () => {
       expect(decision).toMatchObject({ action: "deny" });
       expect(decision).not.toHaveProperty("stamp");
       expect(decision.action === "deny" && decision.reason).toContain(
-        "run gh pr create as a command of its own",
+        "Commit and push first",
       );
     }
   });

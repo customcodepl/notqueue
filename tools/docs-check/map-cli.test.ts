@@ -19,13 +19,23 @@ const ROOT = path.resolve(import.meta.dirname, "../..");
 const TSX = path.join(ROOT, "node_modules/.bin/tsx");
 const CLI = path.join(ROOT, "tools/docs-check/map-cli.ts");
 
+// Git sees only the throwaway repository: no GIT_DIR or GIT_INDEX_FILE from
+// a caller (a git hook), and no global or system config (hooks, templates).
+const env = { ...process.env };
+for (const key of Object.keys(env)) {
+  if (key.startsWith("GIT_")) delete env[key];
+}
+env.GIT_CONFIG_GLOBAL = "/dev/null";
+env.GIT_CONFIG_NOSYSTEM = "1";
+
 let repo: string;
 const git = (...args: string[]) =>
-  execFileSync("git", args, { cwd: repo, encoding: "utf8" }).trim();
+  execFileSync("git", args, { cwd: repo, env, encoding: "utf8" }).trim();
 
 function hook(command: string, cwd: string): string {
   return execFileSync(TSX, [CLI, "--hook"], {
     cwd: ROOT,
+    env,
     input: JSON.stringify({ cwd, tool_input: { command } }),
     encoding: "utf8",
   });
@@ -93,7 +103,7 @@ describe("the gh pr create hook", { timeout: 30_000 }, () => {
     git("commit", "-q", "--allow-empty", "-m", "next");
     const before = stamp();
     expect(decision(hook("git commit -m 'then gh pr create'", repo))).toContain(
-      "can't read it as one",
+      "Nothing was recorded",
     );
     expect(stamp()).toBe(before);
   });

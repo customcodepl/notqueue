@@ -3,127 +3,130 @@ import { describe, expect, it } from "vitest";
 import {
   changesDirectory,
   commandTexts,
-  isPrCreate,
+  isPlainPrCreate,
   mentionsPrCreate,
   movesHead,
 } from "./shell-command";
 
-describe("isPrCreate", () => {
-  it.each([
-    "gh pr create --title x",
-    "  gh pr create",
-    "git push && gh pr create --title x",
-    "git push; gh pr create",
-    "git push\ngh pr create",
-    "GH_REPO=o/r gh pr create",
-    "GH_REPO=o/r GH_PROMPT_DISABLED=1 gh pr create",
-    "env GH_REPO=o/r gh pr create",
-    "env -i PATH=/bin gh pr create",
-    "command gh pr create",
-    "time gh pr create",
-    "nohup gh pr create",
-    "/opt/homebrew/bin/gh pr create",
-    "gh  pr\tcreate",
-    "gh pr \\\n  create --title x",
-    "(cd repo && gh pr create)",
-    "echo $(gh pr create)",
-    "bash -c 'gh pr create --title x'",
-    'sh -lc "git push && gh pr create"',
-    "eval 'gh pr create'",
-    "git commit -m 'gh pr create' && gh pr create",
-    "cat <<'EOF' > body.md\ntext\nEOF\ngh pr create --body-file body.md",
-    'echo "url: $(gh pr create --title x)"',
-  ])("finds %j", (command) => {
-    expect(isPrCreate(command)).toBe(true);
-  });
-
-  it.each([
-    "echo gh pr create",
-    "git commit -m 'docs: run gh pr create later'",
-    'git commit -m "x\ngh pr create"',
-    "git commit -F - <<'EOF'\nfix: x\n\ngh pr create comes next\n&& gh pr create\nEOF",
-    "cat <<-EOF\n\tgh pr create\n\tEOF",
-    "python3 - <<'EOF'\ntext = 'run `gh pr create` later'\nEOF",
-    "# gh pr create\ngit status",
-    "gh pr view 12",
-    "gh pr list --search 'gh pr create'",
-    "grep -n 'gh pr create' file",
-    // Quotes inside a substitution inside quotes: python only prints text.
-    `run "$(python3 -c "import json; print({'command': 'GH_REPO=o/r gh pr create'})")"`,
-  ])("ignores %j", (command) => {
-    expect(isPrCreate(command)).toBe(false);
-  });
-});
-
-describe("movesHead", () => {
-  it.each([
-    "git commit -qam x && gh pr create",
-    "git -C repo merge main; gh pr create",
-    "GIT_EDITOR=true git rebase --continue",
-    "git -c core.editor=true commit --amend",
-  ])("finds %j", (command) => {
-    expect(movesHead(command)).toBe(true);
-  });
-
-  it.each([
-    "git push && gh pr create",
-    "gh pr create --body 'then git commit the fixes'",
-    "cat <<'EOF'\ngit commit -m x\nEOF\ngh pr create",
-  ])("ignores %j", (command) => {
-    expect(movesHead(command)).toBe(false);
-  });
-});
-
 describe("mentionsPrCreate", () => {
   it.each([
+    "gh pr create",
     "echo gh pr create",
     "gh pr \\\n  create",
     "gh pr new",
+    "gh -R owner/repo pr create --fill",
+    "gh pr --repo owner/repo create",
+    '"gh" pr create',
+    "gh pr 'create'",
     "git commit -m 'run gh pr create'",
+    "if git push; then gh pr create; fi",
+    "/opt/homebrew/bin/gh pr create",
   ])("finds %j", (command) => {
     expect(mentionsPrCreate(command)).toBe(true);
   });
 
   it.each([
     "gh pr view",
+    "gh pr list --search new",
+    "gh pr comment 3 --body 'create it new'",
     "rg createRoute .github/ src/problems.ts",
     "ghpr create",
+    "my-gh pr create",
   ])("ignores %j", (command) => {
     expect(mentionsPrCreate(command)).toBe(false);
   });
 });
 
-describe("changesDirectory", () => {
+describe("isPlainPrCreate", () => {
+  it.each([
+    "gh pr create --title x",
+    "  gh pr create",
+    "gh pr new --fill",
+    "git push && gh pr create --title x",
+    "git push -u origin HEAD; gh pr create",
+    "git push\ngh pr create",
+    "GH_REPO=o/r gh pr create",
+    "env GH_REPO=o/r gh pr create",
+    "command gh pr create",
+    "time gh pr create",
+    "/opt/homebrew/bin/gh pr create",
+    "gh -R owner/repo pr create --fill",
+    "gh pr --repo owner/repo create",
+    "gh  pr\tcreate",
+    "gh pr \\\n  create --title x",
+    "gh pr create --fill 2>&1",
+    "gh pr create --title \"it's done\" --body \"$(cat <<'EOF'\nIt doesn't (yet\nEOF\n)\"",
+    'gh pr create --body "$(cd docs && cat body.md)"',
+  ])("accepts %j", (command) => {
+    expect(isPlainPrCreate(command)).toBe(true);
+  });
+
+  it.each([
+    "echo gh pr create",
+    "git commit -m 'gh pr create'",
+    "git commit -am x && gh pr create",
+    "if git push; then gh pr create --fill; fi",
+    "if ! git diff --quiet; then git commit -am wip; fi; gh pr create --fill",
+    "git --no-pager pull && gh pr create",
+    "{ gh pr create; }",
+    "! gh pr create",
+    "timeout 60 gh pr create",
+    "cd ../wt && gh pr create",
+    "{ cd ../wt; }; gh pr create",
+    "(cd repo && gh pr create)",
+    "bash -c 'gh pr create'",
+    "eval 'gh pr create'",
+    "echo $(gh pr create)",
+    "gh pr create --body $(git log -1)",
+    "cat <<'EOF' > body.md\ntext\nEOF\ngh pr create --body-file body.md",
+    "git commit -F - <<'EOF'\nfix: x\n\ngh pr create\nEOF",
+    "# gh pr create\ngit status",
+    "gh pr view 12",
+  ])("refuses %j", (command) => {
+    expect(isPlainPrCreate(command)).toBe(false);
+  });
+});
+
+describe("movesHead and changesDirectory (for the message)", () => {
+  it.each([
+    "git commit -qam x && gh pr create",
+    "git -C repo merge main; gh pr create",
+    "GIT_EDITOR=true git rebase --continue",
+  ])("movesHead finds %j", (command) => {
+    expect(movesHead(command)).toBe(true);
+  });
+
   it.each(["cd x && gh pr create", "(pushd x; gh pr create)"])(
-    "finds %j",
+    "changesDirectory finds %j",
     (command) => {
       expect(changesDirectory(command)).toBe(true);
     },
   );
 
-  it.each(["gh pr create --body 'cd x first'", "echo abcd"])(
-    "ignores %j",
+  it.each(["gh pr create --body 'cd x, then git commit'", "echo abcd"])(
+    "neither finds %j",
     (command) => {
+      expect(movesHead(command)).toBe(false);
       expect(changesDirectory(command)).toBe(false);
     },
   );
 });
 
 describe("commandTexts", () => {
-  it("blanks heredocs whose delimiter has a dash or a backslash", () => {
-    expect(
-      commandTexts(
-        "cat <<'END-MSgh pr create'\nit's\nEND-MSgh pr create\ngh pr create",
-      )[0],
-    ).toBe("cat <<''\ngh pr create");
-    expect(commandTexts("cat <<\\EOF\nit's\nEOF\nls")[0]).toBe("cat <<''\nls");
-  });
-
   it("blanks heredoc bodies and quoted strings, and keeps what follows", () => {
     const [text] = commandTexts(
       "cat <<'EOF' >f\nsecret line\nEOF\necho 'a' \"b\" done",
     );
     expect(text).toBe("cat <<'' >f\necho '' \"\" done");
+  });
+
+  it.each([
+    ["a quoted delimiter with a dash", "cat <<'END-MSG'\nit's\nEND-MSG\nls"],
+    ["a bare delimiter with a dash", "cat <<END-MSG\nit's\nEND-MSG\nls"],
+    ["an escaped delimiter", "cat <<\\EOF\nit's\nEOF\nls"],
+    ["a tab-stripped body", "cat <<-EOF\n\tit's\n\tEOF\nls"],
+  ])("blanks a heredoc with %s", (_, command) => {
+    expect(commandTexts(command)[0]).toBe("cat <<''\nls");
   });
 
   it("reads a sh -c string as a command, but no deeper than three levels", () => {
