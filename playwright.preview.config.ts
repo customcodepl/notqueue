@@ -12,6 +12,9 @@ export default defineConfig({
   ...base,
   grepInvert: /@local/,
   globalSetup: "./e2e/preview-setup.ts",
+  // A failed request's error lists its cookie and bypass header: every line
+  // of the log goes through redact(), and no HTML report is written.
+  reporter: [["./e2e/redacting-reporter.ts"]],
   webServer: undefined,
   use: {
     ...base.use,
