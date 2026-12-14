@@ -1,17 +1,19 @@
 import { type DocReviewItem, formatDocReview } from "./doc-map";
+import { isPrCreate, movesHead } from "./shell-command";
 
 export type PrHookDecision =
   | { action: "ignore" }
   | { action: "allow"; stamp?: string }
   | { action: "deny"; stamp?: string; reason: string };
 
-// The command itself, not the text inside another command (a heredoc, a message).
-export const PR_CREATE = /(?:^|[;&|(]\s*)gh\s+pr\s+create\b/m;
-
-// Git commands that move HEAD. The hook runs before the whole command, so a
-// commit chained before `gh pr create` would be missing from the review.
-const MOVES_HEAD =
-  /(?:^|[;&|(]\s*)git\s+(?:-C\s+\S+\s+)?(?:commit|merge|revert|cherry-pick|rebase|pull|am)\b/m;
+/** Why the hook refuses `gh pr create` when it can't decide (it fails closed). */
+export function hookFailureReason(error: unknown): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  return [
+    `Reviews before opening the PR: the hook that checks them failed (${detail}), so gh pr create is refused.`,
+    "Run the docs-reviewer and code-reviewer agents on this branch and handle their findings, then ask the user to open the PR or to fix the hook (pnpm docs:map --hook).",
+  ].join("\n");
+}
 
 /**
  * The Claude Code hook before `gh pr create` (ADR-0021, ADR-0042): the first
@@ -29,8 +31,10 @@ export function prHookDecision(input: {
   changedSinceStamp: string[] | undefined;
   review: DocReviewItem[];
 }): PrHookDecision {
-  if (!PR_CREATE.test(input.command)) return { action: "ignore" };
-  if (MOVES_HEAD.test(input.command)) {
+  if (!isPrCreate(input.command)) return { action: "ignore" };
+  // The hook runs before the whole command, so a commit chained before
+  // `gh pr create` would be missing from the review.
+  if (movesHead(input.command)) {
     return {
       action: "deny",
       reason:
