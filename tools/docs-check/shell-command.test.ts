@@ -46,7 +46,6 @@ describe("isPlainPrCreate", () => {
     "gh pr new --fill",
     "git push && gh pr create --title x",
     "git push -u origin HEAD; gh pr create",
-    "git push\ngh pr create",
     "GH_REPO=o/r gh pr create",
     "env GH_REPO=o/r gh pr create",
     "command gh pr create",
@@ -54,12 +53,11 @@ describe("isPlainPrCreate", () => {
     "/opt/homebrew/bin/gh pr create",
     "gh -R owner/repo pr create --fill",
     "gh pr --repo owner/repo create",
-    "gh  pr\tcreate",
-    "gh pr \\\n  create --title x",
+    "gh  pr  create",
     "gh pr create --fill 2>&1",
     "gh pr create --fill &> pr.log",
     "gh -R pr-team/notqueue pr create --fill",
-    "gh pr create --title \"it's done\" --body \"$(cat <<'EOF'\nIt doesn't (yet\nEOF\n)\"",
+    'gh pr create --title "it\'s done" --body "$(cat body.md)"',
     'gh pr create --body "$(cd docs && cat body.md)"',
   ])("accepts %j", (command) => {
     expect(isPlainPrCreate(command)).toBe(true);
@@ -90,6 +88,12 @@ describe("isPlainPrCreate", () => {
     "git commit -F - <<'EOF'\nfix: x\n\ngh pr create\nEOF",
     "# gh pr create\ngit status",
     "gh pr view 12",
+    // Only one line with spaces, which the ask rules surely match.
+    "git push\ngh pr create",
+    "gh  pr\tcreate",
+    "gh pr \\\n  create --title x",
+    "gh pr create --title x \\\n  --fill",
+    "gh pr create --title \"it's done\" --body \"$(cat <<'EOF'\nIt doesn't (yet\nEOF\n)\"",
   ])("refuses %j", (command) => {
     expect(isPlainPrCreate(command)).toBe(false);
   });

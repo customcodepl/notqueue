@@ -184,11 +184,19 @@ export function isPlainPrCreate(command: string): boolean {
     .map((part) => part.trim())
     .filter(Boolean);
   return (
+    // One line with spaces only, so the `ask` rules in .claude/settings.json
+    // (`*gh *pr *create*`) match it too.
+    !hasLineBreakOrTab(command) &&
     parts.length > 0 &&
     parts.every((part) => PLAIN_PART.test(part) && !/\$\(|`/.test(part)) &&
     parts.some((part) => PR_PART.test(part)) &&
     !movesHead(command)
   );
+}
+
+/** Whether the command spans several lines or contains a tab. */
+export function hasLineBreakOrTab(command: string): boolean {
+  return /[\t\n\r]/.test(command);
 }
 
 /** Whether the command runs a git command that moves HEAD (for the message). */

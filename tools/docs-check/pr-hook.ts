@@ -2,6 +2,7 @@ import { type DocReviewItem, formatDocReview } from "./doc-map";
 import {
   changesDirectory,
   commandTexts,
+  hasLineBreakOrTab,
   isPlainPrCreate,
   mentionsPrCreate,
   movesHead,
@@ -22,6 +23,9 @@ function notPlainReason(command: string): string {
   }
   if (runsIt && changesDirectory(command)) {
     return `Review (ADR-0021, ADR-0042): this command changes directory, and the hook checks the branch of the directory the command starts in. Change directory in a command of its own. ${OWN_COMMAND}`;
+  }
+  if (runsIt && hasLineBreakOrTab(command)) {
+    return `Review (ADR-0021, ADR-0042): this command spans several lines or contains a tab, and only a one-line command with spaces between the words is recorded. Pass a long body with --body-file. ${OWN_COMMAND}`;
   }
   return `Review (ADR-0021, ADR-0042): this command mentions gh pr create, but the hook can't read it as a plain one: the words sit in a string, a heredoc or a comment, or the command does more than git push and gh pr create. ${OWN_COMMAND} If it only mentions it, put that text in a file first and pass the file (e.g. git commit -F <file>).`;
 }
