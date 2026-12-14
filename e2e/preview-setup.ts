@@ -32,6 +32,14 @@ export default async function previewSetup(config: FullConfig) {
     throw new Error(`${baseURL} answered ${response.status()}.`);
   }
 
-  await context.storageState({ path: STORAGE_STATE });
+  const state = await context.storageState({ path: STORAGE_STATE });
   await context.dispose();
+
+  // A failed API request's error message lists its headers, cookie included,
+  // and GitHub masks only the values of secrets: mask the cookie too.
+  if (process.env.GITHUB_ACTIONS) {
+    for (const cookie of state.cookies) {
+      console.log(`::add-mask::${cookie.value}`);
+    }
+  }
 }

@@ -4,6 +4,10 @@ name: Preview E2E
 # repository_dispatch, which always runs this file from main, so the suite
 # runs at the deployed commit and reports a "Preview E2E" commit status there
 # (it shows on the PR). workflow_dispatch reruns it for a given deployment.
+#
+# The e2e job runs the deployed commit's code with the bypass secret and the
+# staging test user. Only a commit on a branch of this repository gets there:
+# the pending job refuses any other SHA, such as a fork PR's.
 on:
   repository_dispatch:
     types: [vercel.deployment.success]
@@ -18,7 +22,6 @@ on:
 
 permissions:
   contents: read
-  statuses: write
 
 env:
   HUSKY: "0"
@@ -37,7 +40,33 @@ jobs:
     if: github.event.client_payload.environment != 'production'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
+      statuses: write
     steps:
+      # Trusted code only: the default branch for repository_dispatch, the
+      # chosen ref for workflow_dispatch. Every branch's commits, no trees.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: tree:0
+          persist-credentials: false
+      - name: Refuse a commit that is on no branch of this repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          if [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]] &&
+            [ -n "$(git branch --remotes --contains "$DEPLOY_SHA" 2>/dev/null)" ]; then
+            exit 0
+          fi
+          echo "::error::$DEPLOY_SHA is not a full SHA on a branch of $GITHUB_REPOSITORY."
+          if [[ "$DEPLOY_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOY_SHA" \
+              -f state=error -f context="Preview E2E" \
+              -f description="Not on a branch of this repository" -f target_url="$RUN_URL" || true
+          fi
+          exit 1
       - env:
           GH_TOKEN: ${{ github.token }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -51,6 +80,9 @@ jobs:
     needs: pending
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    # The deployed commit's code runs here: no token scope beyond reading.
+    permissions:
+      contents: read
     # Same image as CI; the tag must match @playwright/test in pnpm-lock.yaml.
     container:
       image: mcr.microsoft.com/playwright:v1.64.0-noble@sha256:06a9939e57531807f8d5fd76ce44b53165ffb7d7501d87ab10e285c20b1e971f
@@ -62,6 +94,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ env.DEPLOY_SHA }}
+          persist-credentials: false
       - uses: ./.github/actions/setup
       - name: Run E2E against the deployment
         # Container steps default to sh, which has no ${var:offset:length}.
@@ -80,12 +113,14 @@ jobs:
           esac
           PLAYWRIGHT_BASE_URL="$url" EXPECTED_VERSION="${DEPLOY_SHA:0:7}" pnpm e2e:preview
 
-      # Screenshots only: traces are off on deployments (playwright.preview.config.ts).
+      # Screenshots only, not playwright-report/: the report holds the error
+      # messages, and a failed API request's message prints its cookie and
+      # bypass header. Traces are off (playwright.preview.config.ts).
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: playwright-report-preview
-          path: playwright-report/
+          name: playwright-screenshots-preview
+          path: test-results/**/*.png
           retention-days: 7
 
   report:
@@ -94,6 +129,8 @@ jobs:
     if: always() && needs.pending.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      statuses: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
@@ -105,6 +142,16 @@ jobs:
             cancelled) state=error ;;
             *) state=failure ;;
           esac
+          # A newer run for the same SHA cancels this one: once it has
+          # reported, its status stays.
+          if [ "$RESULT" = cancelled ]; then
+            latest=$(gh api "repos/$GITHUB_REPOSITORY/commits/$DEPLOY_SHA/status" \
+              --jq '[.statuses[] | select(.context == "Preview E2E")][0].target_url // ""')
+            if [ "$latest" != "$RUN_URL" ]; then
+              echo "A newer run reported on $DEPLOY_SHA; leaving its status."
+              exit 0
+            fi
+          fi
           gh api "repos/$GITHUB_REPOSITORY/statuses/$DEPLOY_SHA" \
             -f state="$state" -f context="Preview E2E" \
             -f description="E2E $RESULT on $DEPLOY_URL" -f target_url="$RUN_URL"
