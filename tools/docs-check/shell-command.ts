@@ -142,7 +142,7 @@ const PREFIX = String.raw`(?:(?:[A-Za-z_]\w*=\S*|env(?:\s+-\S+)*|command|time|no
 // gh's own flags may stand between the words: `gh -R o/r pr create`,
 // `gh pr --repo o/r create`. A flag's value is any word but the next one.
 const flags = (next: string) =>
-  String.raw`(?:\s+-\S+(?:\s+(?!-|${next}\b)\S+)?)*`;
+  String.raw`(?:\s+-\S+(?:\s+(?!-|(?:${next})(?!\S))\S+)?)*`;
 // `gh pr new` is gh's alias for `gh pr create`.
 const PR_WORDS = String.raw`(?:\S*/)?gh${flags("pr")}\s+pr${flags("create|new")}\s+(?:create|new)\b`;
 
@@ -172,20 +172,22 @@ export function mentionsPrCreate(command: string): boolean {
  * Whether the command does nothing but `git push …` and the PR command, in
  * its own text: every part between `;`, `&&`, `||`, `|`, `&` and new lines
  * is one of them, none runs an unquoted substitution, and one is the PR.
- * Text in quotes or heredocs (`--body "$(cat <<'EOF' … EOF)"`) is fine.
+ * Text in quotes or heredocs (`--body "$(cat <<'EOF' … EOF)"`) is fine, as
+ * long as no substitution in it moves HEAD before gh runs.
  */
 export function isPlainPrCreate(command: string): boolean {
   const [text = ""] = commandTexts(command);
   const parts = text
-    // Redirections such as 2>&1 are not separators.
-    .replaceAll(/\d*[<>]&\d*-?/g, " ")
+    // Redirections such as 2>&1, &> and &>> are not separators.
+    .replaceAll(/\d*[<>]&\d*-?|&>>?/g, " ")
     .split(/&&|\|\||[;|&\n]/)
     .map((part) => part.trim())
     .filter(Boolean);
   return (
     parts.length > 0 &&
     parts.every((part) => PLAIN_PART.test(part) && !/\$\(|`/.test(part)) &&
-    parts.some((part) => PR_PART.test(part))
+    parts.some((part) => PR_PART.test(part)) &&
+    !movesHead(command)
   );
 }
 

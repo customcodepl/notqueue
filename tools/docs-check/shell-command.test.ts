@@ -16,6 +16,8 @@ describe("mentionsPrCreate", () => {
     "gh pr new",
     "gh -R owner/repo pr create --fill",
     "gh pr --repo owner/repo create",
+    "gh -R pr-team/notqueue pr create --fill",
+    "gh pr --repo createx/r create",
     '"gh" pr create',
     "gh pr 'create'",
     "git commit -m 'run gh pr create'",
@@ -55,6 +57,8 @@ describe("isPlainPrCreate", () => {
     "gh  pr\tcreate",
     "gh pr \\\n  create --title x",
     "gh pr create --fill 2>&1",
+    "gh pr create --fill &> pr.log",
+    "gh -R pr-team/notqueue pr create --fill",
     "gh pr create --title \"it's done\" --body \"$(cat <<'EOF'\nIt doesn't (yet\nEOF\n)\"",
     'gh pr create --body "$(cd docs && cat body.md)"',
   ])("accepts %j", (command) => {
@@ -78,6 +82,10 @@ describe("isPlainPrCreate", () => {
     "eval 'gh pr create'",
     "echo $(gh pr create)",
     "gh pr create --body $(git log -1)",
+    // A commit in a quoted substitution runs before gh does.
+    'gh pr create --fill --title "$(git commit -qam fix >/dev/null; echo T)"',
+    // Pipes are refused, even a harmless one.
+    "git push -u origin HEAD 2>&1 | tail -3 && gh pr create --fill",
     "cat <<'EOF' > body.md\ntext\nEOF\ngh pr create --body-file body.md",
     "git commit -F - <<'EOF'\nfix: x\n\ngh pr create\nEOF",
     "# gh pr create\ngit status",
