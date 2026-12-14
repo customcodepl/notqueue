@@ -1,17 +1,48 @@
 import { type DocReviewItem, formatDocReview } from "./doc-map";
+import {
+  changesDirectory,
+  commandTexts,
+  hasLineBreakOrTab,
+  isPlainPrCreate,
+  mentionsPrCreate,
+  movesHead,
+} from "./shell-command";
+
+const OWN_COMMAND =
+  "Nothing was recorded. Run gh pr create as a command of its own (only git push may come before it).";
+
+/** Why a command that mentions `gh pr create` but isn't a plain one is refused. */
+function notPlainReason(command: string): string {
+  // Only when the PR command is in the command's own text, not in a string
+  // or a heredoc (a commit whose message mentions it is no PR command).
+  const runsIt = commandTexts(command).some(mentionsPrCreate);
+  // The hook runs before the whole command: a commit or a cd before the PR
+  // would be missing from the review, or reviewed on another branch.
+  if (runsIt && movesHead(command)) {
+    return `Review (ADR-0021, ADR-0042): this command changes HEAD before gh pr create, so the reviews would miss those commits. Commit and push first. ${OWN_COMMAND}`;
+  }
+  if (runsIt && changesDirectory(command)) {
+    return `Review (ADR-0021, ADR-0042): this command changes directory, and the hook checks the branch of the directory the command starts in. Change directory in a command of its own. ${OWN_COMMAND}`;
+  }
+  if (runsIt && hasLineBreakOrTab(command)) {
+    return `Review (ADR-0021, ADR-0042): this command spans several lines or contains a tab, and only a one-line command with spaces between the words is recorded. Pass a long body with --body-file. ${OWN_COMMAND}`;
+  }
+  return `Review (ADR-0021, ADR-0042): this command mentions gh pr create, but the hook can't read it as a plain one: the words sit in a string, a heredoc or a comment, or the command does more than git push and gh pr create. ${OWN_COMMAND} If it only mentions it, put that text in a file first and pass the file (e.g. git commit -F <file>).`;
+}
 
 export type PrHookDecision =
   | { action: "ignore" }
   | { action: "allow"; stamp?: string }
   | { action: "deny"; stamp?: string; reason: string };
 
-// The command itself, not the text inside another command (a heredoc, a message).
-export const PR_CREATE = /(?:^|[;&|(]\s*)gh\s+pr\s+create\b/m;
-
-// Git commands that move HEAD. The hook runs before the whole command, so a
-// commit chained before `gh pr create` would be missing from the review.
-const MOVES_HEAD =
-  /(?:^|[;&|(]\s*)git\s+(?:-C\s+\S+\s+)?(?:commit|merge|revert|cherry-pick|rebase|pull|am)\b/m;
+/** Why the hook refuses `gh pr create` when it can't decide (it fails closed). */
+export function hookFailureReason(error: unknown): string {
+  const detail = error instanceof Error ? error.message : String(error);
+  return [
+    `Reviews before opening the PR: the hook that checks them failed (${detail}), so gh pr create is refused.`,
+    "Run the docs-reviewer and code-reviewer agents on this branch and handle their findings, then ask the user to open the PR or to fix the hook (pnpm docs:map --hook).",
+  ].join("\n");
+}
 
 /**
  * The Claude Code hook before `gh pr create` (ADR-0021, ADR-0042): the first
@@ -29,13 +60,12 @@ export function prHookDecision(input: {
   changedSinceStamp: string[] | undefined;
   review: DocReviewItem[];
 }): PrHookDecision {
-  if (!PR_CREATE.test(input.command)) return { action: "ignore" };
-  if (MOVES_HEAD.test(input.command)) {
-    return {
-      action: "deny",
-      reason:
-        "Review (ADR-0021, ADR-0042): this command changes HEAD before gh pr create, so the reviews would miss those commits. Commit and push first, then run gh pr create as a command of its own.",
-    };
+  if (!mentionsPrCreate(input.command)) return { action: "ignore" };
+  // Anything but a plain PR command is refused without a stamp: a mention
+  // must not count as the review request, and the hook checks the HEAD of
+  // the directory the command starts in, before any of it runs.
+  if (!isPlainPrCreate(input.command)) {
+    return { action: "deny", reason: notPlainReason(input.command) };
   }
   if (input.stamp === input.head) return { action: "allow" };
   if (

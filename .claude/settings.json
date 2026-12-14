@@ -1,6 +1,17 @@
 {
   "permissions": {
-    "ask": ["Bash(git push *)", "Bash(gh pr create *)", "Bash(gh pr merge *)"],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(gh pr create *)",
+      "Bash(gh pr new *)",
+      "Bash(gh * pr create *)",
+      "Bash(gh * pr new *)",
+      "Bash(gh pr merge *)",
+      "Bash(gh * pr merge *)",
+      "Bash(*gh *pr *create*)",
+      "Bash(*gh *pr *new*)",
+      "Bash(*gh *pr *merge*)"
+    ],
     "deny": [
       "Bash(git push --force *)",
       "Bash(git push -f *)",
@@ -20,8 +31,8 @@
         "hooks": [
           {
             "type": "command",
-            "command": "input=$(cat); printf '%s' \"$input\" | grep -q 'gh pr create' || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && printf '%s' \"$input\" | pnpm -s docs:map --hook 2>/dev/null || true",
-            "timeout": 30,
+            "command": "input=$(cat); printf '%s' \"$input\" | grep -qE 'gh.*pr.*(create|new)' || exit 0; cd \"$CLAUDE_PROJECT_DIR\" && printf '%s' \"$input\" | pnpm -s docs:map --hook 2>/dev/null || { printf '%s' \"$input\" | grep -qE 'gh([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+pr([[:space:]]+-[^[:space:]]+([[:space:]]+[^-[:space:]][^[:space:]]*)?)*[[:space:]]+(create|new)' && printf '%s\\n' '{\"hookSpecificOutput\":{\"hookEventName\":\"PreToolUse\",\"permissionDecision\":\"deny\",\"permissionDecisionReason\":\"Reviews before opening the PR: the hook that checks them could not run (pnpm docs:map --hook failed), so gh pr create is refused. Run the docs-reviewer and code-reviewer agents on this branch and handle their findings, then ask the user to open the PR or to fix the hook.\"}}'; true; }",
+            "timeout": 60,
             "statusMessage": "Checking the docs and code reviews"
           }
         ]

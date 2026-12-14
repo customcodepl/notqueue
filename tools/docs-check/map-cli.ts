@@ -2,81 +2,111 @@ import { execFileSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 
 import { docReview, formatDocReview, readDocMap } from "./doc-map";
-import { PR_CREATE, prHookDecision } from "./pr-hook";
+import { hookFailureReason, prHookDecision } from "./pr-hook";
 import { gitRepo } from "./repo";
+import { mentionsPrCreate } from "./shell-command";
 
-const git = (...args: string[]) =>
-  execFileSync("git", args, { encoding: "utf8" }).split("\n").filter(Boolean);
+const git = (cwd: string, ...args: string[]) =>
+  execFileSync("git", args, { cwd, encoding: "utf8" })
+    .split("\n")
+    .filter(Boolean);
 
-/** The branch against its merge base with origin/main, plus uncommitted and new files. */
-function branchChanges(): string[] {
+/**
+ * The branch against its merge base with origin/main, plus uncommitted and
+ * new files. Without rename detection, so a moved file counts at both paths.
+ */
+function branchChanges(cwd: string): string[] {
   return [
     ...new Set([
-      ...git("diff", "--name-only", "origin/main...HEAD"),
-      ...git("diff", "--name-only", "HEAD"),
-      ...git("ls-files", "--others", "--exclude-standard"),
+      ...git(cwd, "diff", "--name-only", "--no-renames", "origin/main...HEAD"),
+      ...git(cwd, "diff", "--name-only", "--no-renames", "HEAD"),
+      ...git(cwd, "ls-files", "--others", "--exclude-standard"),
     ]),
   ];
 }
 
 /** Files changed from `stamp` to `head`, or undefined if `stamp` isn't an ancestor. */
-function changesSince(stamp: string, head: string): string[] | undefined {
+function changesSince(
+  cwd: string,
+  stamp: string,
+  head: string,
+): string[] | undefined {
   try {
-    execFileSync("git", ["merge-base", "--is-ancestor", stamp, head]);
-    return git("diff", "--name-only", stamp, head);
+    execFileSync("git", ["merge-base", "--is-ancestor", stamp, head], { cwd });
+    // A code file renamed to Markdown must not pass as a Markdown-only fix.
+    return git(cwd, "diff", "--name-only", "--no-renames", stamp, head);
   } catch {
     return undefined;
   }
 }
 
-function review() {
-  return docReview(branchChanges(), readDocMap(gitRepo(process.cwd())));
+function review(cwd: string) {
+  return docReview(branchChanges(cwd), readDocMap(gitRepo(cwd)));
+}
+
+function deny(reason: string) {
+  console.log(
+    JSON.stringify({
+      hookSpecificOutput: {
+        hookEventName: "PreToolUse",
+        permissionDecision: "deny",
+        permissionDecisionReason: reason,
+      },
+    }),
+  );
 }
 
 /**
  * Claude Code PreToolUse hook (.claude/settings.json). Denies the first
- * `gh pr create` per HEAD and asks for the docs and code reviewers; never breaks other
- * commands.
+ * `gh pr create` per HEAD and asks for the docs and code reviewers. Runs in
+ * the command's working directory (a worktree has its own HEAD). Never
+ * breaks other commands; for `gh pr create` it fails closed.
  */
 function hook() {
+  let command = "";
   try {
     const input = JSON.parse(readFileSync(0, "utf8")) as {
+      cwd?: string;
       tool_input?: { command?: string };
     };
-    const command = input.tool_input?.command ?? "";
-    if (!PR_CREATE.test(command)) return;
+    command = input.tool_input?.command ?? "";
+    if (!mentionsPrCreate(command)) return;
+    // The repository's root from the command's directory: a subdirectory
+    // reads the root's doc map, a worktree its own HEAD.
+    const cwd =
+      git(input.cwd || process.cwd(), "rev-parse", "--show-toplevel")[0] ?? "";
     // Per clone, outside the work tree: never committed.
-    const stampFile = git("rev-parse", "--git-path", "docs-review")[0] ?? "";
+    const stampFile =
+      git(
+        cwd,
+        "rev-parse",
+        "--path-format=absolute",
+        "--git-path",
+        "docs-review",
+      )[0] ?? "";
     let stamp: string | undefined;
     try {
       stamp = readFileSync(stampFile, "utf8").trim();
     } catch {
       stamp = undefined;
     }
-    const head = git("rev-parse", "HEAD")[0] ?? "";
+    const head = git(cwd, "rev-parse", "HEAD")[0] ?? "";
     const decision = prHookDecision({
       command,
       head,
       stamp,
-      changedSinceStamp: stamp ? changesSince(stamp, head) : undefined,
-      review: review(),
+      changedSinceStamp: stamp ? changesSince(cwd, stamp, head) : undefined,
+      review: review(cwd),
     });
     if (decision.action !== "ignore" && decision.stamp) {
       writeFileSync(stampFile, `${decision.stamp}\n`);
     }
-    if (decision.action === "deny") {
-      console.log(
-        JSON.stringify({
-          hookSpecificOutput: {
-            hookEventName: "PreToolUse",
-            permissionDecision: "deny",
-            permissionDecisionReason: decision.reason,
-          },
-        }),
-      );
+    if (decision.action === "deny") deny(decision.reason);
+  } catch (error) {
+    // Only a command that may be gh pr create is refused.
+    if (mentionsPrCreate(command)) {
+      deny(hookFailureReason(error));
     }
-  } catch {
-    // The review aid must never break an unrelated command.
   }
 }
 
@@ -86,7 +116,7 @@ function hook() {
  */
 function main(args: string[]) {
   if (args.includes("--hook")) return hook();
-  const lines = formatDocReview(review());
+  const lines = formatDocReview(review(process.cwd()));
   if (lines.length === 0) {
     console.log("No mapped docs to review.");
     return;
