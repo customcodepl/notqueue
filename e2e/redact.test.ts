@@ -30,6 +30,14 @@ describe("redact", () => {
     expect(redact('"cookie": "a=b"')).toBe(`"cookie": ${REDACTED}`);
   });
 
+  it("removes a value that colors split", () => {
+    const diff = 'Received: "_vercel_jwt=ab\u001b[7mcdTOKEN\u001b[27m"';
+    expect(redact(diff)).toBe(`Received: "_vercel_jwt=${REDACTED}"`);
+    expect(redact("\u001b[2m  - cookie: a=b\u001b[22m")).toBe(
+      `  - cookie: ${REDACTED}`,
+    );
+  });
+
   it("leaves other text alone", () => {
     const text = "Expected: 200\nReceived: 503\n  at e2e/api.spec.ts:24";
     expect(redact(text)).toBe(text);
