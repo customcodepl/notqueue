@@ -109,6 +109,7 @@ export async function createInScope(
   invitedBy: UserId,
   inviteUrl: InviteUrl,
 ): Promise<InvitationView> {
+  await scope.invitations.lockOpenInvitations();
   await checkVenues(scope, terms.venueScope);
   if (existingUser && (await scope.memberships.findByUser(existingUser))) {
     throw new AlreadyMemberError();
@@ -174,7 +175,19 @@ export async function resendInScope(
   invitationId: InvitationId,
   inviteUrl: InviteUrl,
 ): Promise<InvitationView> {
-  const { now } = await openInvitation(scope, invitationId, "resend");
+  await scope.invitations.lockOpenInvitations();
+  const { invitation: current, now } = await openInvitation(
+    scope,
+    invitationId,
+    "resend",
+  );
+  // Resending an expired invitation opens it again: it counts towards the cap.
+  if (
+    invitationState(current, now) === "expired" &&
+    (await scope.invitations.countOpen()) >= MAX_PENDING_INVITATIONS
+  ) {
+    throw new InvitationLimitError();
+  }
   const { token, tokenHash } = newToken(deps);
   const invitation = await scope.invitations.rotateToken(
     invitationId,

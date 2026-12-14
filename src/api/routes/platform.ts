@@ -402,7 +402,7 @@ export const resendAdminInvitationRoute = defineRoute("platform", {
   path: "/platform/organizations/{orgId}/invitations/{invitationId}/resend",
   summary: "Resend an invitation of the organization",
   description:
-    "Emails a new link and gives the invitation 7 more days; the old link stops working.",
+    "Emails a new link and gives the invitation 7 more days; the old link stops working. An expired invitation then counts towards the 50 open invitations again.",
   middleware: [requireAuth] as const,
   request: { params: InvitationParams },
   responses: {
@@ -411,6 +411,9 @@ export const resendAdminInvitationRoute = defineRoute("platform", {
       content: { "application/json": { schema: Invitation } },
     },
     ...GUARD,
+    409: problemResponse(
+      "The invitation has expired and 50 are open already (`invitation_limit_reached`)",
+    ),
     410: problemResponse("Accepted or revoked (`invitation_closed`)"),
     503: emailUnavailable,
   },

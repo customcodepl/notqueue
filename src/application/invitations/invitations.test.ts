@@ -47,6 +47,7 @@ import {
   staffId,
   venueId,
 } from "./testing";
+import type { InvitationView } from "./view";
 
 const INVITE_URL = "https://app.example/invite";
 const newUserId = parseUserId("33333333-3333-4333-8333-333333333333");
@@ -179,6 +180,9 @@ describe("createInvitation", () => {
       NotAMemberError,
     );
     expect(t.sent).toEqual([]);
+    // The auth provider isn't asked about the address for someone who may
+    // not invite.
+    expect(t.admin.findUserIdByEmail).not.toHaveBeenCalled();
   });
 
   it.each([
@@ -236,6 +240,8 @@ describe("createInvitation", () => {
     await expect(
       t.create(adminId, orgId, { ...staffTerms, email: "one-more@x.pl" }),
     ).rejects.toThrow(InvitationLimitError);
+    // Every create took the invitation lock before checking.
+    expect(t.fake.locks).toBe(51);
   });
 
   it("keeps nothing when the email can't be sent", async () => {
@@ -294,6 +300,25 @@ describe("resendInvitation and revokeInvitation", () => {
     expect((await t.preview(orgId, newLink.token)).email).toBe(
       "ola@example.com",
     );
+  });
+
+  it("doesn't reopen an expired invitation past 50 open ones", async () => {
+    const t = setup();
+    const expired = await t.create(adminId, orgId, staffTerms);
+    t.fake.now = new Date(expired.expiresAt);
+    let open: InvitationView | undefined;
+    for (let i = 0; i < 50; i++) {
+      open = await t.create(adminId, orgId, {
+        ...staffTerms,
+        email: `p${i}@x.pl`,
+      });
+    }
+
+    await expect(
+      t.resend(adminId, orgId, expired.invitationId, INVITE_URL),
+    ).rejects.toThrow(InvitationLimitError);
+    // An open one is only renewed: the count doesn't change.
+    await t.resend(adminId, orgId, open!.invitationId, INVITE_URL);
   });
 
   it("revokes, after which nothing more can be done with it", async () => {

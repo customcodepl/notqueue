@@ -3,6 +3,11 @@ import { randomBytes } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { InvitationPendingError } from "@/application/invitations/errors";
+import { ALL_VENUES } from "@/core/authz/venue-scope";
+import { parseOrgId } from "@/core/tenancy/ids";
+
+import { drizzleInvitationRepository } from "./invitations";
 import {
   asTenant,
   createTestDb,
@@ -112,6 +117,31 @@ describe("invitations as app_tenant", () => {
         ),
       );
       expect(code).toBe(CHECK_VIOLATION);
+    });
+  });
+
+  it("answers a second pending invitation for an address as InvitationPendingError, and may take the lock", async () => {
+    await inRollback(db, async (tx) => {
+      const { a } = await seedTwoTenants(tx);
+      const result = await asTenant(tx, a.orgId, async (sp) => {
+        const repo = drizzleInvitationRepository(sp, parseOrgId(a.orgId));
+        await repo.lockOpenInvitations();
+        const input = {
+          terms: {
+            email: "twice@example.com",
+            role: "staff" as const,
+            venueScope: ALL_VENUES,
+            locale: "pl" as const,
+          },
+          tokenHash: randomBytes(32),
+          invitedBy: null,
+        };
+        await repo.create(input);
+        return repo
+          .create({ ...input, tokenHash: randomBytes(32) })
+          .catch((error: unknown) => error);
+      });
+      expect(result).toBeInstanceOf(InvitationPendingError);
     });
   });
 

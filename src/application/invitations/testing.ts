@@ -61,6 +61,8 @@ export interface FakeTenants {
   now: Date;
   /** The organization's status; suspend it to test ADR-0041. */
   orgStatus: RecordStatus;
+  /** How many times the invitation lock was taken. */
+  locks: number;
 }
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -77,6 +79,7 @@ export function fakeTenants(): FakeTenants {
     events: [],
     now: new Date("2026-12-10T10:00:00Z"),
     orgStatus: "active",
+    locks: 0,
   };
   const expiry = () => new Date(state.now.getTime() + 7 * DAY_MS);
   const find = (predicate: (row: StoredInvitation) => boolean) =>
@@ -90,6 +93,10 @@ export function fakeTenants(): FakeTenants {
 
   const invitations: InvitationRepository = {
     now: () => Promise.resolve(state.now),
+    lockOpenInvitations: () => {
+      state.locks += 1;
+      return Promise.resolve();
+    },
     countOpen: () =>
       Promise.resolve(
         state.invitations.filter(

@@ -10,6 +10,8 @@ import {
 import {
   AlreadyMemberError,
   InvitationClosedError,
+  InvitationLimitError,
+  InvitationPendingError,
 } from "@/application/invitations/errors";
 import {
   createInvitation,
@@ -20,6 +22,7 @@ import type { AuthAdmin } from "@/application/ports/auth-admin";
 import type { InvitationEmail } from "@/application/ports/invitation-mailer";
 import { parseUserId, type UserId } from "@/core/auth/identity";
 import { selectedVenues } from "@/core/authz/venue-scope";
+import { MAX_PENDING_INVITATIONS } from "@/core/invitations/invitation";
 import { parseInvitationLinkFragment } from "@/core/invitations/token";
 import { parseOrgId, parseVenueId, type OrgId } from "@/core/tenancy/ids";
 
@@ -219,5 +222,56 @@ describe("invitations on the real database", () => {
       .from(memberships)
       .where(eq(memberships.userId, userId));
     expect(rows).toHaveLength(1);
+  });
+
+  it("keeps one of two concurrent invitations of one address", async () => {
+    const t = setup();
+    const results = await Promise.allSettled([
+      t.create(admin, orgId, terms("flow-4@test.local")),
+      t.create(admin, orgId, terms("flow-4@test.local")),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    const rejected = results.find((r) => r.status === "rejected");
+    expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(
+      InvitationPendingError,
+    );
+  });
+
+  it("doesn't pass the cap with concurrent invitations", async () => {
+    // Organization B, so the other tests' invitations don't count.
+    const t = setup();
+    const bOrg = parseOrgId(b.orgId);
+    const bAdmin = parseUserId(b.adminUserId);
+    const bTerms = (email: string) => ({
+      ...terms(email),
+      venueScope: selectedVenues([parseVenueId(b.venueId)]),
+    });
+    const openInB = async () => {
+      const { rows } = await db.execute<{ open: number }>(
+        sql`select count(*)::int as open from app.invitations
+            where org_id = ${b.orgId} and status = 'pending'`,
+      );
+      return rows[0]!.open;
+    };
+    // The seed's invitation is open already.
+    for (let i = await openInB(); i < MAX_PENDING_INVITATIONS - 1; i++) {
+      await t.create(bAdmin, bOrg, bTerms(`cap-${i}@test.local`));
+    }
+    const results = await Promise.allSettled([
+      t.create(bAdmin, bOrg, bTerms("cap-x@test.local")),
+      t.create(bAdmin, bOrg, bTerms("cap-y@test.local")),
+    ]);
+    expect(results.map((r) => r.status).sort()).toEqual([
+      "fulfilled",
+      "rejected",
+    ]);
+    const rejected = results.find((r) => r.status === "rejected");
+    expect((rejected as PromiseRejectedResult).reason).toBeInstanceOf(
+      InvitationLimitError,
+    );
+    expect(await openInB()).toBe(MAX_PENDING_INVITATIONS);
   });
 });
