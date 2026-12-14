@@ -91,6 +91,8 @@ describe("isPlainPrCreate", () => {
     // Only one line with spaces, which the ask rules surely match.
     "git push\ngh pr create",
     "gh  pr\tcreate",
+    "gh\vpr create",
+    "gh pr create",
     "gh pr \\\n  create --title x",
     "gh pr create --title x \\\n  --fill",
     "gh pr create --title \"it's done\" --body \"$(cat <<'EOF'\nIt doesn't (yet\nEOF\n)\"",

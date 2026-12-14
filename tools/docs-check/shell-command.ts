@@ -1,9 +1,9 @@
 // What a Bash command runs, for the hook before `gh pr create` (ADR-0021,
 // ADR-0042). Two readings. `mentionsPrCreate` finds the words anywhere,
 // quoted or with gh's flags between them, so nothing slips past.
-// `isPlainPrCreate` reads the command's own text (heredoc bodies, quoted
-// strings and comments blanked) and accepts only `git push …` and the PR
-// command itself, so the HEAD the hook checks is the one the PR is opened
+// `isPlainPrCreate` reads the command's own text (quoted strings and comments
+// blanked) and accepts only `git push …` and the PR command itself, on one
+// line with plain spaces (which the `ask` rules match too), so the HEAD the hook checks is the one the PR is opened
 // from. The hook records a review only for a plain one and refuses every
 // other mention: a best effort, not a shell parser, so whatever it can't read
 // is refused, never let through.
@@ -169,11 +169,12 @@ export function mentionsPrCreate(command: string): boolean {
 }
 
 /**
- * Whether the command does nothing but `git push …` and the PR command, in
- * its own text: every part between `;`, `&&`, `||`, `|`, `&` and new lines
- * is one of them, none runs an unquoted substitution, and one is the PR.
- * Text in quotes or heredocs (`--body "$(cat <<'EOF' … EOF)"`) is fine, as
- * long as no substitution in it moves HEAD before gh runs.
+ * Whether the command does nothing but `git push …` and the PR command, on
+ * one line with no tab: in its own text, every part between `;`, `&&`, `||`,
+ * `|` and `&` is one of them, none runs an unquoted substitution, and one is
+ * the PR. Text in quotes (`--body "$(cat body.md)"`) is fine, as long as no
+ * substitution in it moves HEAD before gh runs; a heredoc spans lines, so a
+ * long body goes through `--body-file`.
  */
 export function isPlainPrCreate(command: string): boolean {
   const [text = ""] = commandTexts(command);
@@ -194,9 +195,12 @@ export function isPlainPrCreate(command: string): boolean {
   );
 }
 
-/** Whether the command spans several lines or contains a tab. */
+/**
+ * Whether the command spans several lines or contains a tab or any other
+ * white space than a plain space (a vertical tab, a no-break space…).
+ */
 export function hasLineBreakOrTab(command: string): boolean {
-  return /[\t\n\r]/.test(command);
+  return /[^\S ]/.test(command);
 }
 
 /** Whether the command runs a git command that moves HEAD (for the message). */
