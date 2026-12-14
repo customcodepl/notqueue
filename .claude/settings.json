@@ -7,7 +7,10 @@
       "Bash(gh * pr create *)",
       "Bash(gh * pr new *)",
       "Bash(gh pr merge *)",
-      "Bash(gh * pr merge *)"
+      "Bash(gh * pr merge *)",
+      "Bash(*gh *pr *create*)",
+      "Bash(*gh *pr *new*)",
+      "Bash(*gh *pr *merge*)"
     ],
     "deny": [
       "Bash(git push --force *)",
