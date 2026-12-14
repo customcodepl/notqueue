@@ -24,18 +24,41 @@ export function stripQueryParams(text: string): string {
   return at === -1 ? text : text.slice(0, at);
 }
 
-// Logged arguments arrive normalized: an Error becomes { message, name,
-// stack }, and the stack starts with the message.
+// Logged arguments arrive as they were passed to console, before the SDK
+// normalizes them: a DrizzleQueryError keeps its own `query`, `params` and
+// `cause` (a pg error, whose `detail` repeats the values).
 const MAX_DEPTH = 5;
+
+function isPlainObject(value: object): boolean {
+  const prototype: unknown = Object.getPrototypeOf(value);
+  return prototype === Object.prototype || prototype === null;
+}
 
 function stripQueryParamsDeep(value: unknown, depth = 0): unknown {
   if (typeof value === "string") return stripQueryParams(value);
   if (depth >= MAX_DEPTH || value === null || typeof value !== "object") {
     return value;
   }
+  // An error keeps only its name, message, stack and cause: any other own
+  // field may hold the row's data.
+  if (value instanceof Error) {
+    return {
+      name: value.name,
+      message: stripQueryParams(value.message),
+      ...(value.stack === undefined
+        ? {}
+        : { stack: stripQueryParams(value.stack) }),
+      ...(value.cause === undefined
+        ? {}
+        : { cause: stripQueryParamsDeep(value.cause, depth + 1) }),
+    };
+  }
   if (Array.isArray(value)) {
     return value.map((item) => stripQueryParamsDeep(item, depth + 1));
   }
+  // Other class instances (Map, Event…) keep their prototype for the SDK's
+  // serializer.
+  if (!isPlainObject(value)) return value;
   return Object.fromEntries(
     Object.entries(value).map(([key, item]) => [
       key,

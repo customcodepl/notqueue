@@ -170,6 +170,43 @@ describe("scrubEvent", () => {
 });
 
 describe("scrubBreadcrumb", () => {
+  it("keeps only the stripped name, message, stack and cause of a logged DrizzleQueryError", () => {
+    const email = "jan@example.com";
+    const cause = Object.assign(
+      new Error('duplicate key value violates unique constraint "x"'),
+      { code: "23505", detail: `Key (email)=(${email}) already exists.` },
+    );
+    const error = new DrizzleQueryError(
+      "insert into invitations values ($1)",
+      [email],
+      cause,
+    );
+
+    const crumb = scrubBreadcrumb({
+      category: "console",
+      data: { arguments: [error, { nested: { error } }] },
+    });
+
+    expect(JSON.stringify(crumb)).not.toContain(email);
+    expect(crumb.data?.arguments?.[0]).toEqual({
+      name: "Error",
+      message: "Failed query: insert into invitations values ($1)",
+      stack: "Error: Failed query: insert into invitations values ($1)",
+      cause: {
+        name: "Error",
+        message: 'duplicate key value violates unique constraint "x"',
+        stack: expect.any(String),
+      },
+    });
+  });
+
+  it("keeps other class instances as they are", () => {
+    const map = new Map([["k", 1]]);
+    const crumb = scrubBreadcrumb({ data: { arguments: [map] } });
+
+    expect(crumb.data?.arguments?.[0]).toBe(map);
+  });
+
   it("ignores non-string URL fields", () => {
     const crumb = { data: { url: 42, status_code: 500 } };
 
