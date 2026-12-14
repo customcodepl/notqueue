@@ -58,6 +58,12 @@ export type RevokeInvitation = (
 
 export function createInvitation(deps: InvitationDeps): CreateInvitation {
   return async (userId, orgId, { inviteUrl, ...input }) => {
+    // Who may invite is checked before the auth provider is asked about the
+    // address (a network call, outside any transaction), and again below.
+    await deps.tenants.runAs(userId, orgId, (ctx) => {
+      requirePermission(ctx.actor, "staff.manage");
+      return Promise.resolve();
+    });
     const prepared = await prepareInvitation(deps.admin, input);
     return deps.tenants.runAs(userId, orgId, (ctx) => {
       requirePermission(ctx.actor, "staff.manage");

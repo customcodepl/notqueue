@@ -1,5 +1,6 @@
 import { and, asc, eq, gt, sql } from "drizzle-orm";
 
+import { InvitationPendingError } from "@/application/invitations/errors";
 import type { InvitationRepository } from "@/application/ports/tenant-unit-of-work";
 import { parseUserId } from "@/core/auth/identity";
 import { isRole } from "@/core/authz/role";
@@ -11,10 +12,13 @@ import {
 } from "@/core/invitations/invitation";
 import { parseOrgId, parseVenueId, type OrgId } from "@/core/tenancy/ids";
 
+import { pgErrorCode } from "./pg-errors";
 import { invitations, invitationVenues } from "./schema";
 import type { Tx } from "./transaction";
 
 type Row = typeof invitations.$inferSelect;
+
+const UNIQUE_VIOLATION = "23505";
 
 /**
  * The tenant transaction's invitations (ADR-0036). RLS limits every query
@@ -82,6 +86,15 @@ export function drizzleInvitationRepository(
       return new Date(rows[0]!.now);
     },
 
+    // A transaction-level advisory lock: no table privilege needed, released
+    // at commit or rollback. The key is the organization's, in a namespace
+    // of its own.
+    async lockOpenInvitations() {
+      await tx.execute(
+        sql`select pg_advisory_xact_lock(hashtextextended(${`invitations:${orgId}`}, 0))`,
+      );
+    },
+
     async countOpen() {
       const [row] = await tx
         .select({ count: sql<number>`count(*)::int` })
@@ -133,18 +146,29 @@ export function drizzleInvitationRepository(
       ),
 
     async create({ terms, tokenHash, invitedBy }) {
-      const [row] = await tx
-        .insert(invitations)
-        .values({
-          orgId,
-          email: terms.email,
-          role: terms.role,
-          venueScope: terms.venueScope.kind,
-          locale: terms.locale,
-          tokenHash,
-          invitedBy,
-        })
-        .returning();
+      let row: Row | undefined;
+      try {
+        [row] = await tx
+          .insert(invitations)
+          .values({
+            orgId,
+            email: terms.email,
+            role: terms.role,
+            venueScope: terms.venueScope.kind,
+            locale: terms.locale,
+            tokenHash,
+            invitedBy,
+          })
+          .returning();
+      } catch (error) {
+        // invitations_pending_email_idx: a pending invitation for the
+        // address exists (a caller that skipped lockOpenInvitations). The
+        // transaction is aborted either way.
+        if (pgErrorCode(error) === UNIQUE_VIOLATION) {
+          throw new InvitationPendingError();
+        }
+        throw error;
+      }
       if (terms.venueScope.kind === "selected") {
         await tx.insert(invitationVenues).values(
           [...terms.venueScope.venueIds].map((venueId) => ({

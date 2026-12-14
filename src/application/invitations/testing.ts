@@ -61,6 +61,10 @@ export interface FakeTenants {
   now: Date;
   /** The organization's status; suspend it to test ADR-0041. */
   orgStatus: RecordStatus;
+  /** How many times the invitation lock was taken. */
+  locks: number;
+  /** Pending-address or cap checks made without the lock held. */
+  unlockedChecks: number;
 }
 
 const hex = (bytes: Uint8Array) => Buffer.from(bytes).toString("hex");
@@ -77,6 +81,13 @@ export function fakeTenants(): FakeTenants {
     events: [],
     now: new Date("2026-12-10T10:00:00Z"),
     orgStatus: "active",
+    locks: 0,
+    unlockedChecks: 0,
+  };
+  // Whether the current fake transaction holds the invitation lock.
+  let locked = false;
+  const checked = () => {
+    if (!locked) state.unlockedChecks += 1;
   };
   const expiry = () => new Date(state.now.getTime() + 7 * DAY_MS);
   const find = (predicate: (row: StoredInvitation) => boolean) =>
@@ -90,16 +101,25 @@ export function fakeTenants(): FakeTenants {
 
   const invitations: InvitationRepository = {
     now: () => Promise.resolve(state.now),
-    countOpen: () =>
-      Promise.resolve(
+    lockOpenInvitations: () => {
+      state.locks += 1;
+      locked = true;
+      return Promise.resolve();
+    },
+    countOpen: () => {
+      checked();
+      return Promise.resolve(
         state.invitations.filter(
           (row) => row.status === "pending" && row.expiresAt > state.now,
         ).length,
-      ),
-    findPendingByEmail: (email) =>
-      Promise.resolve(
+      );
+    },
+    findPendingByEmail: (email) => {
+      checked();
+      return Promise.resolve(
         find((row) => row.email === email && row.status === "pending"),
-      ),
+      );
+    },
     listPending: () =>
       Promise.resolve(
         state.invitations.filter((row) => row.status === "pending"),
@@ -188,6 +208,7 @@ export function fakeTenants(): FakeTenants {
       audit: [...state.audit],
       events: [...state.events],
     };
+    locked = false;
     try {
       return await fn();
     } catch (error) {

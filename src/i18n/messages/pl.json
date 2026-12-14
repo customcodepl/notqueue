@@ -158,6 +158,8 @@
     "resend": "Wyślij ponownie",
     "resent": "Ponownie wysłano zaproszenie na adres {email}.",
     "revoke": "Wycofaj",
+    "resendLabel": "Wyślij ponownie zaproszenie do {email}",
+    "revokeLabel": "Wycofaj zaproszenie dla {email}",
     "revoked": "Wycofano zaproszenie dla {email}.",
     "invalidField": {
       "invalid_email": "Wpisz poprawny adres e-mail.",
@@ -221,6 +223,8 @@
     "resend": "Wyślij ponownie",
     "resent": "Ponownie wysłano zaproszenie na adres {email}.",
     "revoke": "Wycofaj",
+    "resendLabel": "Wyślij ponownie zaproszenie do {email}",
+    "revokeLabel": "Wycofaj zaproszenie dla {email}",
     "revoked": "Wycofano zaproszenie dla {email}.",
     "fieldErrors": {
       "blank": "To pole jest wymagane.",

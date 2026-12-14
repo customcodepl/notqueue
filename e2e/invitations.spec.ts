@@ -165,7 +165,15 @@ test.describe("with an email", { tag: "@local" }, () => {
       .getByRole("region", { name: "Oczekujące zaproszenia" })
       .getByRole("listitem")
       .filter({ hasText: email });
-    await item.getByRole("button", { name: "Wycofaj" }).click();
+    // Each row's buttons name the address (F-AUTH-INVITES, deviation).
+    await expect(
+      item.getByRole("button", {
+        name: `Wyślij ponownie zaproszenie do ${email}`,
+      }),
+    ).toBeVisible();
+    await item
+      .getByRole("button", { name: `Wycofaj zaproszenie dla ${email}` })
+      .click();
     await expect(page.getByRole("status")).toHaveText(
       `Wycofano zaproszenie dla ${email}.`,
     );

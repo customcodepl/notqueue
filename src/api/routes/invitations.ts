@@ -211,7 +211,7 @@ export const resendInvitationRoute = defineRoute("tenant", {
   path: "/orgs/{orgId}/invitations/{invitationId}/resend",
   summary: "Resend an invitation",
   description:
-    "Emails a new link and gives the invitation 7 more days; the old link stops working. Works on an expired invitation too. Permission `staff.manage`.",
+    "Emails a new link and gives the invitation 7 more days; the old link stops working. Works on an expired invitation too, which then counts towards the 50 open invitations again. Permission `staff.manage`.",
   middleware: [requireAuth] as const,
   request: { params: InvitationParams },
   responses: {
@@ -222,6 +222,9 @@ export const resendInvitationRoute = defineRoute("tenant", {
     401: problemResponse("Not signed in (`unauthenticated`)"),
     403: problemResponse(FORBIDDEN),
     ...invitationStateErrors,
+    409: problemResponse(
+      "The invitation has expired and 50 are open already (`invitation_limit_reached`)",
+    ),
     503: emailErrors[503],
   },
 });

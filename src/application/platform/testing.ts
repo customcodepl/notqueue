@@ -146,6 +146,7 @@ export function fakePlatform(): FakePlatform {
       },
       invitations: {
         now: () => Promise.resolve(fake.now),
+        lockOpenInvitations: () => Promise.resolve(),
         countOpen: () =>
           Promise.resolve(
             mine().filter(

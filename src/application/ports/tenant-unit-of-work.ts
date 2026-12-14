@@ -28,6 +28,12 @@ export interface VenueRepository {
 export interface InvitationRepository {
   /** The transaction's time (`now()`), which expiry is compared with. */
   now(): Promise<Date>;
+  /**
+   * Holds the organization's invitation lock until the transaction ends.
+   * Creating an invitation and reopening an expired one take it first, so
+   * the pending-address check and the open-invitation cap can't race.
+   */
+  lockOpenInvitations(): Promise<void>;
   /** Pending invitations that haven't expired. */
   countOpen(): Promise<number>;
   /** The pending invitation (expired or not) for a normalized address. */

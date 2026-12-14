@@ -1670,7 +1670,7 @@
     "/api/v1/orgs/{orgId}/invitations/{invitationId}/resend": {
       "post": {
         "summary": "Resend an invitation",
-        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working. Works on an expired invitation too. Permission `staff.manage`.",
+        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working. Works on an expired invitation too, which then counts towards the 50 open invitations again. Permission `staff.manage`.",
         "x-access": "tenant",
         "parameters": [
           {
@@ -1731,6 +1731,16 @@
           },
           "404": {
             "description": "No such invitation in the organization (`invitation_not_found`). Not a member of the organization (`not_found`); a member without `staff.manage` gets 403 `forbidden`",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invitation has expired and 50 are open already (`invitation_limit_reached`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2532,7 +2542,7 @@
     "/api/v1/platform/organizations/{orgId}/invitations/{invitationId}/resend": {
       "post": {
         "summary": "Resend an invitation of the organization",
-        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working.",
+        "description": "Emails a new link and gives the invitation 7 more days; the old link stops working. An expired invitation then counts towards the 50 open invitations again.",
         "x-access": "platform",
         "parameters": [
           {
@@ -2583,6 +2593,16 @@
           },
           "404": {
             "description": "Not a platform admin, or no such organization, venue or invitation (`not_found`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The invitation has expired and 50 are open already (`invitation_limit_reached`)",
             "content": {
               "application/problem+json": {
                 "schema": {

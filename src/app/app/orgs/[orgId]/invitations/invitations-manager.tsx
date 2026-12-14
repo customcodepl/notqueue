@@ -232,6 +232,7 @@ export function InvitationsManager({
                     type="button"
                     disabled={disabled}
                     onClick={() => void resend(invitation)}
+                    aria-label={t("resendLabel", { email: invitation.email })}
                   >
                     {t("resend")}
                   </button>
@@ -239,6 +240,7 @@ export function InvitationsManager({
                     type="button"
                     disabled={disabled}
                     onClick={() => void revoke(invitation)}
+                    aria-label={t("revokeLabel", { email: invitation.email })}
                   >
                     {t("revoke")}
                   </button>
