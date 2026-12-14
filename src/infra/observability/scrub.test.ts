@@ -1,7 +1,13 @@
 import type { ErrorEvent } from "@sentry/nextjs";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import { describe, expect, it } from "vitest";
 
-import { scrubBreadcrumb, scrubEvent, stripUrl } from "./scrub";
+import {
+  scrubBreadcrumb,
+  scrubEvent,
+  stripQueryParams,
+  stripUrl,
+} from "./scrub";
 
 describe("stripUrl", () => {
   it("drops the query string and fragment", () => {
@@ -13,6 +19,27 @@ describe("stripUrl", () => {
 
   it("keeps a URL without query or fragment", () => {
     expect(stripUrl("https://app.test/")).toBe("https://app.test/");
+  });
+});
+
+describe("stripQueryParams", () => {
+  const query = 'insert into "invitations" ("email", "name") values ($1, $2)';
+
+  it("drops the parameter values of Drizzle's failed-query message", () => {
+    const error = new DrizzleQueryError(
+      query,
+      ["jan@example.com", "Jan Kowalski"],
+      new Error("duplicate key value violates unique constraint"),
+    );
+
+    const stripped = stripQueryParams(error.message);
+
+    expect(stripped).toBe(`Failed query: ${query}`);
+    expect(stripped).not.toMatch(/jan@example\.com|Kowalski/);
+  });
+
+  it("keeps a message without parameters", () => {
+    expect(stripQueryParams("boom")).toBe("boom");
   });
 });
 
@@ -82,6 +109,50 @@ describe("scrubEvent", () => {
 
     expect(scrubbed.message).toBe("boom");
     expect(scrubbed.exception).toEqual(event.exception);
+  });
+
+  it("drops query parameters from every error of the cause chain and the message", () => {
+    const failed = `Failed query: select 1 where email = $1\nparams: jan@example.com`;
+    const scrubbed = scrubEvent({
+      type: undefined,
+      message: failed,
+      exception: {
+        values: [
+          { type: "error", value: "connection reset" },
+          { type: "DrizzleQueryError", value: failed },
+          { type: "Error" },
+        ],
+      },
+      breadcrumbs: [
+        {
+          category: "console",
+          message: failed,
+          data: {
+            arguments: [
+              failed,
+              42,
+              { message: failed, name: "Error", stack: `Error: ${failed}` },
+            ],
+            logger: "console",
+          },
+        },
+      ],
+    });
+
+    expect(JSON.stringify(scrubbed)).not.toContain("jan@example.com");
+    expect(scrubbed.exception?.values?.[1]?.value).toBe(
+      "Failed query: select 1 where email = $1",
+    );
+    expect(scrubbed.exception?.values?.[0]?.value).toBe("connection reset");
+    expect(scrubbed.breadcrumbs?.[0]?.data?.arguments).toEqual([
+      "Failed query: select 1 where email = $1",
+      42,
+      {
+        message: "Failed query: select 1 where email = $1",
+        name: "Error",
+        stack: "Error: Failed query: select 1 where email = $1",
+      },
+    ]);
   });
 
   it("does not mutate the original event", () => {
