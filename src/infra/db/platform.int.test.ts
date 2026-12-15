@@ -295,17 +295,17 @@ describe("the operator use cases on the database", () => {
     const slug = `int-${randomUUID().slice(0, 8)}`;
     const first = await createTenant(deps())(operator, input(slug));
     createdOrgIds.push(first.orgId);
-    const before = await db
-      .select({ id: organizations.id })
-      .from(organizations);
+    // A name of its own: other test files create organizations at the same
+    // time, so counting every organization would race with them.
+    const name = `Second ${slug}`;
     await expect(
-      createTenant(deps())(operator, {
-        ...input(slug),
-        name: "Second",
-      }),
+      createTenant(deps())(operator, { ...input(slug), name }),
     ).rejects.toThrow(VenueSlugTakenError);
-    const after = await db.select({ id: organizations.id }).from(organizations);
-    expect(after.length).toBe(before.length);
+    const left = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(eq(organizations.name, name));
+    expect(left).toEqual([]);
   });
 
   it("suspend an organization and a venue, and change retention days", async () => {
