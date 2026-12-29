@@ -246,4 +246,4 @@ All recommendations were accepted, including the CLAUDE.md and README edit for t
     Alternative: keep the console as plain as it is and restyle only the sign-in and invitation screens (less work; ROADMAP HP-1 lists the restyled console).
 
 ## Deviations
-_To be filled in after implementation._
+1. **The brand label color is fixed per mode, not the better of two (decision 8).** With "white or dark `fg`, whichever contrasts more", the mockup's amber `#F59E0B` in light mode was darkened only to 3:1 against the page and got dark text, unlike the approved mockup (white on a darker amber). `adjustAccent` now uses `on-primary` from DESIGN.md §3.2: white in light mode, the dark `fg` in dark mode, and moves the accent until that label reaches 4.5:1. `#F59E0B` becomes `#a66900` with white (4.5:1), the same hue; the mockup's `#B45309` was Tailwind's amber-700, slightly redder. Dark mode keeps `#F59E0B` with dark text, as in the mockup.
