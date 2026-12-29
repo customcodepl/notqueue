@@ -22,7 +22,7 @@ export async function PageShell({
 }) {
   const t = await getTranslations("shell");
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="flex min-h-dvh flex-col wrap-break-word">
       <a
         href="#main"
         className="sr-only rounded-sm bg-surface p-4 text-body-strong text-fg focus:not-sr-only focus:absolute focus:top-2 focus:left-2"
