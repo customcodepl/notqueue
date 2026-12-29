@@ -1,6 +1,6 @@
 # Design
 
-> Status: **decisions made (2026-11-19); mockups approved (2026-11-20).** Each section states its **Decision**; the options not picked are kept as a short "Considered" note. F-DESIGN-SYSTEM puts the tokens in §3.2 into code.
+> Status: **decisions made (2026-11-19); mockups approved (2026-11-20).** Each section states its **Decision**; the options not picked are kept as a short "Considered" note. F-DESIGN-SYSTEM put the tokens in §3.2 into code (2026-12-29): `src/app/globals.css` and the components in `src/ui/`.
 
 This document is the reference for every UI stage. The baseline definition of done in [ROADMAP.md](ROADMAP.md) requires each stage to match it.
 
@@ -237,5 +237,5 @@ Hi-fi variants (F-DESIGN-MOCKUPS decision 4):
 | 2026-11-19 | 7. Text expansion | Flexible layouts + pseudo-locale | |
 | 2026-11-19 | 8. Mockups | Low-fi sketches → hi-fi in a design tool, product brand in parallel; owner approves after a user test | ROADMAP question 14 |
 | 2026-11-19 | 2, 3.2 Product brand | Direction B, warm signal; "notqueue" final | ROADMAP question 15; F-DESIGN-MOCKUPS |
-| 2026-12-29 | 1. Surfaces | Core Web Vitals targets (LCP, INP, CLS) for every surface; customer JS budget 250 KB; lab check in CI | ADR-0043; F-DESIGN-SYSTEM |
 | 2026-11-20 | 8. Mockups | **Approved** by the product owner after the user test: [hi-fi mockups](https://claude.ai/artifact/VVwQpFVRfcrK9xxbyjLEiU) version 13, [design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1) version 2; token values in §3.2 | F-DESIGN-MOCKUPS |
+| 2026-12-29 | 1. Surfaces | Core Web Vitals targets (LCP, INP, CLS) for every surface; customer JS budget 250 KB; lab check in CI | ADR-0043; F-DESIGN-SYSTEM |

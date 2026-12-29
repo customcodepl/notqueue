@@ -89,6 +89,7 @@ Integration tests (`*.int.test.ts`) run on real Postgres with RLS in the local s
 - **Audit log.** Admin actions record an entry through `ctx.audit` in the same `runAs` transaction. `PlatformUnitOfWork.run(actor, fn)` takes an operator or system actor, and the work must record at least one entry, reads of tenant data included, or it rolls back with `UnauditedPlatformWorkError` ([ADR-0034](docs/adr/0034-append-only-audit-log-written-in-the-action-transaction.md), [ADR-0035](docs/adr/0035-every-platform-transaction-is-audited.md)). An operator actor who isn't in `app.platform_admins` is refused inside the transaction, before `fn` runs, with `NotAPlatformAdminError` (404 from the API, [ADR-0039](docs/adr/0039-platform-admins-and-platform-access-class.md)).
 - **Business logic lives in the API layer.**
   - Layers: `core` (pure domain) → `application` (use cases) → `infra` → `api` / `app`.
+  - `src/ui/` holds the design system (tokens in `src/app/globals.css`, base components); it imports only `core` and `i18n`, and only `app` imports it.
   - `src/server/` is the composition root: the only place that wires `infra` into use cases and the API; only Next.js entry points import it ([ADR-0015](docs/adr/0015-composition-root.md)).
   - Clients never query Supabase directly. All client mutations go through `/api/v1`.
   - Server Components may call `application/` with the same auth context, through the use cases wired in `src/server/use-cases.ts` and shared with the API, so they get the same authorization checks ([ADR-0032](docs/adr/0032-authorization-model.md)).

@@ -57,6 +57,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
   - Tables live in a schema (`app`) that is not exposed through Supabase's Data API.
 - **API layer.** All business logic lives in our own versioned REST API (`/api/v1`). Clients never query Supabase directly. See [ADR-0004](docs/adr/0004-business-logic-in-own-api.md).
   - The layering is `core` (pure domain) → `application` (use cases) → `infra` (DB, realtime, channels) → `api` / `app` (HTTP, UI).
+  - The design system lives in `src/ui/`: base components on the DESIGN.md tokens, which only `app` uses ([F-DESIGN-SYSTEM](docs/features/F-DESIGN-SYSTEM/plan.md)).
   - A composition root (`src/server/`) creates the `infra` adapters and hands them to the use cases and the API, so `api` and `app` never import `infra` ([ADR-0015](docs/adr/0015-composition-root.md)).
   - The web UI uses the same API that native apps and integrations will use.
 - **Authentication.** Staff, admins and the operator have individual Supabase Auth accounts: email and password, or a one-time email link; a forgotten password is reset by email link ([F-AUTH-LOGIN](docs/features/F-AUTH-LOGIN/plan.md)).
