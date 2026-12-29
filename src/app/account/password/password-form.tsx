@@ -1,7 +1,6 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -10,6 +9,11 @@ import {
   PASSWORD_MIN_LENGTH,
   type PasswordProblem,
 } from "@/core/auth/password-policy";
+
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { Alert, LiveMessage } from "@/ui/surface";
+import { TextLink } from "@/ui/text-link";
 
 import { callApi, errorMessageCode } from "../../_auth/api-client";
 import { useHydrated } from "../../_auth/use-hydrated";
@@ -75,8 +79,10 @@ export function PasswordForm({ signInPath }: { signInPath: string }) {
   if (saved) {
     return (
       <div className="flex flex-col gap-4">
-        <p role="status">{t("saved")}</p>
-        <Link href="/app">{t("continue")}</Link>
+        <Alert tone="success">{t("saved")}</Alert>
+        <TextLink href="/app" className="self-start">
+          {t("continue")}
+        </TextLink>
       </div>
     );
   }
@@ -95,9 +101,9 @@ export function PasswordForm({ signInPath }: { signInPath: string }) {
       className="flex flex-col gap-4"
       aria-busy={busy}
     >
-      <label className="flex flex-col gap-1">
+      <label className="flex flex-col gap-2 text-body-strong text-fg">
         {t("newPassword")}
-        <input
+        <Input
           name="password"
           type="password"
           autoComplete="new-password"
@@ -107,13 +113,15 @@ export function PasswordForm({ signInPath }: { signInPath: string }) {
           aria-invalid={message?.kind === "problem" || undefined}
         />
       </label>
-      <p id="password-hint">{t("hint", { min: PASSWORD_MIN_LENGTH })}</p>
-      <p id="password-error" role="alert">
-        {text}
+      <p id="password-hint" className="text-small text-muted">
+        {t("hint", { min: PASSWORD_MIN_LENGTH })}
       </p>
-      <button type="submit" disabled={busy || !hydrated}>
+      <LiveMessage id="password-error" role="alert" tone="error">
+        {text}
+      </LiveMessage>
+      <Button type="submit" disabled={busy || !hydrated}>
         {t("submit")}
-      </button>
+      </Button>
     </form>
   );
 }

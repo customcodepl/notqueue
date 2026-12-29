@@ -1,7 +1,6 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
@@ -16,6 +15,11 @@ import {
   type LocalizedText,
 } from "@/core/i18n/localized-text";
 import { parseInvitationLinkFragment } from "@/core/invitations/token";
+
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { Alert, Card, LiveMessage } from "@/ui/surface";
+import { TextLink } from "@/ui/text-link";
 
 import {
   callApi,
@@ -106,7 +110,13 @@ export function InviteFlow({
   }, [link]);
 
   if (link === null) return <Final text={t("missingLink")} />;
-  if (!link || !loaded) return <p role="status">{t("loading")}</p>;
+  if (!link || !loaded) {
+    return (
+      <p role="status" className="text-body text-muted">
+        {t("loading")}
+      </p>
+    );
+  }
   if (loaded.kind === "failed") return <Failed code={loaded.code} />;
   return (
     <Ready link={link} preview={loaded.preview} signedInEmail={signedInEmail} />
@@ -117,8 +127,10 @@ function Final({ text }: { text: string }) {
   const t = useTranslations("invite");
   return (
     <div className="flex flex-col gap-4">
-      <p role="alert">{text}</p>
-      <Link href="/app">{t("goToApp")}</Link>
+      <Alert tone="error">{text}</Alert>
+      <TextLink href="/app" className="self-start">
+        {t("goToApp")}
+      </TextLink>
     </div>
   );
 }
@@ -219,14 +231,14 @@ function Ready({
   if (final) return <Failed code={final} />;
 
   const details = (
-    <section className="flex flex-col gap-2">
-      <p>
+    <section className="flex flex-col gap-2 text-body text-fg">
+      <p className="text-body-strong">
         {t("invitedTo", {
           organization: preview.organizationName,
           role: preview.role,
         })}
       </p>
-      <p>{t("forEmail", { email: preview.email })}</p>
+      <p className="text-muted">{t("forEmail", { email: preview.email })}</p>
       {preview.venueNames.length === 0 ? (
         <p>{t("allVenues")}</p>
       ) : (
@@ -246,19 +258,19 @@ function Ready({
 
   if (signedInEmail !== null && !signedInAsInvitee) {
     return (
-      <div className="flex flex-col gap-4">
+      <Card>
         {details}
-        <p role="alert">
+        <Alert tone="error">
           {t("mismatch", { current: signedInEmail, invited: preview.email })}
-        </p>
-        <button
-          type="button"
+        </Alert>
+        <Button
+          variant="secondary"
           disabled={busy || !hydrated}
           onClick={() => void signOut()}
         >
           {t("signOut")}
-        </button>
-      </div>
+        </Button>
+      </Card>
     );
   }
 
@@ -272,7 +284,7 @@ function Ready({
   const newAccount = needsPassword && !preview.accountExists;
 
   return (
-    <div className="flex flex-col gap-4">
+    <Card>
       {details}
       <form
         // POST, so a submit before hydration never puts the password in a URL.
@@ -282,7 +294,7 @@ function Ready({
         aria-busy={busy}
         aria-labelledby="invite-action"
       >
-        <h2 id="invite-action">
+        <h2 id="invite-action" className="text-title text-fg">
           {signedInAsInvitee
             ? t("acceptSignedIn", { email: preview.email })
             : newAccount
@@ -291,7 +303,7 @@ function Ready({
         </h2>
         {needsPassword && (
           <>
-            <p id="invite-hint">
+            <p id="invite-hint" className="text-body text-muted">
               {newAccount
                 ? t("newAccountHint", { email: preview.email })
                 : t("signInHint", { email: preview.email })}
@@ -305,9 +317,9 @@ function Ready({
               readOnly
               hidden
             />
-            <label className="flex flex-col gap-1">
+            <label className="flex flex-col gap-2 text-body-strong text-fg">
               {t("password")}
-              <input
+              <Input
                 name="password"
                 type="password"
                 autoComplete={newAccount ? "new-password" : "current-password"}
@@ -318,19 +330,19 @@ function Ready({
               />
             </label>
             {newAccount && (
-              <p id="invite-password-hint">
+              <p id="invite-password-hint" className="text-small text-muted">
                 {t("passwordHint", { min: PASSWORD_MIN_LENGTH })}
               </p>
             )}
           </>
         )}
-        <p id={ERROR_ID} role="alert">
+        <LiveMessage id={ERROR_ID} role="alert" tone="error">
           {text}
-        </p>
-        <button type="submit" disabled={busy || !hydrated}>
+        </LiveMessage>
+        <Button type="submit" disabled={busy || !hydrated}>
           {t("accept")}
-        </button>
+        </Button>
       </form>
-    </div>
+    </Card>
   );
 }

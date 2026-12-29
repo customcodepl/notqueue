@@ -6,6 +6,9 @@ import { useEffect, useState } from "react";
 
 import type { Locale } from "@/core/i18n/locale";
 import { LOCALE_COOKIE, resolveRequestLocale } from "@/i18n/locale";
+import { Button } from "@/ui/button";
+
+import "./globals.css";
 
 interface Texts {
   locale: Locale;
@@ -56,12 +59,12 @@ export default function GlobalError({
     <html lang={texts?.locale}>
       <body>
         {texts && (
-          <>
-            <h1>{texts.heading}</h1>
-            <button type="button" onClick={reset}>
+          <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-12">
+            <h1 className="text-h1">{texts.heading}</h1>
+            <Button className="self-start" onClick={reset}>
               {texts.retry}
-            </button>
-          </>
+            </Button>
+          </main>
         )}
       </body>
     </html>

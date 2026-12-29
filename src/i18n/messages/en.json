@@ -45,7 +45,8 @@
   },
   "shell": {
     "skipToContent": "Skip to content",
-    "home": "notqueue, home"
+    "home": "notqueue, home",
+    "signOut": "Sign out"
   },
   "login": {
     "title": "Sign in",
@@ -88,7 +89,6 @@
     "title": "Home",
     "signedInAs": "Signed in as {email}",
     "changePassword": "Change password",
-    "signOut": "Sign out",
     "organizations": "Your organizations",
     "noOrganizations": "You don't have access to any organization yet. Ask an administrator to invite you.",
     "role": "Role: {role, select, admin {Administrator} staff {Staff} other {{role}}}",

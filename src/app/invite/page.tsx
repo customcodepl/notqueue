@@ -5,13 +5,14 @@ import { redirect } from "next/navigation";
 
 import { getAuthContext } from "@/server/session";
 
-import { LocaleSwitcher } from "../locale-switcher";
+import { PageShell } from "@/ui/page-shell";
+
+import { ShellActions } from "../_shell/shell-actions";
 import { InviteFlow } from "./invite-flow";
 
 // Accepting an invitation (F-AUTH-INVITES). The organization and the token
 // are in the link's fragment, which never reaches the server (ADR-0036), so
 // the page itself renders only who is signed in; the client does the rest.
-// Stage 1 screen, unstyled until F-DESIGN-SYSTEM.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("invite");
@@ -23,11 +24,11 @@ export default async function InvitePage() {
   // Browsers keep the fragment across redirects, so the link survives this.
   if (auth.status === "expired") redirect("/api/v1/auth/refresh?next=/invite");
   const t = await getTranslations("invite");
-  const { invite, errors, localeSwitcher } = await getMessages();
+  const { invite, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <h1>{t("title")}</h1>
+    <PageShell width="narrow" actions={<ShellActions />}>
+      <h1 className="text-h1">{t("title")}</h1>
       <NextIntlClientProvider messages={{ invite, errors }}>
         <InviteFlow
           signedInEmail={
@@ -35,9 +36,6 @@ export default async function InvitePage() {
           }
         />
       </NextIntlClientProvider>
-      <NextIntlClientProvider messages={{ localeSwitcher }}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>
-    </main>
+    </PageShell>
   );
 }

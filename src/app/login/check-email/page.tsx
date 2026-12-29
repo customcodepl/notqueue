@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, getTranslations } from "next-intl/server";
 
+import { PageShell } from "@/ui/page-shell";
+import { Card } from "@/ui/surface";
+
+import { ShellActions } from "../../_shell/shell-actions";
 import { CheckEmail } from "./check-email";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -17,11 +21,13 @@ export default async function CheckEmailPage({
   const { checkEmail, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <h1>{t("title")}</h1>
-      <NextIntlClientProvider messages={{ checkEmail, errors }}>
-        <CheckEmail kind={kind === "reset" ? "reset" : "link"} />
-      </NextIntlClientProvider>
-    </main>
+    <PageShell width="narrow" actions={<ShellActions />}>
+      <h1 className="text-h1">{t("title")}</h1>
+      <Card>
+        <NextIntlClientProvider messages={{ checkEmail, errors }}>
+          <CheckEmail kind={kind === "reset" ? "reset" : "link"} />
+        </NextIntlClientProvider>
+      </Card>
+    </PageShell>
   );
 }

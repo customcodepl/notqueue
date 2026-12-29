@@ -6,6 +6,10 @@ import { useState } from "react";
 
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 
+import { Button } from "@/ui/button";
+import { Choice, Fieldset, Input, NativeSelect } from "@/ui/input";
+import { Card, LiveMessage, StatusBadge } from "@/ui/surface";
+
 import {
   callApi,
   errorMessageCode,
@@ -121,21 +125,29 @@ export function InvitationsManager({
   const disabled = busy || !hydrated;
 
   return (
-    <div className="flex flex-col gap-6">
-      <p id={STATUS_ID} role={status?.error ? "alert" : "status"}>
-        {status?.text}
-      </p>
-      <section aria-labelledby="invite-title" className="flex flex-col gap-4">
-        <h2 id="invite-title">{t("inviteTitle")}</h2>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <LiveMessage
+          id={STATUS_ID}
+          role={status?.error ? "alert" : "status"}
+          tone={status?.error ? "error" : "success"}
+        >
+          {status?.text}
+        </LiveMessage>
+      </div>
+      <Card aria-labelledby="invite-title">
+        <h2 id="invite-title" className="text-h2">
+          {t("inviteTitle")}
+        </h2>
         <form
           method="post"
           onSubmit={(event) => void invite(event)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-6"
           aria-busy={busy}
         >
-          <label className="flex flex-col gap-1">
+          <label className="flex flex-col gap-2 text-body-strong text-fg">
             {t("email")}
-            <input
+            <Input
               name="email"
               type="email"
               inputMode="email"
@@ -144,112 +156,122 @@ export function InvitationsManager({
               maxLength={320}
             />
           </label>
-          <fieldset className="flex flex-col gap-2">
-            <legend>{t("role")}</legend>
+          <Fieldset legend={t("role")}>
             {(["staff", "admin"] as const).map((value) => (
-              <label key={value} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="role"
-                  value={value}
-                  checked={role === value}
-                  onChange={() => setRole(value)}
-                />
+              <Choice
+                key={value}
+                type="radio"
+                name="role"
+                value={value}
+                checked={role === value}
+                onChange={() => setRole(value)}
+              >
                 {t(`roles.${value}`)}
-              </label>
+              </Choice>
             ))}
-          </fieldset>
-          <fieldset
-            className="flex flex-col gap-2"
+          </Fieldset>
+          <Fieldset
+            legend={t("scope")}
             disabled={role === "admin"}
             aria-describedby="venues-hint"
+            className="disabled:opacity-60"
           >
-            <legend>{t("scope")}</legend>
-            <p id="venues-hint">{t("venuesHint")}</p>
+            <p id="venues-hint" className="text-small text-muted">
+              {t("venuesHint")}
+            </p>
             {(["all", "selected"] as const).map((value) => (
-              <label key={value} className="flex items-center gap-2">
-                <input
-                  type="radio"
-                  name="venueScope"
-                  value={value}
-                  checked={(role === "admin" ? "all" : scope) === value}
-                  onChange={() => setScope(value)}
-                />
+              <Choice
+                key={value}
+                type="radio"
+                name="venueScope"
+                value={value}
+                checked={(role === "admin" ? "all" : scope) === value}
+                onChange={() => setScope(value)}
+              >
                 {value === "all" ? t("allVenues") : t("selectedVenues")}
-              </label>
+              </Choice>
             ))}
             {role === "staff" && scope === "selected" && (
-              <ul className="flex flex-col gap-2 pl-6">
+              <ul className="flex flex-col pl-8">
                 {venues.map((venue) => (
                   <li key={venue.venueId}>
-                    <label className="flex items-center gap-2">
-                      <input
-                        type="checkbox"
-                        name="venueIds"
-                        value={venue.venueId}
-                      />
+                    <Choice
+                      type="checkbox"
+                      name="venueIds"
+                      value={venue.venueId}
+                    >
                       {venue.name}
-                    </label>
+                    </Choice>
                   </li>
                 ))}
               </ul>
             )}
-          </fieldset>
-          <label className="flex flex-col gap-1">
+          </Fieldset>
+          <label className="flex flex-col gap-2 text-body-strong text-fg">
             {t("language")}
-            <select name="locale" defaultValue={defaultLocale}>
+            <NativeSelect name="locale" defaultValue={defaultLocale}>
               {LOCALES.map((locale) => (
                 <option key={locale} value={locale}>
                   {t(`languages.${locale}`)}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </label>
-          <button type="submit" disabled={disabled}>
+          <Button type="submit" disabled={disabled}>
             {t("send")}
-          </button>
+          </Button>
         </form>
-      </section>
-      <section aria-labelledby="pending-title" className="flex flex-col gap-4">
-        <h2 id="pending-title">{t("pendingTitle")}</h2>
+      </Card>
+      <Card aria-labelledby="pending-title">
+        <h2 id="pending-title" className="text-h2">
+          {t("pendingTitle")}
+        </h2>
         {invitations.length === 0 ? (
-          <p>{t("none")}</p>
+          <p className="text-body text-muted">{t("none")}</p>
         ) : (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col">
             {invitations.map((invitation) => (
-              <li key={invitation.invitationId} className="flex flex-col gap-2">
-                <p>
-                  {t("item", {
-                    email: invitation.email,
-                    role: invitation.role,
-                  })}
-                  {" · "}
-                  {t("itemVenues", { count: invitation.venueCount })}
-                  {invitation.expired && ` · ${t("expired")}`}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
+              <li
+                key={invitation.invitationId}
+                className="flex flex-col gap-3 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0"
+              >
+                <div className="flex flex-wrap items-center gap-2 text-body">
+                  <span className="text-body-strong break-all">
+                    {t("item", {
+                      email: invitation.email,
+                      role: invitation.role,
+                    })}
+                  </span>
+                  <span className="text-muted">
+                    {t("itemVenues", { count: invitation.venueCount })}
+                  </span>
+                  {invitation.expired && (
+                    <StatusBadge tone="warning">{t("expired")}</StatusBadge>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
                     disabled={disabled}
                     onClick={() => void resend(invitation)}
                     aria-label={t("resendLabel", { email: invitation.email })}
                   >
                     {t("resend")}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
                     disabled={disabled}
                     onClick={() => void revoke(invitation)}
                     aria-label={t("revokeLabel", { email: invitation.email })}
                   >
                     {t("revoke")}
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
           </ul>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

@@ -261,31 +261,3 @@
     }
   }
 }
-
-/*
- * Stage 1 screens are unstyled until they are restyled with the ui
- * components (F-DESIGN-SYSTEM steps 7 and 8). Tailwind's preflight strips
- * borders, so keep form controls visible and at the staff target size
- * (DESIGN.md §4: ≥ 48×48 px).
- */
-@layer base {
-  input,
-  button,
-  a {
-    min-height: 3rem;
-  }
-  input,
-  button {
-    min-width: 3rem;
-    padding-inline: 0.75rem;
-    border: 1px solid currentColor;
-  }
-  a {
-    display: inline-flex;
-    align-items: center;
-    text-decoration: underline;
-  }
-  button:disabled {
-    opacity: 0.6;
-  }
-}

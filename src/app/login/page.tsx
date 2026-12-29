@@ -5,11 +5,11 @@ import { redirect } from "next/navigation";
 
 import { sanitizeNextPath } from "@/core/auth/next-path";
 import { getAuthContext } from "@/server/session";
+import { PageShell } from "@/ui/page-shell";
+import { Card } from "@/ui/surface";
 
-import { LocaleSwitcher } from "../locale-switcher";
+import { ShellActions } from "../_shell/shell-actions";
 import { LoginForm } from "./login-form";
-
-// Stage 1 screen, unstyled until F-DESIGN-SYSTEM (F-AUTH-LOGIN plan).
 
 const SIGNED_IN_PATH = "/app";
 
@@ -24,22 +24,23 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   if ((await getAuthContext()).status === "signed_in") redirect(nextPath);
 
   const t = await getTranslations("login");
-  const { login, errors, localeSwitcher } = await getMessages();
+  const { login, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <h1>{t("title")}</h1>
-      <NextIntlClientProvider messages={{ login, errors }}>
-        <LoginForm
-          nextPath={nextPath}
-          linkError={
-            error === "link_invalid" || error === "rate_limited" ? error : null
-          }
-        />
-      </NextIntlClientProvider>
-      <NextIntlClientProvider messages={{ localeSwitcher }}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>
-    </main>
+    <PageShell width="narrow" actions={<ShellActions />}>
+      <h1 className="text-h1">{t("title")}</h1>
+      <Card>
+        <NextIntlClientProvider messages={{ login, errors }}>
+          <LoginForm
+            nextPath={nextPath}
+            linkError={
+              error === "link_invalid" || error === "rate_limited"
+                ? error
+                : null
+            }
+          />
+        </NextIntlClientProvider>
+      </Card>
+    </PageShell>
   );
 }

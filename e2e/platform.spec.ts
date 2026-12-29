@@ -148,8 +148,11 @@ test.describe("onboarding", { tag: "@local" }, () => {
       );
       await tenantAdmin.reload();
       await expect(organizations.getByRole("heading", { level: 3 })).toHaveText(
-        [`${name} · Zawieszona`],
+        [name],
       );
+      await expect(
+        organizations.getByText("Zawieszona", { exact: true }),
+      ).toBeVisible();
       await expect(
         tenantAdmin.getByText(
           "Ta organizacja jest zawieszona. Skontaktuj się z zespołem notqueue, aby przywrócić dostęp.",

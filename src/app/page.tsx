@@ -1,21 +1,17 @@
-import { NextIntlClientProvider } from "next-intl";
-import { getMessages, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 
-import { LocaleSwitcher } from "./locale-switcher";
+import { PageShell } from "@/ui/page-shell";
+
+import { ShellActions } from "./_shell/shell-actions";
 
 // Placeholder page, replaced by the first real screen.
 export default async function Home() {
   const t = await getTranslations("home");
-  const { localeSwitcher } = await getMessages();
 
   return (
-    <main>
-      <h1>{t("heading")}</h1>
-      <p>{t("tagline")}</p>
-      {/* Client components get only their own namespaces. */}
-      <NextIntlClientProvider messages={{ localeSwitcher }}>
-        <LocaleSwitcher />
-      </NextIntlClientProvider>
-    </main>
+    <PageShell width="narrow" actions={<ShellActions />}>
+      <h1 className="text-h1">{t("heading")}</h1>
+      <p className="text-body text-muted">{t("tagline")}</p>
+    </PageShell>
   );
 }

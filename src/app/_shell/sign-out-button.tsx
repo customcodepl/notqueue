@@ -4,10 +4,13 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { Button } from "@/ui/button";
+import { LiveMessage } from "@/ui/surface";
+
 import { callApi, errorMessageCode } from "../_auth/api-client";
 
 export function SignOutButton() {
-  const t = useTranslations("staffHome");
+  const t = useTranslations("shell");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,11 +30,17 @@ export function SignOutButton() {
   }
 
   return (
-    <>
-      <button type="button" disabled={busy} onClick={() => void signOut()}>
+    <div className="flex flex-col gap-2">
+      <Button
+        variant="secondary"
+        disabled={busy}
+        onClick={() => void signOut()}
+      >
         {t("signOut")}
-      </button>
-      <p role="alert">{error}</p>
-    </>
+      </Button>
+      <LiveMessage role="alert" tone="error">
+        {error}
+      </LiveMessage>
+    </div>
   );
 }

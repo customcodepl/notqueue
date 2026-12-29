@@ -4,6 +4,10 @@ import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 
+import { Button } from "@/ui/button";
+import { Input } from "@/ui/input";
+import { LiveMessage } from "@/ui/surface";
+
 import { callApi, errorMessageCode } from "../_auth/api-client";
 import { useHydrated } from "../_auth/use-hydrated";
 import { type LinkKind, savePendingEmail } from "../_auth/pending-email";
@@ -99,12 +103,12 @@ export function LoginForm({
       className="flex flex-col gap-4"
       aria-busy={busy}
     >
-      <p id={ERROR_ID} role="alert">
+      <LiveMessage id={ERROR_ID} role="alert" tone="error">
         {text}
-      </p>
-      <label className="flex flex-col gap-1">
+      </LiveMessage>
+      <label className="flex flex-col gap-2 text-body-strong text-fg">
         {t("email")}
-        <input
+        <Input
           ref={emailRef}
           name="email"
           type="email"
@@ -118,9 +122,9 @@ export function LoginForm({
           }
         />
       </label>
-      <label className="flex flex-col gap-1">
+      <label className="flex flex-col gap-2 text-body-strong text-fg">
         {t("password")}
-        <input
+        <Input
           name="password"
           type="password"
           autoComplete="current-password"
@@ -130,24 +134,26 @@ export function LoginForm({
           aria-invalid={credentialsWrong || undefined}
         />
       </label>
-      <button type="submit" disabled={busy || !hydrated}>
+      <Button type="submit" disabled={busy || !hydrated}>
         {t("submit")}
-      </button>
-      <button
-        type="button"
+      </Button>
+      <Button
+        variant="ghost"
         disabled={busy || !hydrated}
         onClick={() => void sendLink("reset")}
       >
         {t("forgotPassword")}
-      </button>
-      <h2>{t("or")}</h2>
-      <button
-        type="button"
+      </Button>
+      <h2 className="flex items-center gap-3 text-small text-muted before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">
+        {t("or")}
+      </h2>
+      <Button
+        variant="secondary"
         disabled={busy || !hydrated}
         onClick={() => void sendLink("link")}
       >
         {t("sendLink")}
-      </button>
+      </Button>
     </form>
   );
 }

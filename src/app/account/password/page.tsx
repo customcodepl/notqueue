@@ -4,6 +4,10 @@ import { getMessages, getTranslations } from "next-intl/server";
 
 import { requireSignedIn } from "@/server/session";
 
+import { PageShell } from "@/ui/page-shell";
+import { Card } from "@/ui/surface";
+
+import { ShellActions } from "../../_shell/shell-actions";
 import { PasswordForm } from "./password-form";
 
 const PATH = "/account/password";
@@ -21,11 +25,19 @@ export default async function AccountPasswordPage() {
   const { accountPassword, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <h1>{t("title")}</h1>
-      <NextIntlClientProvider messages={{ accountPassword, errors }}>
-        <PasswordForm signInPath={`/login?next=${encodeURIComponent(PATH)}`} />
-      </NextIntlClientProvider>
-    </main>
+    <PageShell
+      width="narrow"
+      homeHref="/app"
+      actions={<ShellActions signedIn />}
+    >
+      <h1 className="text-h1">{t("title")}</h1>
+      <Card>
+        <NextIntlClientProvider messages={{ accountPassword, errors }}>
+          <PasswordForm
+            signInPath={`/login?next=${encodeURIComponent(PATH)}`}
+          />
+        </NextIntlClientProvider>
+      </Card>
+    </PageShell>
   );
 }

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import {
@@ -16,11 +15,15 @@ import { isUuid, parseOrgId } from "@/core/tenancy/ids";
 import { requireSignedIn } from "@/server/session";
 import { organization, pendingInvitations } from "@/server/use-cases";
 
+import { PageShell } from "@/ui/page-shell";
+import { TextLink } from "@/ui/text-link";
+
+import { ShellActions } from "../../../../_shell/shell-actions";
 import { InvitationsManager } from "./invitations-manager";
 
 // The minimal admin screen for invitations (F-AUTH-INVITES decision 6),
 // replaced by F-STAFF-MGMT. Reads through the same use cases as the API;
-// changes go through `/api/v1`. Unstyled until F-DESIGN-SYSTEM.
+// changes go through `/api/v1`.
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations("invitations");
@@ -58,9 +61,13 @@ export default async function InvitationsPage({
   const { invitations, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <Link href="/app">{t("back")}</Link>
-      <h1>{t("heading", { organization: view.organization.name })}</h1>
+    <PageShell homeHref="/app" actions={<ShellActions signedIn />}>
+      <TextLink href="/app" className="self-start text-body">
+        {t("back")}
+      </TextLink>
+      <h1 className="text-h1 break-words">
+        {t("heading", { organization: view.organization.name })}
+      </h1>
       <NextIntlClientProvider messages={{ invitations, errors }}>
         <InvitationsManager
           orgId={orgId}
@@ -80,6 +87,6 @@ export default async function InvitationsPage({
           }))}
         />
       </NextIntlClientProvider>
-    </main>
+    </PageShell>
   );
 }

@@ -6,6 +6,7 @@ import { useTransition } from "react";
 
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 import { LOCALE_COOKIE } from "@/i18n/locale";
+import { cn } from "@/ui/cn";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
@@ -28,7 +29,10 @@ export function LocaleSwitcher() {
   }
 
   return (
-    <nav aria-label={t("label")}>
+    <nav
+      aria-label={t("label")}
+      className="flex flex-wrap rounded-full border border-border-input p-1"
+    >
       {LOCALES.map((locale) => (
         <button
           key={locale}
@@ -37,6 +41,11 @@ export function LocaleSwitcher() {
           aria-current={locale === current ? "true" : undefined}
           disabled={isPending}
           onClick={() => choose(locale)}
+          className={cn(
+            "min-h-touch-staff rounded-full px-4 text-small text-fg",
+            "aria-[current=true]:bg-primary aria-[current=true]:text-on-primary",
+            "disabled:opacity-60",
+          )}
         >
           {t(`names.${locale}`)}
         </button>

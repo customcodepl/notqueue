@@ -1,13 +1,16 @@
 "use client";
 
 import { useLocale, useTranslations } from "next-intl";
-import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
 
 import {
   EMAIL_LINK_RESEND_SECONDS,
   EMAIL_LINK_VALID_MINUTES,
 } from "@/core/auth/email-link";
+
+import { Button } from "@/ui/button";
+import { LiveMessage } from "@/ui/surface";
+import { TextLink } from "@/ui/text-link";
 
 import { callApi, errorMessageCode } from "../../_auth/api-client";
 import {
@@ -35,7 +38,9 @@ export function CheckEmail({ kind: urlKind }: { kind: LinkKind }) {
   const kind = pending?.kind ?? urlKind;
 
   const [secondsLeft, setSecondsLeft] = useState(EMAIL_LINK_RESEND_SECONDS);
-  const [status, setStatus] = useState<string | null>(null);
+  const [status, setStatus] = useState<{ text: string; error: boolean } | null>(
+    null,
+  );
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -52,32 +57,42 @@ export function CheckEmail({ kind: urlKind }: { kind: LinkKind }) {
       { method: "POST", body: { email: pending.email, locale } },
     );
     setBusy(false);
-    setStatus(result.ok ? t("resent") : tErrors(errorMessageCode(result.code)));
+    setStatus(
+      result.ok
+        ? { text: t("resent"), error: false }
+        : { text: tErrors(errorMessageCode(result.code)), error: true },
+    );
     setSecondsLeft(EMAIL_LINK_RESEND_SECONDS);
   }
 
   const email = pending ? maskEmail(pending.email) : t("yourAddress");
 
   return (
-    <div className="flex flex-col gap-4">
-      <p>
+    <div className="flex flex-col gap-4 text-body">
+      <p className="text-fg">
         {kind === "link" ? t("sentLink", { email }) : t("sentReset", { email })}
       </p>
-      <p>{t("validity", { minutes: EMAIL_LINK_VALID_MINUTES })}</p>
-      <p>{t("spam")}</p>
+      <p className="text-muted">
+        {t("validity", { minutes: EMAIL_LINK_VALID_MINUTES })}
+      </p>
+      <p className="text-muted">{t("spam")}</p>
       {pending && (
-        <button
-          type="button"
+        <Button
+          variant="secondary"
           disabled={busy || secondsLeft > 0}
           onClick={() => void resend()}
         >
           {secondsLeft > 0
             ? t("resendIn", { seconds: secondsLeft })
             : t("resend")}
-        </button>
+        </Button>
       )}
-      <p role="status">{status}</p>
-      <Link href="/login">{t("back")}</Link>
+      <LiveMessage role="status" tone={status?.error ? "error" : "success"}>
+        {status?.text}
+      </LiveMessage>
+      <TextLink href="/login" className="self-start">
+        {t("back")}
+      </TextLink>
     </div>
   );
 }

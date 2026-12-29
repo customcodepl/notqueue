@@ -22,6 +22,16 @@ const ALERT_TONES = {
   info: { icon: Info, className: "border-border-input text-fg" },
 } as const;
 
+type AlertTone = keyof typeof ALERT_TONES;
+
+function alertBox(tone: AlertTone, className?: string) {
+  return cn(
+    "flex items-start gap-3 rounded-sm border-2 bg-surface p-4 text-body",
+    ALERT_TONES[tone].className,
+    className,
+  );
+}
+
 /**
  * A message with an icon and a word, never color alone. Errors are
  * `role="alert"`, the others `role="status"`, unless the caller says
@@ -33,20 +43,44 @@ export function Alert({
   children,
   role,
   ...props
-}: React.ComponentProps<"div"> & { tone: keyof typeof ALERT_TONES }) {
-  const { icon, className: toneClass } = ALERT_TONES[tone];
+}: React.ComponentProps<"div"> & { tone: AlertTone }) {
   return (
     <div
       role={role ?? (tone === "error" ? "alert" : "status")}
-      className={cn(
-        "flex items-start gap-3 rounded-sm border-2 bg-surface p-4 text-body",
-        toneClass,
-        className,
-      )}
+      className={alertBox(tone, className)}
       {...props}
     >
-      <Icon icon={icon} className="mt-1" />
+      <Icon icon={ALERT_TONES[tone].icon} className="mt-1" />
       <div className="flex min-w-0 flex-col gap-2">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * A live region that is always in the page, so screen readers announce what
+ * appears in it; it shows the message styled as an alert, and nothing when
+ * empty. Use it for results of an action on the same page.
+ */
+export function LiveMessage({
+  id,
+  role,
+  tone,
+  children,
+}: {
+  id?: string;
+  role: "alert" | "status";
+  tone: AlertTone;
+  children: React.ReactNode;
+}) {
+  const shown = children !== null && children !== undefined && children !== "";
+  return (
+    <div id={id} role={role}>
+      {shown && (
+        <div className={alertBox(tone)}>
+          <Icon icon={ALERT_TONES[tone].icon} className="mt-1" />
+          <div className="flex min-w-0 flex-col gap-2">{children}</div>
+        </div>
+      )}
     </div>
   );
 }
