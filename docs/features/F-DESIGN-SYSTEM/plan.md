@@ -251,3 +251,16 @@ All recommendations were accepted, including the CLAUDE.md and README edit for t
 3. **The font pins Inter's `opsz` axis at 14** (the text design), besides limiting `wght` to 400–800: 36 KB instead of 54 KB. The display sizes (72 and 96 px) use the text outlines, which are slightly looser than Inter Display. The subset and the command to rebuild it are in `src/ui/fonts/README.md`.
 4. **Primitive colors are plain custom properties** (`--palette-*`), not `@theme` variables, so no utility class exists for them and components can only reach the semantic tokens; the semantic tokens use `@theme inline`, so `BrandScope` can override `brand` on a subtree.
 5. **The wordmark is outlined from the full `InterVariable.ttf` of the same release, shaped with HarfBuzz** (decision 5 named the subset file and `fonttools` alone). The subset keeps the same outlines, but shaping with kerning needs HarfBuzz, and the -0.04em letter spacing comes from the design system reference's wordmark. `public/brand/README.md` records how.
+6. **`performance.spec.ts` runs `@local` only, not on previews.** The test plan ran every non-`@local` suite on the preview too. The lab numbers depend on where the browser and server run, and on a preview they'd include Vercel's network and cold starts, so the budgets would fail at random. The local production build in the E2E job is the controlled lab ADR-0043 asks for. The spec emulates a Pixel 7 in the `desktop-chromium` project, because throttling goes through the Chrome DevTools Protocol, and the other projects skip it.
+7. **The invite page's crypto polyfill is gone.** The first run of `performance.spec.ts` measured 344 KB gzip of JS on `/invite`, over the 250 KB budget: the client component imported `parseInvitationLinkFragment` from `core/invitations/token.ts`, which imports `node:crypto`, so the build shipped a browser polyfill of it (since F-AUTH-INVITES). The token type, its guard and the link fragment functions moved to `core/invitations/link.ts`, which has no Node imports; `token.ts` keeps hashing and encoding and re-exports the rest, so server code is unchanged. `/invite` now loads 208 KB.
+
+## Measured (step 10)
+`performance.spec.ts` on the local production build, Pixel 7 emulation in Chromium, slow 4G (150 ms, 1.6 Mbit/s) and 4× CPU slowdown; three runs each on 2026-12-29, all within ±30 ms:
+
+| Page | JS, gzip | LCP | CLS | Longest interaction |
+|---|---|---|---|---|
+| `/` | 206 KB | 0.57–0.58 s | 0 | ≤ 24 ms (theme switch) |
+| `/login` | 207 KB | 0.58 s | 0 | ≤ 32 ms (typing the email) |
+| `/invite` | 208 KB | 1.58–1.60 s | 0 | ≤ 16 ms (theme switch) |
+
+Budgets: JS ≤ 250 KB, LCP ≤ 2.5 s, CLS ≤ 0.1, interaction ≤ 200 ms. `/invite` paints its largest element later because the invite flow renders after hydration: it reads the link's fragment, which only the browser has (ADR-0036). `tailwind-merge` (decision 2) is in these numbers.

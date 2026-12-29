@@ -14,7 +14,7 @@ import {
   resolveLocalizedText,
   type LocalizedText,
 } from "@/core/i18n/localized-text";
-import { parseInvitationLinkFragment } from "@/core/invitations/token";
+import { parseInvitationLinkFragment } from "@/core/invitations/link";
 
 import { Button } from "@/ui/button";
 import { Input } from "@/ui/input";
