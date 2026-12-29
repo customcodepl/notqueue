@@ -10,7 +10,7 @@ Stage status: `not started` · `in progress` · `done`. A stage is `done` when a
 | Stage | Features done | Status |
 |---|---|---|
 | 0: Foundations | 8 / 8 | done |
-| 1: Tenancy, auth & operator console | 6 / 6 | in progress |
+| 1: Tenancy, auth & operator console | 6 / 6 | done |
 | 2: Design foundations | 2 / 3 | in progress |
 | 3: Queue core & customer journey | 0 / 6 | not started |
 | 4: Staff dashboard & real-time | 0 / 6 | not started |
