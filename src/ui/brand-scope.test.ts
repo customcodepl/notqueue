@@ -4,7 +4,13 @@ import { describe, expect, it } from "vitest";
 
 import { adjustAccent } from "@/core/design/accent";
 
-import { BrandScope } from "./brand-scope";
+import { BrandScope as Scope } from "./brand-scope";
+
+// createElement takes children as an argument; the props type asks for them.
+const BrandScope = Scope as React.FC<{
+  accent: string | undefined;
+  children?: React.ReactNode;
+}>;
 
 const child = createElement("p", null, "Hi");
 
@@ -12,14 +18,14 @@ describe("BrandScope", () => {
   it("leaves the product brand without an accent", () => {
     expect(
       renderToStaticMarkup(
-        createElement(BrandScope, { accent: undefined, children: child }),
+        createElement(BrandScope, { accent: undefined }, child),
       ),
     ).toBe("<p>Hi</p>");
   });
 
   it("sets the adjusted accent for each mode", () => {
     const html = renderToStaticMarkup(
-      createElement(BrandScope, { accent: "#F59E0B", children: child }),
+      createElement(BrandScope, { accent: "#F59E0B" }, child),
     );
     const light = adjustAccent("#F59E0B", "light");
     expect(html).toContain("data-brand-scope");
