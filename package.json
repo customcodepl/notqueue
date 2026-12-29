@@ -37,6 +37,7 @@
     "i18n:check": "tsx tools/i18n-check/cli.ts"
   },
   "dependencies": {
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@hono/zod-openapi": "1.6.3",
     "@sentry/nextjs": "11.8.0",
     "@vercel/functions": "3.10.6",
@@ -59,7 +60,6 @@
   "devDependencies": {
     "@commitlint/cli": "^21.2.3",
     "@commitlint/config-conventional": "^21.2.3",
-    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@playwright/test": "^1.64.0",
     "@tailwindcss/turbopack": "^4",
     "@types/node": "^24",

@@ -49,6 +49,8 @@ export default defineConfig({
       // Invitations create accounts with it (ADR-0038); emails go to the
       // local stack's Mailpit, the default off Vercel (ADR-0037).
       SUPABASE_SECRET_KEY: LOCAL_SECRET_KEY,
+      // Lets the layout checks select the pseudo-locale (src/i18n/pseudo.ts).
+      NOTQUEUE_PSEUDO_LOCALE: "1",
     },
     reuseExistingServer: !isCI,
     timeout: 180_000,
