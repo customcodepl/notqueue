@@ -125,6 +125,22 @@
   }
 }
 
+/* A venue's accent, set by BrandScope with a variant per mode (ADR-0023). */
+[data-brand-scope] {
+  --nq-brand: var(--brand-light);
+  --nq-on-brand: var(--on-brand-light);
+}
+:root[data-theme="dark"] [data-brand-scope] {
+  --nq-brand: var(--brand-dark);
+  --nq-on-brand: var(--on-brand-dark);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) [data-brand-scope] {
+    --nq-brand: var(--brand-dark);
+    --nq-on-brand: var(--on-brand-dark);
+  }
+}
+
 @theme inline {
   --color-*: initial;
   --color-bg: var(--nq-bg);

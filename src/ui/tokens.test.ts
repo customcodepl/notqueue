@@ -81,11 +81,13 @@ const PAIRS: Pair[] = [
   ["muted", PAGES, AA],
   ["border-input", ["bg"], UI],
   ["primary", PAGES, UI],
-  ["on-primary", ["primary"], AA],
+  // Also the label of destructive buttons (ui/button.tsx).
+  ["on-primary", ["primary", "danger"], AA],
   ["primary-text", PAGES, AAA],
   ["brand", PAGES, UI],
   ["on-brand", ["brand"], AA],
-  ["called", ["bg"], UI],
+  // A fill on the called screen, and the text of the "called" badge.
+  ["called", PAGES, AAA],
   ["on-called", ["called"], AAA],
   ["waiting", PAGES, AA],
   ["no-show", PAGES, AA],

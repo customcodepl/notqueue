@@ -37,6 +37,16 @@
       "en": "English"
     }
   },
+  "theme": {
+    "label": "Appearance",
+    "system": "System",
+    "light": "Light",
+    "dark": "Dark"
+  },
+  "shell": {
+    "skipToContent": "Skip to content",
+    "home": "notqueue, home"
+  },
   "login": {
     "title": "Sign in",
     "email": "Email",
