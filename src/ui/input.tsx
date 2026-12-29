@@ -3,12 +3,13 @@ import { ChevronDown } from "lucide-react";
 import { cn } from "./cn";
 import { Icon } from "./icon";
 
-const control = [
+// Built with cn so the Tailwind lint checks these classes too.
+const control = cn(
   "min-h-touch-staff w-full rounded-sm border border-border-input bg-surface",
   "px-4 py-2 text-body text-fg placeholder:text-muted",
   "aria-invalid:border-2 aria-invalid:border-danger",
   "disabled:opacity-60",
-];
+);
 
 export function Input({ className, ...props }: React.ComponentProps<"input">) {
   return <input className={cn(control, className)} {...props} />;

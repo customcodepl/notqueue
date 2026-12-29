@@ -24,6 +24,8 @@ export function LocaleSwitcher() {
   const [isPending, startTransition] = useTransition();
 
   function choose(locale: Locale) {
+    // aria-disabled, not disabled: a disabled button loses keyboard focus.
+    if (isPending) return;
     saveChoice(locale);
     startTransition(() => router.refresh());
   }
@@ -39,12 +41,12 @@ export function LocaleSwitcher() {
           type="button"
           lang={locale}
           aria-current={locale === current ? "true" : undefined}
-          disabled={isPending}
+          aria-disabled={isPending || undefined}
           onClick={() => choose(locale)}
           className={cn(
             "min-h-touch-staff rounded-full px-4 text-small text-fg",
             "aria-[current=true]:bg-primary aria-[current=true]:text-on-primary",
-            "disabled:opacity-60",
+            "aria-disabled:opacity-60",
           )}
         >
           {t(`names.${locale}`)}

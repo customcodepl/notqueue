@@ -7,11 +7,14 @@ import { useEffect, useState } from "react";
 import type { Locale } from "@/core/i18n/locale";
 import { LOCALE_COOKIE, resolveRequestLocale } from "@/i18n/locale";
 import { Button } from "@/ui/button";
+import { inter } from "@/ui/font";
+import { parseTheme, THEME_COOKIE, type Theme } from "@/ui/theme";
 
 import "./globals.css";
 
 interface Texts {
   locale: Locale;
+  theme: Theme | undefined;
   heading: string;
   retry: string;
 }
@@ -20,11 +23,15 @@ interface Texts {
 // provider: the locale is resolved again from the cookie and the browser.
 // The catalog is loaded only now, because this component ships with every
 // page and a static import would add every catalog to the bundle.
-async function loadTexts(): Promise<Texts> {
-  const cookie = document.cookie
+function readCookie(name: string): string | undefined {
+  return document.cookie
     .split("; ")
-    .find((entry) => entry.startsWith(`${LOCALE_COOKIE}=`))
+    .find((entry) => entry.startsWith(`${name}=`))
     ?.split("=")[1];
+}
+
+async function loadTexts(): Promise<Texts> {
+  const cookie = readCookie(LOCALE_COOKIE);
   const locale = resolveRequestLocale({
     cookie,
     acceptLanguage: navigator.languages.join(","),
@@ -33,7 +40,12 @@ async function loadTexts(): Promise<Texts> {
     `@/i18n/messages/${locale}.json`
   )) as { default: Messages };
   const t = createTranslator({ locale, messages, namespace: "globalError" });
-  return { locale, heading: t("heading"), retry: t("retry") };
+  return {
+    locale,
+    theme: parseTheme(readCookie(THEME_COOKIE)),
+    heading: t("heading"),
+    retry: t("retry"),
+  };
 }
 
 export default function GlobalError({
@@ -56,7 +68,11 @@ export default function GlobalError({
   }, []);
 
   return (
-    <html lang={texts?.locale}>
+    <html
+      lang={texts?.locale}
+      data-theme={texts?.theme}
+      className={inter.variable}
+    >
       <body>
         {texts && (
           <main className="mx-auto flex max-w-md flex-col gap-6 px-4 py-12">

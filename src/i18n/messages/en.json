@@ -215,6 +215,8 @@
     "statusSection": "Status",
     "suspend": "Suspend",
     "reactivate": "Reactivate",
+    "suspendVenueLabel": "Suspend: {venue}",
+    "reactivateVenueLabel": "Reactivate: {venue}",
     "suspended": "Suspended.",
     "reactivated": "Reactivated.",
     "retentionSection": "Data retention",

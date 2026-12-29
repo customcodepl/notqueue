@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useTransition } from "react";
+import { useOptimistic, useTransition } from "react";
 
 import { cn } from "./cn";
 import { THEME_COOKIE, type Theme } from "./theme";
@@ -26,12 +26,17 @@ function saveChoice(choice: Choice) {
 export function ThemeSwitch({ current }: { current: Theme | undefined }) {
   const t = useTranslations("theme");
   const router = useRouter();
-  const [isPending, startTransition] = useTransition();
-  const selected: Choice = current ?? "system";
+  const [, startTransition] = useTransition();
+  // Shown at once and kept until the refreshed page confirms it. The radios
+  // stay enabled: disabling the focused one would drop keyboard focus.
+  const [selected, setSelected] = useOptimistic<Choice>(current ?? "system");
 
   function choose(choice: Choice) {
     saveChoice(choice);
-    startTransition(() => router.refresh());
+    startTransition(() => {
+      setSelected(choice);
+      router.refresh();
+    });
   }
 
   return (
@@ -53,7 +58,6 @@ export function ThemeSwitch({ current }: { current: Theme | undefined }) {
               value={choice}
               className="sr-only"
               checked={selected === choice}
-              disabled={isPending}
               onChange={() => choose(choice)}
             />
             {t(choice)}

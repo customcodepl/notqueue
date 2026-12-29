@@ -331,9 +331,12 @@ export function OrganizationManager({
                   <Button
                     variant="secondary"
                     disabled={disabled}
-                    aria-label={`${
-                      venue.status === "active" ? t("suspend") : t("reactivate")
-                    }: ${venue.name}`}
+                    aria-label={t(
+                      venue.status === "active"
+                        ? "suspendVenueLabel"
+                        : "reactivateVenueLabel",
+                      { venue: venue.name },
+                    )}
                     onClick={() =>
                       setVenueStatus(
                         venue,

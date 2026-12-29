@@ -26,6 +26,8 @@ for (const theme of THEMES) {
 
       for (const screen of SCREENS[viewer]) {
         await screen.open(page);
+        // The cookie took effect, so this run really checks that theme.
+        await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
         const { violations } = await new AxeBuilder({ page })
           .withTags(WCAG_TAGS)
           .analyze();
@@ -43,3 +45,18 @@ for (const theme of THEMES) {
     });
   }
 }
+
+test("the theme switch keeps keyboard focus while the page refreshes", async ({
+  page,
+}) => {
+  await page.goto("/login");
+  const group = page.getByRole("group", { name: "Wygląd" });
+  await group.getByRole("radio", { name: "Systemowy" }).focus();
+
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+
+  await expect(group.getByRole("radio", { name: "Ciemny" })).toBeChecked();
+  await expect(group.getByRole("radio", { name: "Ciemny" })).toBeFocused();
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+});

@@ -16,10 +16,11 @@ export function Card({ className, ...props }: React.ComponentProps<"section">) {
   );
 }
 
+// The class strings go through cn so the Tailwind lint checks them.
 const ALERT_TONES = {
-  error: { icon: CircleAlert, className: "border-danger text-danger" },
-  success: { icon: CircleCheck, className: "border-served text-served" },
-  info: { icon: Info, className: "border-border-input text-fg" },
+  error: { icon: CircleAlert, className: cn("border-danger text-danger") },
+  success: { icon: CircleCheck, className: cn("border-served text-served") },
+  info: { icon: Info, className: cn("border-border-input text-fg") },
 } as const;
 
 type AlertTone = keyof typeof ALERT_TONES;
@@ -86,13 +87,13 @@ export function LiveMessage({
 }
 
 const BADGE_TONES = {
-  waiting: "border-waiting text-waiting",
-  served: "border-served text-served",
-  "no-show": "border-no-show text-no-show",
-  warning: "border-warning text-warning",
-  danger: "border-danger text-danger",
-  called: "border-called text-called",
-} as const;
+  waiting: cn("border-waiting text-waiting"),
+  served: cn("border-served text-served"),
+  "no-show": cn("border-no-show text-no-show"),
+  warning: cn("border-warning text-warning"),
+  danger: cn("border-danger text-danger"),
+  called: cn("border-called text-called"),
+};
 
 /** A status as a labelled chip: the word carries it, the color helps. */
 export function StatusBadge({

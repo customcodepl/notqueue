@@ -78,6 +78,11 @@ for (const locale of LOCALES) {
         for (const screen of SCREENS[viewer]) {
           if (locale.pseudo && screen.polishOnly) continue;
           await screen.open(page);
+          // The pseudo-locale really is served (it brackets every message);
+          // without its server flag the run would check Polish again. The
+          // shell's skip link is a message on every screen.
+          const skipLink = page.locator('a[href="#main"]');
+          if (locale.pseudo) await expect(skipLink).toHaveText(/^\[.*\]$/);
           const problems = await layoutProblems(page);
           expect
             .soft(problems, `layout of "${screen.name}" at ${width} px`)

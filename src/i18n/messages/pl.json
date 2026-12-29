@@ -215,6 +215,8 @@
     "statusSection": "Status",
     "suspend": "Zawieś",
     "reactivate": "Przywróć",
+    "suspendVenueLabel": "Zawieś: {venue}",
+    "reactivateVenueLabel": "Przywróć: {venue}",
     "suspended": "Zawieszono.",
     "reactivated": "Przywrócono.",
     "retentionSection": "Przechowywanie danych",
