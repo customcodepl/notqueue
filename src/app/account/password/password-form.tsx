@@ -113,7 +113,7 @@ export function PasswordForm({ signInPath }: { signInPath: string }) {
           aria-invalid={message?.kind === "problem" || undefined}
         />
       </label>
-      <p id="password-hint" className="text-small text-muted">
+      <p id="password-hint" className="text-caption text-muted">
         {t("hint", { min: PASSWORD_MIN_LENGTH })}
       </p>
       <LiveMessage id="password-error" role="alert" tone="error">

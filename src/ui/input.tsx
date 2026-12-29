@@ -4,10 +4,13 @@ import { cn } from "./cn";
 import { Icon } from "./icon";
 
 // Built with cn so the Tailwind lint checks these classes too.
+// 44 px and 16 px text on phones (no zoom on focus in iOS), 36 px and
+// 14 px from `md` up (DESIGN.md §3.2).
 const control = cn(
-  "min-h-touch-staff w-full rounded-sm border border-border-input bg-surface",
-  "px-4 py-2 text-body text-fg placeholder:text-muted",
-  "aria-invalid:border-2 aria-invalid:border-danger",
+  "min-h-touch w-full rounded-md border border-border-input bg-surface shadow-xs",
+  "px-3 py-2 text-body text-fg placeholder:text-muted md:min-h-control md:py-1 md:text-small",
+  "transition-colors duration-150 ease-out focus-visible:border-focus",
+  "aria-invalid:border-danger",
   "disabled:opacity-60",
 );
 
@@ -31,13 +34,13 @@ export function NativeSelect({
       />
       <Icon
         icon={ChevronDown}
-        className="pointer-events-none absolute top-1/2 right-4 -translate-y-1/2 text-muted"
+        className="pointer-events-none absolute top-1/2 right-3 -translate-y-1/2 text-muted"
       />
     </div>
   );
 }
 
-/** A native checkbox or radio with its label, at the staff touch size. */
+/** A native checkbox or radio with its label, 44 px tall on phones. */
 export function Choice({
   className,
   children,
@@ -49,7 +52,7 @@ export function Choice({
   return (
     <label
       className={cn(
-        "flex min-h-touch-staff items-center gap-3 text-body text-fg",
+        "flex min-h-touch items-center gap-3 text-body text-fg md:min-h-control md:text-small",
         className,
       )}
     >
@@ -72,7 +75,7 @@ export function Fieldset({
 }) {
   return (
     <fieldset className={cn("flex flex-col gap-2", className)} {...props}>
-      <legend className={cn("mb-2 text-label text-fg", legendClassName)}>
+      <legend className={cn("mb-1 text-label text-fg", legendClassName)}>
         {legend}
       </legend>
       {children}

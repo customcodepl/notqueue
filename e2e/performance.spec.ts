@@ -2,6 +2,8 @@ import { gzipSync } from "node:zlib";
 
 import { devices, expect, type Page, test } from "@playwright/test";
 
+import { openSettings } from "./screens";
+
 // The performance budgets (ADR-0043, DESIGN.md §1) on the production build:
 // a mid-range phone in Chromium, on a slow 4G network with the CPU slowed
 // down 4×. Every public page must stay within each budget. A feature that
@@ -30,8 +32,10 @@ type PublicPage = {
   interact: (page: Page) => Promise<void>;
 };
 
-const chooseDarkTheme = (page: Page) =>
-  page.getByText("Ciemny", { exact: true }).click();
+const chooseDarkTheme = async (page: Page) => {
+  await openSettings(page);
+  await page.getByText("Ciemny", { exact: true }).click();
+};
 
 const PAGES: PublicPage[] = [
   { path: "/", interact: chooseDarkTheme },

@@ -3,12 +3,15 @@ import { CircleAlert, CircleCheck, Info } from "lucide-react";
 import { cn } from "./cn";
 import { Icon } from "./icon";
 
-/** A card: borders before shadows (DESIGN.md §3.2). */
+/**
+ * A card: a border with a faint shadow, 12 px corners, 16 px padding on
+ * phones and 24 px from `md` up (DESIGN.md §3.2).
+ */
 export function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       className={cn(
-        "flex min-w-0 flex-col gap-4 rounded-md border border-border bg-surface p-6",
+        "flex min-w-0 flex-col gap-4 rounded-lg border border-border bg-surface p-4 shadow-xs md:p-6",
         className,
       )}
       {...props}
@@ -18,18 +21,41 @@ export function Card({ className, ...props }: React.ComponentProps<"section">) {
 
 // The class strings go through cn so the Tailwind lint checks them.
 const ALERT_TONES = {
-  error: { icon: CircleAlert, className: cn("border-danger text-danger") },
-  success: { icon: CircleCheck, className: cn("border-served text-served") },
-  info: { icon: Info, className: cn("border-border-input text-fg") },
+  error: {
+    icon: CircleAlert,
+    className: cn("border-danger-border bg-danger-subtle text-danger"),
+  },
+  success: {
+    icon: CircleCheck,
+    className: cn("border-border bg-served-subtle text-served"),
+  },
+  info: { icon: Info, className: cn("border-border bg-subtle text-fg") },
 } as const;
 
 type AlertTone = keyof typeof ALERT_TONES;
 
 function alertBox(tone: AlertTone, className?: string) {
   return cn(
-    "flex items-start gap-3 rounded-sm border-2 bg-surface p-4 text-body",
+    "flex items-start gap-3 rounded-md border px-4 py-3 text-small",
     ALERT_TONES[tone].className,
     className,
+  );
+}
+
+function AlertBody({
+  tone,
+  children,
+}: {
+  tone: AlertTone;
+  children: React.ReactNode;
+}) {
+  return (
+    <>
+      <span className="flex min-h-icon shrink-0 items-center">
+        <Icon icon={ALERT_TONES[tone].icon} size="small" />
+      </span>
+      <div className="flex min-w-0 flex-col gap-2">{children}</div>
+    </>
   );
 }
 
@@ -51,8 +77,7 @@ export function Alert({
       className={alertBox(tone, className)}
       {...props}
     >
-      <Icon icon={ALERT_TONES[tone].icon} className="mt-1" />
-      <div className="flex min-w-0 flex-col gap-2">{children}</div>
+      <AlertBody tone={tone}>{children}</AlertBody>
     </div>
   );
 }
@@ -78,8 +103,7 @@ export function LiveMessage({
     <div id={id} role={role}>
       {shown && (
         <div className={alertBox(tone)}>
-          <Icon icon={ALERT_TONES[tone].icon} className="mt-1" />
-          <div className="flex min-w-0 flex-col gap-2">{children}</div>
+          <AlertBody tone={tone}>{children}</AlertBody>
         </div>
       )}
     </div>
@@ -87,28 +111,43 @@ export function LiveMessage({
 }
 
 const BADGE_TONES = {
-  waiting: cn("border-waiting text-waiting"),
-  served: cn("border-served text-served"),
-  "no-show": cn("border-no-show text-no-show"),
-  warning: cn("border-warning text-warning"),
-  danger: cn("border-danger text-danger"),
-  called: cn("border-called text-called"),
+  waiting: { box: cn("bg-surface-hover text-waiting"), dot: cn("bg-waiting") },
+  served: { box: cn("bg-served-subtle text-served"), dot: cn("bg-served") },
+  "no-show": {
+    box: cn("bg-surface-hover text-no-show"),
+    dot: cn("bg-no-show"),
+  },
+  warning: {
+    box: cn("bg-warning-subtle text-warning"),
+    dot: cn("bg-warning"),
+  },
+  danger: { box: cn("bg-danger-subtle text-danger"), dot: cn("bg-danger") },
+  called: { box: cn("bg-called text-on-called"), dot: cn("bg-on-called") },
 };
 
-/** A status as a labelled chip: the word carries it, the color helps. */
+/**
+ * A status as a soft chip with a dot: the word carries it, the color helps.
+ */
 export function StatusBadge({
   tone,
   className,
+  children,
   ...props
 }: React.ComponentProps<"span"> & { tone: keyof typeof BADGE_TONES }) {
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full border-2 px-3 text-caption",
-        BADGE_TONES[tone],
+        "inline-flex min-h-icon items-center gap-1 rounded-sm px-2 text-caption font-medium",
+        BADGE_TONES[tone].box,
         className,
       )}
       {...props}
-    />
+    >
+      <span
+        aria-hidden="true"
+        className={cn("size-dot shrink-0 rounded-full", BADGE_TONES[tone].dot)}
+      />
+      {children}
+    </span>
   );
 }

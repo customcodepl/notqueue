@@ -330,7 +330,7 @@ function Ready({
               />
             </label>
             {newAccount && (
-              <p id="invite-password-hint" className="text-small text-muted">
+              <p id="invite-password-hint" className="text-caption text-muted">
                 {t("passwordHint", { min: PASSWORD_MIN_LENGTH })}
               </p>
             )}

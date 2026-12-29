@@ -15,10 +15,10 @@ import { isUuid, parseOrgId } from "@/core/tenancy/ids";
 import { requireSignedIn } from "@/server/session";
 import { organization, pendingInvitations } from "@/server/use-cases";
 
-import { PageShell } from "@/ui/page-shell";
-import { TextLink } from "@/ui/text-link";
+import { PageHeader } from "@/ui/page-shell";
+import { BackLink } from "@/ui/text-link";
 
-import { ShellActions } from "../../../../_shell/shell-actions";
+import { AppShell } from "../../../../_shell/app-shell";
 import { InvitationsManager } from "./invitations-manager";
 
 // The minimal admin screen for invitations (F-AUTH-INVITES decision 6),
@@ -61,13 +61,12 @@ export default async function InvitationsPage({
   const { invitations, errors } = await getMessages();
 
   return (
-    <PageShell homeHref="/app" actions={<ShellActions signedIn />}>
-      <TextLink href="/app" className="self-start text-body">
-        {t("back")}
-      </TextLink>
-      <h1 className="text-h1 break-words">
-        {t("heading", { organization: view.organization.name })}
-      </h1>
+    <AppShell section="organizations">
+      <PageHeader
+        back={<BackLink href="/app">{t("back")}</BackLink>}
+        title={t("heading", { organization: view.organization.name })}
+        description={t("description")}
+      />
       <NextIntlClientProvider messages={{ invitations, errors }}>
         <InvitationsManager
           orgId={orgId}
@@ -87,6 +86,6 @@ export default async function InvitationsPage({
           }))}
         />
       </NextIntlClientProvider>
-    </PageShell>
+    </AppShell>
   );
 }

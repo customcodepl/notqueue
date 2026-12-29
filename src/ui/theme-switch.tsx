@@ -5,7 +5,8 @@ import { useRouter } from "next/navigation";
 import { useOptimistic, useTransition } from "react";
 
 import { cn } from "./cn";
-import { THEME_COOKIE, type Theme } from "./theme";
+import { Icon } from "./icon";
+import { THEME_COOKIE, THEME_ICONS, type Theme } from "./theme";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 const CHOICES = ["system", "light", "dark"] as const;
@@ -19,9 +20,9 @@ function saveChoice(choice: Choice) {
 }
 
 /**
- * System, light or dark on this device (DESIGN.md §5), saved in the theme
- * cookie and rendered again on the server, like the locale switch
- * (ADR-0018). Needs the `theme` messages.
+ * System, light or dark on this device (DESIGN.md §5), as a segmented
+ * control, saved in the theme cookie and rendered again on the server, like
+ * the locale switch (ADR-0018). Needs the `theme` messages.
  */
 export function ThemeSwitch({ current }: { current: Theme | undefined }) {
   const t = useTranslations("theme");
@@ -40,17 +41,17 @@ export function ThemeSwitch({ current }: { current: Theme | undefined }) {
   }
 
   return (
-    <fieldset className="flex flex-wrap items-center gap-2">
+    <fieldset>
       <legend className="sr-only">{t("label")}</legend>
-      <div className="flex flex-wrap rounded-full border border-border-input p-1">
+      <div className="grid grid-cols-3 gap-1 rounded-md bg-surface-hover p-1">
         {CHOICES.map((choice) => (
           <label
             key={choice}
             className={cn(
-              "flex min-h-touch-staff cursor-pointer items-center rounded-full px-4 text-label transition-colors duration-150 ease-out",
+              "flex min-h-touch cursor-pointer items-center justify-center gap-2 rounded-sm px-2 text-label transition-colors duration-150 ease-out md:min-h-control",
               selected === choice
-                ? "bg-primary text-on-primary"
-                : "text-fg hover:bg-surface-hover active:bg-surface-active",
+                ? "bg-surface text-fg shadow-xs"
+                : "text-fg-secondary hover:text-fg",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
             )}
           >
@@ -62,6 +63,7 @@ export function ThemeSwitch({ current }: { current: Theme | undefined }) {
               checked={selected === choice}
               onChange={() => choose(choice)}
             />
+            <Icon icon={THEME_ICONS[choice]} size="small" />
             {t(choice)}
           </label>
         ))}

@@ -7,6 +7,7 @@ import { LOCAL_SECRET_KEY, LOCAL_SUPABASE_URL } from "@/infra/auth/env";
 import { linkFrom, waitForEmail } from "@/infra/auth/mailpit";
 
 import { staffCredentials } from "./auth-helpers";
+import { openSettings } from "./screens";
 
 // Signing in and out through the screens (F-AUTH-LOGIN). Locally against the
 // seeded user on the local stack; on previews against the staging test user.
@@ -53,9 +54,11 @@ test("signs in with a password, comes back to the page asked for, and signs out"
 
   await expect(page).toHaveURL(/\/app$/);
   await expect(
-    page.getByRole("heading", { level: 1, name: `Zalogowano jako ${email}` }),
+    page.getByRole("heading", { level: 1, name: "Twoje organizacje" }),
   ).toBeVisible();
+  await expect(page.getByText(`Zalogowano jako ${email}`)).toBeVisible();
 
+  await openSettings(page);
   await page.getByRole("button", { name: "Wyloguj" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/app");
@@ -91,9 +94,7 @@ test(
       await page.goto(link.href);
 
       await expect(page).toHaveURL(/\/app$/);
-      await expect(
-        page.getByRole("heading", { name: `Zalogowano jako ${email}` }),
-      ).toBeVisible();
+      await expect(page.getByText(`Zalogowano jako ${email}`)).toBeVisible();
     } finally {
       await deleteUser(admin, userId);
     }

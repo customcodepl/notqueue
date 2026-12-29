@@ -2,7 +2,8 @@ import { notFound } from "next/navigation";
 
 import type { AuthIdentity } from "@/core/auth/identity";
 import { requireSignedIn } from "@/server/session";
-import { operatorCheck } from "@/server/use-cases";
+
+import { isOperator } from "../_shell/operator";
 
 /**
  * For every operator page (ADR-0039): signs in first, then answers 404 to
@@ -11,6 +12,6 @@ import { operatorCheck } from "@/server/use-cases";
  */
 export async function requireOperator(path: string): Promise<AuthIdentity> {
   const { identity } = await requireSignedIn(path);
-  if (!(await operatorCheck(identity.userId))) notFound();
+  if (!(await isOperator(identity.userId))) notFound();
   return identity;
 }

@@ -1,13 +1,15 @@
 "use client";
 
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 
 import { Button } from "@/ui/button";
-import { Fieldset, Input, NativeSelect } from "@/ui/input";
+import { FormActions, FormSection } from "@/ui/form-section";
+import { Input, NativeSelect } from "@/ui/input";
 import { Card, LiveMessage } from "@/ui/surface";
 
 import { callApi, errorMessageCode } from "../../../_auth/api-client";
@@ -22,7 +24,7 @@ import {
 
 const DEFAULT_TIME_ZONE = "Europe/Warsaw";
 
-// One form, three fieldsets; on success the organization's page opens and
+// One form, three sections; on success the organization's page opens and
 // says where the invitation went.
 export function NewOrganizationForm({
   defaultLocale,
@@ -93,11 +95,10 @@ export function NewOrganizationForm({
       <LiveMessage role="alert" tone="error">
         {error}
       </LiveMessage>
-      <Card>
-        <Fieldset
-          legend={t("organizationSection")}
-          legendClassName="text-title"
-          className="gap-4"
+      <Card className="gap-6">
+        <FormSection
+          title={t("organizationSection")}
+          description={t("organizationSectionHint")}
         >
           <Field id="name" label={t("name")} problem={fields.name}>
             {(props) => (
@@ -110,13 +111,10 @@ export function NewOrganizationForm({
               />
             )}
           </Field>
-        </Fieldset>
-      </Card>
-      <Card>
-        <Fieldset
-          legend={t("venueSection")}
-          legendClassName="text-title"
-          className="gap-4"
+        </FormSection>
+        <FormSection
+          title={t("venueSection")}
+          description={t("venueSectionHint")}
         >
           <Field
             id="venueName"
@@ -181,13 +179,10 @@ export function NewOrganizationForm({
               </NativeSelect>
             )}
           </Field>
-        </Fieldset>
-      </Card>
-      <Card>
-        <Fieldset
-          legend={t("adminSection")}
-          legendClassName="text-title"
-          className="gap-4"
+        </FormSection>
+        <FormSection
+          title={t("adminSection")}
+          description={t("adminSectionHint")}
         >
           <Field
             id="adminEmail"
@@ -217,11 +212,16 @@ export function NewOrganizationForm({
               </NativeSelect>
             )}
           </Field>
-        </Fieldset>
+        </FormSection>
       </Card>
-      <Button type="submit" disabled={busy || !hydrated}>
-        {t("create")}
-      </Button>
+      <FormActions>
+        <Button asChild variant="secondary">
+          <Link href="/platform">{t("cancel")}</Link>
+        </Button>
+        <Button type="submit" disabled={busy || !hydrated}>
+          {t("create")}
+        </Button>
+      </FormActions>
     </form>
   );
 }

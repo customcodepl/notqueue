@@ -46,7 +46,15 @@
   "shell": {
     "skipToContent": "Skip to content",
     "home": "notqueue, home",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "settings": "Settings",
+    "close": "Close",
+    "navigation": "Navigation",
+    "nav": {
+      "organizations": "Organizations",
+      "console": "Operator console",
+      "account": "Password"
+    }
   },
   "login": {
     "title": "Sign in",
@@ -88,14 +96,12 @@
   "staffHome": {
     "title": "Home",
     "signedInAs": "Signed in as {email}",
-    "changePassword": "Change password",
     "organizations": "Your organizations",
     "noOrganizations": "You don't have access to any organization yet. Ask an administrator to invite you.",
     "role": "Role: {role, select, admin {Administrator} staff {Staff} other {{role}}}",
     "venues": "Venues",
     "noVenues": "No venues assigned.",
     "invitations": "Invitations",
-    "operatorConsole": "Operator console",
     "suspended": "Suspended",
     "suspendedHint": "This organization is suspended. Contact the notqueue team to restore access."
   },
@@ -176,11 +182,11 @@
       "no_venues": "Select at least one venue.",
       "scope_not_allowed": "An administrator always has every venue.",
       "unknown_venue": "Select venues of this organization."
-    }
+    },
+    "description": "Invite people to the team and manage pending invitations."
   },
   "platform": {
     "title": "Operator console",
-    "back": "Back",
     "toConsole": "Back to organizations",
     "organizations": "Organizations",
     "newOrganization": "New organization",
@@ -247,6 +253,21 @@
       "out_of_range": "Enter a number from 1 to 365.",
       "invalid_email": "Enter a valid email address."
     },
-    "formHasErrors": "Correct the marked fields."
+    "formHasErrors": "Correct the marked fields.",
+    "consoleDescription": "Every organization on the platform: its status, venues and members.",
+    "newDescription": "An organization, its first venue and an invitation for its first admin.",
+    "organizationSectionHint": "The business name its staff will see.",
+    "venueSectionHint": "The organization's first venue. The admin adds the others.",
+    "adminSectionHint": "We'll email them a link to set up their account.",
+    "cancel": "Cancel",
+    "venuesCount": "{count, plural, =0 {No venues} one {# venue} other {# venues}}",
+    "sections": "Organization sections",
+    "invitationsTab": "Invitations",
+    "settingsTab": "Settings",
+    "retentionDescription": "After this many days, customers' contact details are anonymized.",
+    "suspendDescription": "A suspended organization loses access to the app and its venues stop taking customers until it is reactivated.",
+    "reactivateDescription": "A reactivated organization gets its access to the app back.",
+    "suspendOrganization": "Suspend organization",
+    "reactivateOrganization": "Reactivate organization"
   }
 }

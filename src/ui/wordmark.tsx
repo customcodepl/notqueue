@@ -7,7 +7,7 @@ import {
 
 /**
  * "notqueue." outlined from Inter 800 (public/brand/README.md), drawn inline
- * so it follows the theme: the letters in `fg`, the dot in `primary`. Size
+ * so it follows the theme: the letters in `fg`, the dot in `accent`. Size
  * it by height (e.g. `h-6 w-auto`).
  */
 export function Wordmark({
@@ -27,7 +27,7 @@ export function Wordmark({
         : { "aria-hidden": true, focusable: false })}
     >
       <path className="fill-fg" d={WORDMARK_WORD} />
-      <path className="fill-primary" d={WORDMARK_DOT} />
+      <path className="fill-accent" d={WORDMARK_DOT} />
     </svg>
   );
 }

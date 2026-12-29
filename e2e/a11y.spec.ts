@@ -3,7 +3,14 @@ import { expect, test } from "@playwright/test";
 
 import { THEMES } from "@/ui/theme";
 
-import { SCREENS, signInAs, useTheme, type Viewer, viewerTag } from "./screens";
+import {
+  openSettings,
+  SCREENS,
+  signInAs,
+  useTheme,
+  type Viewer,
+  viewerTag,
+} from "./screens";
 
 // Accessibility on every screen (F-DESIGN-SYSTEM decision 10, ADR-0026): the
 // WCAG 2.0, 2.1 and 2.2 A and AA rules of axe, light and dark, in every
@@ -50,6 +57,7 @@ test("the theme switch keeps keyboard focus while the page refreshes", async ({
   page,
 }) => {
   await page.goto("/login");
+  await openSettings(page);
   const group = page.getByRole("group", { name: "Wygląd" });
   await group.getByRole("radio", { name: "Systemowy" }).focus();
 

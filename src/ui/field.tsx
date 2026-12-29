@@ -32,22 +32,22 @@ export function Field({
       <label htmlFor={id} className="text-label text-fg">
         {label}
       </label>
-      {hint && (
-        <p id={`${id}-hint`} className="text-small text-muted">
-          {hint}
-        </p>
-      )}
       {children({
         id,
         "aria-invalid": Boolean(error),
         "aria-describedby": describedBy,
       })}
+      {hint && (
+        <p id={`${id}-hint`} className="text-caption text-muted">
+          {hint}
+        </p>
+      )}
       {error && (
         <p
           id={`${id}-error`}
-          className="flex items-start gap-2 text-small text-danger"
+          className="flex items-start gap-1 text-caption font-medium text-danger"
         >
-          <Icon icon={CircleAlert} />
+          <Icon icon={CircleAlert} size="small" />
           <span>{error}</span>
         </p>
       )}

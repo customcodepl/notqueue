@@ -1,5 +1,6 @@
 "use client";
 
+import { Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useState, useSyncExternalStore } from "react";
@@ -7,9 +8,13 @@ import { useState, useSyncExternalStore } from "react";
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 
 import { Button } from "@/ui/button";
+import { cn } from "@/ui/cn";
+import { FormSection } from "@/ui/form-section";
+import { Icon } from "@/ui/icon";
 import { Input, NativeSelect } from "@/ui/input";
 import { Card, LiveMessage, StatusBadge } from "@/ui/surface";
 import { Table, Td, Th } from "@/ui/table";
+import { Tabs } from "@/ui/tabs";
 
 import {
   callApi,
@@ -228,140 +233,94 @@ export function OrganizationManager({
     </option>
   ));
 
-  return (
-    <div className="grid items-start gap-6 lg:grid-cols-2">
-      <div className="lg:col-span-2">
-        <LiveMessage
-          role={shown?.error ? "alert" : "status"}
-          tone={shown?.error ? "error" : "success"}
-        >
-          {shown?.text}
-        </LiveMessage>
-      </div>
+  const toggleLabel = (venue: ConsoleVenue) =>
+    t(
+      venue.status === "active" ? "suspendVenueLabel" : "reactivateVenueLabel",
+      { venue: venue.name },
+    );
+  const toggleVenue = (venue: ConsoleVenue) =>
+    setVenueStatus(venue, venue.status === "active" ? "suspended" : "active");
+  const venueBadge = (venue: ConsoleVenue) => (
+    <StatusBadge tone={venue.status === "active" ? "served" : "warning"}>
+      {t("venueStatus", { status: venue.status })}
+    </StatusBadge>
+  );
+  const venueButton = (venue: ConsoleVenue) => (
+    <Button
+      variant="secondary"
+      disabled={disabled}
+      aria-label={toggleLabel(venue)}
+      onClick={() => toggleVenue(venue)}
+    >
+      {venue.status === "active" ? t("suspend") : t("reactivate")}
+    </Button>
+  );
 
-      <Card aria-labelledby="status-title">
-        <h2 id="status-title" className="text-h2">
-          {t("statusSection")}
-        </h2>
-        <p className="text-body">
-          <StatusBadge tone={status === "active" ? "served" : "warning"}>
-            {t("status", { status })}
-          </StatusBadge>
-        </p>
-        <Button
-          variant={status === "active" ? "destructive" : "primary"}
-          className="self-start"
-          disabled={disabled}
-          onClick={() =>
-            setStatus(status === "active" ? "suspended" : "active")
-          }
-        >
-          {status === "active" ? t("suspend") : t("reactivate")}
-        </Button>
-      </Card>
-
-      <Card aria-labelledby="retention-title">
-        <h2 id="retention-title" className="text-h2">
-          {t("retentionSection")}
-        </h2>
-        <form
-          method="post"
-          onSubmit={(event) => void saveRetention(event)}
-          className="flex flex-col gap-4"
-          aria-busy={busy}
-          noValidate
-        >
-          <Field
-            id="retentionDays"
-            label={t("retentionDays")}
-            hint={t("retentionHint")}
-            problem={problem("retention", "retentionDays")}
-          >
-            {(props) => (
-              <Input
-                {...props}
-                key={retentionDays}
-                name="retentionDays"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                max={365}
-                step={1}
-                required
-                defaultValue={retentionDays}
-              />
-            )}
-          </Field>
-          <Button type="submit" className="self-start" disabled={disabled}>
-            {t("save")}
-          </Button>
-        </form>
-      </Card>
-
-      <Card aria-labelledby="venues-title" className="lg:col-span-2">
-        <h2 id="venues-title" className="text-h2">
-          {t("venuesSection")}
-        </h2>
-        <Table>
-          <thead>
-            <tr>
-              <Th>{t("venueName")}</Th>
-              <Th>{t("slug")}</Th>
-              <Th>{t("timezone")}</Th>
-              <Th>{t("columns.status")}</Th>
-              <Th>
-                <span className="sr-only">{t("columns.actions")}</span>
-              </Th>
-            </tr>
-          </thead>
-          <tbody>
+  const venuesPanel = (
+    <>
+      {venues.length > 0 && (
+        <>
+          <ul className="flex flex-col divide-y divide-border rounded-lg border border-border bg-surface shadow-xs md:hidden">
             {venues.map((venue) => (
-              <tr key={venue.venueId}>
-                <Th scope="row">{venue.name}</Th>
-                <Td className="whitespace-nowrap">{venue.slug}</Td>
-                <Td>{venue.timezone}</Td>
-                <Td>
-                  <StatusBadge
-                    tone={venue.status === "active" ? "served" : "warning"}
-                  >
-                    {t("venueStatus", { status: venue.status })}
-                  </StatusBadge>
-                </Td>
-                <Td className="text-right">
-                  <Button
-                    variant="secondary"
-                    disabled={disabled}
-                    aria-label={t(
-                      venue.status === "active"
-                        ? "suspendVenueLabel"
-                        : "reactivateVenueLabel",
-                      { venue: venue.name },
-                    )}
-                    onClick={() =>
-                      setVenueStatus(
-                        venue,
-                        venue.status === "active" ? "suspended" : "active",
-                      )
-                    }
-                  >
-                    {venue.status === "active" ? t("suspend") : t("reactivate")}
-                  </Button>
-                </Td>
-              </tr>
+              <li
+                key={venue.venueId}
+                className="flex flex-wrap items-center gap-3 px-4 py-3"
+              >
+                <div className="flex min-w-0 flex-1 flex-col gap-1">
+                  <span className="flex flex-wrap items-center gap-2">
+                    <span className="text-label text-fg">{venue.name}</span>
+                    {venueBadge(venue)}
+                  </span>
+                  <span className="text-caption text-muted">
+                    <Code>{venue.slug}</Code> · {venue.timezone}
+                  </span>
+                </div>
+                {venueButton(venue)}
+              </li>
             ))}
-          </tbody>
-        </Table>
+          </ul>
+          <div className="hidden md:block">
+            <Table>
+              <thead>
+                <tr>
+                  <Th>{t("venueName")}</Th>
+                  <Th>{t("slug")}</Th>
+                  <Th>{t("timezone")}</Th>
+                  <Th>{t("columns.status")}</Th>
+                  <Th>
+                    <span className="sr-only">{t("columns.actions")}</span>
+                  </Th>
+                </tr>
+              </thead>
+              <tbody>
+                {venues.map((venue) => (
+                  <tr key={venue.venueId}>
+                    <Th scope="row">{venue.name}</Th>
+                    <Td>
+                      <Code>{venue.slug}</Code>
+                    </Td>
+                    <Td className="text-fg-secondary">{venue.timezone}</Td>
+                    <Td>{venueBadge(venue)}</Td>
+                    <Td className="text-right">{venueButton(venue)}</Td>
+                  </tr>
+                ))}
+              </tbody>
+            </Table>
+          </div>
+        </>
+      )}
+      <Card aria-labelledby="add-venue-title">
         <form
           method="post"
           onSubmit={(event) => void addVenue(event)}
-          className="flex flex-col gap-4 border-t border-border pt-6"
+          className="flex flex-col gap-4"
           aria-labelledby="add-venue-title"
           aria-busy={busy}
           noValidate
         >
-          <h3 id="add-venue-title" className="text-title">
+          <h2 id="add-venue-title" className="text-h2">
             {t("addVenue")}
-          </h3>
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
             <Field
               id="venue-name"
@@ -427,25 +386,30 @@ export function OrganizationManager({
             </Field>
           </div>
           <Button type="submit" className="self-start" disabled={disabled}>
+            <Icon icon={Plus} size="small" />
             {t("addVenue")}
           </Button>
         </form>
       </Card>
+    </>
+  );
 
-      <Card aria-labelledby="invitations-title" className="lg:col-span-2">
+  const invitationsPanel = (
+    <>
+      <Card aria-labelledby="invitations-title" className="gap-2">
         <h2 id="invitations-title" className="text-h2">
           {t("invitationsSection")}
         </h2>
         {invitations.length === 0 ? (
-          <p className="text-body text-muted">{t("noInvitations")}</p>
+          <p className="text-small text-muted">{t("noInvitations")}</p>
         ) : (
           <ul className="flex flex-col">
             {invitations.map((invitation) => (
               <li
                 key={invitation.invitationId}
-                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 first:pt-0 last:border-b-0"
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-3 last:border-b-0 last:pb-0"
               >
-                <div className="flex flex-wrap items-center gap-2 text-body">
+                <div className="flex min-w-0 flex-wrap items-center gap-2 text-small">
                   <span className="break-all">{invitation.email}</span>
                   {invitation.expired && (
                     <StatusBadge tone="warning">{t("expired")}</StatusBadge>
@@ -473,17 +437,19 @@ export function OrganizationManager({
             ))}
           </ul>
         )}
+      </Card>
+      <Card aria-labelledby="invite-title">
         <form
           method="post"
           onSubmit={(event) => void invite(event)}
-          className="flex flex-col gap-4 border-t border-border pt-6"
+          className="flex flex-col gap-4"
           aria-labelledby="invite-title"
           aria-busy={busy}
           noValidate
         >
-          <h3 id="invite-title" className="text-title">
+          <h2 id="invite-title" className="text-h2">
             {t("inviteAdmin")}
-          </h3>
+          </h2>
           <div className="grid gap-4 md:grid-cols-2">
             <Field
               id="invite-email"
@@ -523,6 +489,122 @@ export function OrganizationManager({
           </Button>
         </form>
       </Card>
+    </>
+  );
+
+  const settingsPanel = (
+    <Card className="gap-6">
+      <FormSection
+        title={t("retentionSection")}
+        description={t("retentionDescription")}
+      >
+        <form
+          method="post"
+          onSubmit={(event) => void saveRetention(event)}
+          className="flex flex-col gap-4"
+          aria-busy={busy}
+          noValidate
+        >
+          <Field
+            id="retentionDays"
+            label={t("retentionDays")}
+            hint={t("retentionHint")}
+            problem={problem("retention", "retentionDays")}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                key={retentionDays}
+                name="retentionDays"
+                type="number"
+                inputMode="numeric"
+                min={1}
+                max={365}
+                step={1}
+                required
+                defaultValue={retentionDays}
+              />
+            )}
+          </Field>
+          <Button type="submit" className="self-start" disabled={disabled}>
+            {t("save")}
+          </Button>
+        </form>
+      </FormSection>
+      <FormSection
+        title={t("statusSection")}
+        description={
+          status === "active"
+            ? t("suspendDescription")
+            : t("reactivateDescription")
+        }
+      >
+        <div
+          className={cn(
+            "flex flex-col gap-4 rounded-md border p-4 md:flex-row md:items-center md:justify-between",
+            status === "active"
+              ? "border-danger-border bg-danger-subtle"
+              : "border-border bg-subtle",
+          )}
+        >
+          <StatusBadge
+            tone={status === "active" ? "served" : "warning"}
+            className="self-start md:self-center"
+          >
+            {t("status", { status })}
+          </StatusBadge>
+          <Button
+            variant={status === "active" ? "destructive" : "primary"}
+            className="self-start md:self-center"
+            disabled={disabled}
+            onClick={() =>
+              setStatus(status === "active" ? "suspended" : "active")
+            }
+          >
+            {status === "active"
+              ? t("suspendOrganization")
+              : t("reactivateOrganization")}
+          </Button>
+        </div>
+      </FormSection>
+    </Card>
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <LiveMessage
+        role={shown?.error ? "alert" : "status"}
+        tone={shown?.error ? "error" : "success"}
+      >
+        {shown?.text}
+      </LiveMessage>
+      <Tabs
+        label={t("sections")}
+        items={[
+          {
+            id: "venues",
+            label: t("venuesSection"),
+            count: venues.length,
+            panel: venuesPanel,
+          },
+          {
+            id: "invitations",
+            label: t("invitationsTab"),
+            count: invitations.length,
+            panel: invitationsPanel,
+          },
+          { id: "settings", label: t("settingsTab"), panel: settingsPanel },
+        ]}
+      />
     </div>
+  );
+}
+
+/** A slug or other code-like value, in a quiet chip. */
+function Code({ children }: { children: React.ReactNode }) {
+  return (
+    <code className="rounded-sm bg-surface-hover px-1 text-caption text-fg-secondary">
+      {children}
+    </code>
   );
 }

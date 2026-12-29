@@ -108,12 +108,7 @@ test.describe("with an email", { tag: "@local" }, () => {
         .getByRole("button", { name: "Przyjmij zaproszenie" })
         .click();
       await expect(invitee).toHaveURL(/\/app$/);
-      await expect(
-        invitee.getByRole("heading", {
-          level: 1,
-          name: `Zalogowano jako ${email}`,
-        }),
-      ).toBeVisible();
+      await expect(invitee.getByText(`Zalogowano jako ${email}`)).toBeVisible();
       await expect(invitee.getByText("Rola: Personel")).toBeVisible();
 
       // The link works once.

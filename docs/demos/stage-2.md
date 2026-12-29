@@ -27,14 +27,14 @@ Steps marked _automated_ are checked by Playwright specs that run against every 
    - **Expected:** lint fails on both classes (`better-tailwindcss/no-unknown-classes`): only the DESIGN.md tokens exist.
 6. In the CI run of the PR, open the "Checks" and "Build and E2E" jobs' logs.
    - **Expected:** "Checks" passes `src/ui/tokens.test.ts` (every token pair of DESIGN.md §3.2 meets its contrast target, light and dark) and `src/core/design/design.test.ts`; "Build and E2E" passes `a11y.spec.ts`, `layout.spec.ts` and `performance.spec.ts`.
-7. On the iPhone and the Android phone, open `/` and `/login` on the preview, then sign in as the test user and open `/app`, "Zaproszenia" and "Zmień hasło".
-   - **Expected:** every screen has the notqueue wordmark, Inter with Polish letters (ą, ę, ł, ż), and the language and theme switches; nothing is cut off or scrolls sideways. The screens follow the forms and cards of the approved venue-admin mockups.
-8. On the phone, choose "Ciemny", reload, then "Systemowy" and switch the phone's own dark mode on and off.
+7. On the iPhone and the Android phone, open `/` and `/login` on the preview, then sign in as the test user and open `/app`, "Zaproszenia" and, from the menu (☰), "Hasło".
+   - **Expected:** every screen has the notqueue wordmark with its orange dot, Inter with Polish letters (ą, ę, ł, ż), and the menu button; the menu opens as a sheet from the bottom with the language, the theme, the navigation and "Wyloguj"; nothing is cut off or scrolls sideways. The screens follow the approved [restyle canvas](https://claude.ai/artifact/46t98eizdPz9CjKc9uidT8).
+8. On the phone, open the menu, choose "Ciemny", reload, then "Systemowy" and switch the phone's own dark mode on and off.
    - **Expected:** dark stays after the reload, with no flash of the light theme while loading; with "Systemowy" the page follows the phone.
-9. Choose "English", reload, then "Polski".
+9. In the menu, choose "English", reload, then "Polski".
    - **Expected:** every text changes language and the choice stays after the reload.
-10. On the tablet, in portrait and landscape, sign in as the operator and open "Konsola operatora", "Nowa organizacja" and an organization's page.
-    - **Expected:** the organizations and the organization's venues are tables with column headers (name, "Nazwa w linku", time zone, status); the venue form labels the slug "Nazwa w linku", with the hint and an example. On a phone, the venue table scrolls inside its card and the page does not.
+10. On the tablet, in portrait and landscape, sign in as the operator and open "Konsola operatora" in the navigation row, "Nowa organizacja" and an organization's page with its tabs "Lokale", "Zaproszenia" and "Ustawienia"; then do the same on a phone.
+    - **Expected:** on the tablet the organizations and the organization's venues are tables with column headers (name, "Nazwa w linku", time zone, status); on the phone they are lists, and "Anuluj" and "Utwórz organizację" stay at the bottom of the screen while the form scrolls. The venue form labels the slug "Nazwa w linku", with the hint and an example; suspending the organization is under "Ustawienia".
 11. With VoiceOver on the iPhone, sign in; with TalkBack on the Android phone, create an organization as the operator and enter an invalid "Nazwa w linku" first.
     - **Expected:** every field is read with its label and hint; the error is announced and read with its field; the status badges and the buttons ("Zawieś: <venue>") say what they act on.
 12. The product owner reviews the restyled screens from steps 7–10 against DESIGN.md.

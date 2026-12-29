@@ -48,6 +48,13 @@ export const SCREENS: Record<Viewer, Screen[]> = {
       open: (page) => visit(page, "/login/check-email?kind=link"),
     },
     { name: "invite without a link", open: (page) => visit(page, "/invite") },
+    {
+      name: "settings menu",
+      open: async (page) => {
+        await visit(page, "/");
+        await openSettings(page);
+      },
+    },
   ],
   staff: [
     { name: "account", open: (page) => visit(page, "/app") },
@@ -80,6 +87,15 @@ async function fillSignIn(page: Page, email: string, password: string) {
   await page.getByLabel("E-mail").fill(email);
   await page.getByLabel("Hasło").fill(password);
   await page.getByRole("button", { name: "Zaloguj się", exact: true }).click();
+}
+
+/**
+ * Opens the settings menu (language, theme, navigation, sign out) by its
+ * trigger, so it works in every locale, and waits for the dialog.
+ */
+export async function openSettings(page: Page): Promise<void> {
+  await page.locator('button[aria-haspopup="dialog"]').click();
+  await expect(page.getByRole("dialog")).toBeVisible();
 }
 
 /** Signs `viewer` in through the login screen; nothing for "anonymous". */

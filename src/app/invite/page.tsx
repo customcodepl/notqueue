@@ -5,9 +5,7 @@ import { redirect } from "next/navigation";
 
 import { getAuthContext } from "@/server/session";
 
-import { PageShell } from "@/ui/page-shell";
-
-import { ShellActions } from "../_shell/shell-actions";
+import { AppShell } from "../_shell/app-shell";
 import { InviteFlow } from "./invite-flow";
 
 // Accepting an invitation (F-AUTH-INVITES). The organization and the token
@@ -27,8 +25,8 @@ export default async function InvitePage() {
   const { invite, errors } = await getMessages();
 
   return (
-    <PageShell width="narrow" actions={<ShellActions />}>
-      <h1 className="text-h1">{t("title")}</h1>
+    <AppShell width="narrow" tone="subtle">
+      <h1 className="text-h1 md:text-h1-lg">{t("title")}</h1>
       <NextIntlClientProvider messages={{ invite, errors }}>
         <InviteFlow
           signedInEmail={
@@ -36,6 +34,6 @@ export default async function InvitePage() {
           }
         />
       </NextIntlClientProvider>
-    </PageShell>
+    </AppShell>
   );
 }

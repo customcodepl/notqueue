@@ -5,10 +5,9 @@ import { redirect } from "next/navigation";
 
 import { sanitizeNextPath } from "@/core/auth/next-path";
 import { getAuthContext } from "@/server/session";
-import { PageShell } from "@/ui/page-shell";
 import { Card } from "@/ui/surface";
 
-import { ShellActions } from "../_shell/shell-actions";
+import { AppShell } from "../_shell/app-shell";
 import { LoginForm } from "./login-form";
 
 const SIGNED_IN_PATH = "/app";
@@ -27,9 +26,9 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const { login, errors } = await getMessages();
 
   return (
-    <PageShell width="narrow" actions={<ShellActions />}>
-      <h1 className="text-h1">{t("title")}</h1>
-      <Card>
+    <AppShell width="narrow" tone="subtle">
+      <Card className="shadow-sm">
+        <h1 className="text-h1">{t("title")}</h1>
         <NextIntlClientProvider messages={{ login, errors }}>
           <LoginForm
             nextPath={nextPath}
@@ -41,6 +40,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
           />
         </NextIntlClientProvider>
       </Card>
-    </PageShell>
+    </AppShell>
   );
 }

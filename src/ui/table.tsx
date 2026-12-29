@@ -1,11 +1,17 @@
 import { cn } from "./cn";
 
-/** A table that scrolls sideways inside its card on narrow screens. */
+/**
+ * A table in a bordered box with a subtle header row; it scrolls sideways
+ * on narrow screens. Lists suit phones better: show tables from `md` up.
+ */
 export function Table({ className, ...props }: React.ComponentProps<"table">) {
   return (
-    <div className="relative overflow-x-auto rounded-md border border-border bg-surface">
+    <div className="relative overflow-x-auto rounded-lg border border-border bg-surface shadow-xs">
       <table
-        className={cn("w-full text-left text-small text-fg", className)}
+        className={cn(
+          "w-full text-left text-small text-fg [&_tbody_tr]:transition-colors [&_tbody_tr]:hover:bg-surface-hover [&_thead]:bg-subtle",
+          className,
+        )}
         {...props}
       />
     </div>
@@ -22,10 +28,10 @@ export function Th({
     <th
       scope={scope}
       className={cn(
-        "border-b border-border px-4 py-3",
+        "border-b border-border px-4",
         scope === "row"
-          ? "align-top text-label [tbody>tr:last-child>&]:border-b-0"
-          : "align-bottom text-caption text-muted",
+          ? "py-3 align-middle text-label [tbody>tr:last-child>&]:border-b-0"
+          : "py-2 align-bottom text-caption font-medium text-muted",
         className,
       )}
       {...props}
@@ -37,7 +43,7 @@ export function Td({ className, ...props }: React.ComponentProps<"td">) {
   return (
     <td
       className={cn(
-        "border-b border-border px-4 py-3 align-top [tbody>tr:last-child>&]:border-b-0",
+        "border-b border-border px-4 py-3 align-middle [tbody>tr:last-child>&]:border-b-0",
         className,
       )}
       {...props}

@@ -142,7 +142,7 @@ export function InvitationsManager({
         <form
           method="post"
           onSubmit={(event) => void invite(event)}
-          className="flex flex-col gap-6"
+          className="flex flex-col gap-4"
           aria-busy={busy}
         >
           <label className="flex flex-col gap-2 text-label text-fg">
@@ -176,7 +176,7 @@ export function InvitationsManager({
             aria-describedby="venues-hint"
             className="disabled:opacity-60"
           >
-            <p id="venues-hint" className="text-small text-muted">
+            <p id="venues-hint" className="text-caption text-muted">
               {t("venuesHint")}
             </p>
             {(["all", "selected"] as const).map((value) => (
@@ -217,7 +217,7 @@ export function InvitationsManager({
               ))}
             </NativeSelect>
           </label>
-          <Button type="submit" disabled={disabled}>
+          <Button type="submit" className="self-start" disabled={disabled}>
             {t("send")}
           </Button>
         </form>
@@ -227,16 +227,16 @@ export function InvitationsManager({
           {t("pendingTitle")}
         </h2>
         {invitations.length === 0 ? (
-          <p className="text-body text-muted">{t("none")}</p>
+          <p className="text-small text-muted">{t("none")}</p>
         ) : (
           <ul className="flex flex-col">
             {invitations.map((invitation) => (
               <li
                 key={invitation.invitationId}
-                className="flex flex-col gap-3 border-b border-border py-4 first:pt-0 last:border-b-0 last:pb-0"
+                className="flex flex-col gap-2 border-b border-border py-3 first:pt-0 last:border-b-0 last:pb-0"
               >
-                <div className="flex flex-wrap items-center gap-2 text-body">
-                  <span className="text-body-strong break-all">
+                <div className="flex flex-wrap items-center gap-2 text-small">
+                  <span className="text-label break-all">
                     {t("item", {
                       email: invitation.email,
                       role: invitation.role,

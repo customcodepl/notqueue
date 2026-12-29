@@ -3,8 +3,8 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "./cn";
 
 /**
- * A Lucide icon at the DESIGN.md §3.3 sizes: 20 px next to text, 24 px on
- * buttons, 2 px stroke, in the color of the text beside it. Decorative
+ * A Lucide icon at the DESIGN.md §3.3 sizes: 16 px next to 12–14 px text,
+ * 20 px next to body text, 24 px on large buttons, 2 px stroke, in the color of the text beside it. Decorative
  * unless it has a label; primary actions always carry text as well.
  */
 export function Icon({
@@ -14,7 +14,7 @@ export function Icon({
   className,
 }: {
   icon: LucideIcon;
-  size?: "text" | "button";
+  size?: "small" | "text" | "button";
   label?: string;
   className?: string;
 }) {
@@ -23,7 +23,11 @@ export function Icon({
       strokeWidth={2}
       className={cn(
         "shrink-0",
-        size === "text" ? "size-icon" : "size-icon-lg",
+        size === "small"
+          ? "size-icon-sm"
+          : size === "text"
+            ? "size-icon"
+            : "size-icon-lg",
         className,
       )}
       {...(label

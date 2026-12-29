@@ -1,5 +1,6 @@
 "use client";
 
+import { Check } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
@@ -7,6 +8,7 @@ import { useTransition } from "react";
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 import { LOCALE_COOKIE } from "@/i18n/locale";
 import { cn } from "@/ui/cn";
+import { Icon } from "@/ui/icon";
 
 const ONE_YEAR_IN_SECONDS = 60 * 60 * 24 * 365;
 
@@ -24,36 +26,40 @@ export function LocaleSwitcher() {
   const [isPending, startTransition] = useTransition();
 
   function choose(locale: Locale) {
-    // aria-disabled, not disabled: a disabled button loses keyboard focus.
+    // The radios stay enabled while the page reloads: disabling the focused
+    // one would drop keyboard focus.
     if (isPending) return;
     saveChoice(locale);
     startTransition(() => router.refresh());
   }
 
   return (
-    <nav
-      aria-label={t("label")}
-      className="flex flex-wrap rounded-full border border-border-input p-1"
-    >
-      {LOCALES.map((locale) => (
-        <button
-          key={locale}
-          type="button"
-          lang={locale}
-          aria-current={locale === current ? "true" : undefined}
-          aria-disabled={isPending || undefined}
-          onClick={() => choose(locale)}
-          className={cn(
-            "min-h-touch-staff rounded-full px-4 text-label transition-colors duration-150 ease-out",
-            locale === current
-              ? "bg-primary text-on-primary"
-              : "text-fg hover:bg-surface-hover active:bg-surface-active",
-            "aria-disabled:opacity-60",
-          )}
-        >
-          {t(`names.${locale}`)}
-        </button>
-      ))}
-    </nav>
+    <fieldset aria-busy={isPending || undefined}>
+      <legend className="sr-only">{t("label")}</legend>
+      <div className="flex flex-col">
+        {LOCALES.map((locale) => (
+          <label
+            key={locale}
+            lang={locale}
+            className={cn(
+              "flex min-h-touch cursor-pointer items-center justify-between gap-4 rounded-md px-3 text-body transition-colors duration-150 ease-out hover:bg-surface-hover active:bg-surface-active md:min-h-control md:text-small",
+              "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+              locale === current ? "font-medium text-fg" : "text-fg-secondary",
+            )}
+          >
+            <input
+              type="radio"
+              name="locale"
+              value={locale}
+              className="sr-only"
+              checked={locale === current}
+              onChange={() => choose(locale)}
+            />
+            {t(`names.${locale}`)}
+            {locale === current && <Icon icon={Check} size="small" />}
+          </label>
+        ))}
+      </div>
+    </fieldset>
   );
 }

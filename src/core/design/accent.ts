@@ -15,8 +15,8 @@ export type ThemeMode = "light" | "dark";
  * `bg` and `surface`). A test checks them against `globals.css`.
  */
 export const BRAND_BACKGROUNDS: Record<ThemeMode, readonly string[]> = {
-  light: ["#fffbf5", "#ffffff"],
-  dark: ["#1c1917", "#292524"],
+  light: ["#ffffff", "#ffffff"],
+  dark: ["#0c0a09", "#1c1917"],
 };
 
 /**

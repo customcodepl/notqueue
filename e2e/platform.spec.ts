@@ -37,8 +37,9 @@ async function anonymousPage(browser: Browser): Promise<Page> {
 }
 
 async function setStatus(page: Page, button: string, message: string) {
+  await page.getByRole("tab", { name: "Ustawienia" }).click();
   await page
-    .getByRole("region", { name: "Status" })
+    .getByRole("group", { name: "Status" })
     .getByRole("button", { name: button })
     .click();
   await expect(page.getByRole("main").getByRole("status")).toHaveText(message);
@@ -102,6 +103,7 @@ test.describe("onboarding", { tag: "@local" }, () => {
     await expect(page.getByRole("main").getByRole("status")).toHaveText(
       `Wysłano zaproszenie na adres ${email}.`,
     );
+    await page.getByRole("tab", { name: /^Zaproszenia/ }).click();
     await expect(
       page.getByRole("region", { name: "Oczekujące zaproszenia" }),
     ).toContainText(email);
@@ -131,9 +133,7 @@ test.describe("onboarding", { tag: "@local" }, () => {
         .getByRole("button", { name: "Przyjmij zaproszenie" })
         .click();
       await expect(tenantAdmin).toHaveURL(/\/app$/);
-      const organizations = tenantAdmin.getByRole("region", {
-        name: "Organizacje",
-      });
+      const organizations = tenantAdmin.getByRole("main");
       await expect(organizations.getByRole("heading", { level: 3 })).toHaveText(
         [name],
       );
@@ -142,8 +142,8 @@ test.describe("onboarding", { tag: "@local" }, () => {
 
       // Suspended, the organization is marked and its admin links are gone.
       await page.goto(orgUrl);
-      await setStatus(page, "Zawieś", "Zawieszono.");
-      await expect(page.getByRole("region", { name: "Status" })).toContainText(
+      await setStatus(page, "Zawieś organizację", "Zawieszono.");
+      await expect(page.getByRole("group", { name: "Status" })).toContainText(
         "Zawieszona",
       );
       await tenantAdmin.reload();
@@ -163,7 +163,7 @@ test.describe("onboarding", { tag: "@local" }, () => {
       ).toHaveCount(0);
 
       // Reactivated, it works again.
-      await setStatus(page, "Przywróć", "Przywrócono.");
+      await setStatus(page, "Przywróć organizację", "Przywrócono.");
       await tenantAdmin.reload();
       await expect(organizations.getByRole("heading", { level: 3 })).toHaveText(
         [name],

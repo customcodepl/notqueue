@@ -22,7 +22,7 @@ async function signInAt(page: Page, email: string, password: string) {
 
 function organization(page: Page, name: string) {
   return page
-    .getByRole("region", { name: "Twoje organizacje" })
+    .getByRole("main")
     .getByRole("listitem")
     .filter({ has: page.getByRole("heading", { level: 3, name }) });
 }

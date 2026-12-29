@@ -74,16 +74,17 @@ const AA = 4.5;
 // Non-text UI: input borders, focus ring, fills against the page.
 const UI = 3;
 
-const PAGES = ["bg", "surface"];
+const PAGES = ["bg", "surface", "subtle"];
 
 const PAIRS: Pair[] = [
   ["fg", PAGES, AAA],
+  ["fg-secondary", [...PAGES, "surface-hover"], AA],
   ["muted", PAGES, AA],
-  ["border-input", ["bg"], UI],
+  ["border-input", PAGES, UI],
   ["primary", PAGES, UI],
   // Also the label of destructive buttons (ui/button.tsx).
   ["on-primary", ["primary", "danger"], AA],
-  ["primary-text", PAGES, AAA],
+  ["accent", PAGES, AA],
   ["brand", PAGES, UI],
   ["on-brand", ["brand"], AA],
   // A fill on the called screen, and the text of the "called" badge.
@@ -95,6 +96,11 @@ const PAIRS: Pair[] = [
   ["warning", PAGES, AAA],
   ["danger", PAGES, AAA],
   ["focus", PAGES, UI],
+  // Status badges and alerts: the word on its tinted background.
+  ["served", ["served-subtle"], AA],
+  ["warning", ["warning-subtle"], AA],
+  ["danger", ["danger-subtle"], AA],
+  ["waiting", ["surface-hover"], AA],
   // Interaction states keep their labels readable while hovered or pressed.
   [
     "on-primary",
@@ -102,7 +108,6 @@ const PAIRS: Pair[] = [
     AA,
   ],
   ["fg", ["surface-hover", "surface-active"], AA],
-  ["primary-text", ["surface-hover", "surface-active"], AA],
 ];
 
 describe("design tokens", () => {

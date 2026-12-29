@@ -46,7 +46,15 @@
   "shell": {
     "skipToContent": "Przejdź do treści",
     "home": "notqueue, strona główna",
-    "signOut": "Wyloguj"
+    "signOut": "Wyloguj",
+    "settings": "Ustawienia",
+    "close": "Zamknij",
+    "navigation": "Nawigacja",
+    "nav": {
+      "organizations": "Organizacje",
+      "console": "Konsola operatora",
+      "account": "Hasło"
+    }
   },
   "login": {
     "title": "Zaloguj się",
@@ -88,14 +96,12 @@
   "staffHome": {
     "title": "Start",
     "signedInAs": "Zalogowano jako {email}",
-    "changePassword": "Zmień hasło",
     "organizations": "Twoje organizacje",
     "noOrganizations": "Nie masz jeszcze dostępu do żadnej organizacji. Poproś administratora o zaproszenie.",
     "role": "Rola: {role, select, admin {Administrator} staff {Personel} other {{role}}}",
     "venues": "Lokale",
     "noVenues": "Brak przypisanych lokali.",
     "invitations": "Zaproszenia",
-    "operatorConsole": "Konsola operatora",
     "suspended": "Zawieszona",
     "suspendedHint": "Ta organizacja jest zawieszona. Skontaktuj się z zespołem notqueue, aby przywrócić dostęp."
   },
@@ -176,11 +182,11 @@
       "no_venues": "Wybierz co najmniej jeden lokal.",
       "scope_not_allowed": "Administrator ma zawsze wszystkie lokale.",
       "unknown_venue": "Wybierz lokale tej organizacji."
-    }
+    },
+    "description": "Zaproś osoby do zespołu i zarządzaj oczekującymi zaproszeniami."
   },
   "platform": {
     "title": "Konsola operatora",
-    "back": "Wróć",
     "toConsole": "Wróć do listy organizacji",
     "organizations": "Organizacje",
     "newOrganization": "Nowa organizacja",
@@ -247,6 +253,21 @@
       "out_of_range": "Wpisz liczbę od 1 do 365.",
       "invalid_email": "Wpisz poprawny adres e-mail."
     },
-    "formHasErrors": "Popraw zaznaczone pola."
+    "formHasErrors": "Popraw zaznaczone pola.",
+    "consoleDescription": "Wszystkie organizacje na platformie: ich status, lokale i członkowie.",
+    "newDescription": "Organizacja, jej pierwszy lokal i zaproszenie dla pierwszego administratora.",
+    "organizationSectionHint": "Nazwa firmy, którą zobaczą jej pracownicy.",
+    "venueSectionHint": "Pierwszy lokal organizacji. Kolejne doda administrator.",
+    "adminSectionHint": "Wyślemy mu e-mail z linkiem do założenia konta.",
+    "cancel": "Anuluj",
+    "venuesCount": "{count, plural, =0 {Brak lokali} one {# lokal} few {# lokale} many {# lokali} other {# lokalu}}",
+    "sections": "Sekcje organizacji",
+    "invitationsTab": "Zaproszenia",
+    "settingsTab": "Ustawienia",
+    "retentionDescription": "Po tylu dniach dane kontaktowe klientów zostają zanonimizowane.",
+    "suspendDescription": "Zawieszona organizacja traci dostęp do aplikacji, a jej lokale przestają przyjmować klientów, do czasu przywrócenia.",
+    "reactivateDescription": "Przywrócona organizacja odzyskuje dostęp do aplikacji.",
+    "suspendOrganization": "Zawieś organizację",
+    "reactivateOrganization": "Przywróć organizację"
   }
 }

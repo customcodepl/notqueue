@@ -54,41 +54,43 @@ The customer-facing screens show the venue's identity. Staff, admin and operator
 ### 3.2 Design tokens
 **Decision (2026-11-19):** Tailwind v4 `@theme` CSS variables in two layers ([ADR-0024](adr/0024-ui-foundation-shadcn-and-two-layer-tokens.md)). Components use semantic tokens only.
 - **Primitive tokens**: the palette and scales. In code (`src/app/globals.css`) the palette colors are plain `--palette-*` custom properties outside `@theme`, so no utility class exists for them; only the semantic tokens and the scales are `@theme` variables.
-- **Semantic tokens**: the color tokens in the table below: surfaces and text (`bg`, `surface`, `fg`, `muted`, `border`, `border-input`), the product color (`primary`, `on-primary`, `primary-text`), `brand` (set per venue at runtime), the called state (`called`, `on-called`), the statuses `waiting`, `served` (also used for success), `no-show`, `warning`, `danger`, and `focus`.
+- **Semantic tokens**: the color tokens in the table below: surfaces and text (`bg`, `surface`, `subtle`, `fg`, `fg-secondary`, `muted`, `border`, `border-input`), the action color (`primary`, `on-primary`), the product accent (`accent`), `brand` (set per venue at runtime), the called state (`called`, `on-called`), the statuses `waiting`, `served` (also used for success), `no-show`, `warning`, `danger` with their soft backgrounds, `focus`, and the hover and pressed states.
 
-**Values (approved with the mockups, 2026-11-20).** The source is the [notqueue design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1), version 2. This table is the repo copy and wins over it ([ADR-0028](adr/0028-mockups-in-artifacts-with-the-repo-as-source-of-truth.md)).
+**Values (approved with the mockups, 2026-11-20; restyled 2026-12-29).** The 2026-11-20 values came from the [notqueue design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1), version 2. On 2026-12-29 the product owner approved a restyle after the shadcn/ui proportions, mobile first: the [restyle canvas](https://claude.ai/artifact/46t98eizdPz9CjKc9uidT8) (mobile and desktop mockups). White surfaces and stone neutrals replace the cream page, a graphite `primary` carries the actions, and the orange of the product brand becomes the `accent`: the wordmark's dot, the focus ring, eyebrows and the default venue `brand`. This table is the repo copy and wins over the artifacts ([ADR-0028](adr/0028-mockups-in-artifacts-with-the-repo-as-source-of-truth.md)).
 
 | Color token | Light | Dark | Use and contrast |
 |---|---|---|---|
-| `bg` | `#FFFBF5` | `#1C1917` | Page background |
-| `surface` | `#FFFFFF` | `#292524` | Cards, rows, sheets, inputs |
-| `fg` | `#1C1917` | `#FAFAF9` | Text, ticket, position, ETA (≥ 14.5:1) |
-| `muted` | `#57534E` | `#A8A29E` | Secondary text only (light 7.4:1, dark 6.0:1) |
-| `border` | `#E7E5E4` | `#44403C` | Decorative dividers |
-| `border-input` | `#78716C` | `#78716C` | Inputs, steppers, secondary buttons (light 4.8:1, dark 3.2:1) |
-| `primary` | `#C2410C` | `#FDBA74` | Product color, fill only |
-| `on-primary` | `#FFFFFF` | `#1C1917` | Labels on `primary` (light 5.2:1, AA only: never key status) |
-| `primary-text` | `#9A3412` | `#FDBA74` | Product color as text or link (≥ 7.1:1) |
-| `brand` | = `primary` | = `primary-text` | Venue accent at runtime, adjusted for contrast (ADR-0023) |
+| `bg`, `surface` | `#FFFFFF`, `#FFFFFF` | `#0C0A09`, `#1C1917` | Page background; cards, rows, sheets, inputs |
+| `subtle` | `#FAFAF9` | `#0C0A09` | Table headers, the sign-in page, info messages |
+| `fg` | `#1C1917` | `#FAFAF9` | Text, ticket, position, ETA (≥ 16.7:1) |
+| `fg-secondary` | `#57534E` | `#D6D3D1` | Navigation and unselected controls (≥ 7.0:1, also on `surface-hover`) |
+| `muted` | `#78716C` | `#A8A29E` | Descriptions, hints, column headers only (light 4.6:1, dark 6.9:1) |
+| `border` | `#E7E5E4` | `#292524` | Decorative dividers |
+| `border-input` | `#8F8984` | `#78716C` | Inputs and secondary buttons (light ≥ 3.3:1, dark ≥ 3.6:1); the mockups' lighter `#D6D3D1` fails WCAG 1.4.11 |
+| `primary` | `#1C1917` | `#FAFAF9` | Action color, fill only |
+| `on-primary` | `#FFFFFF` | `#1C1917` | Labels on `primary` and `danger` (≥ 8.3:1 in every state) |
+| `accent` | `#C2410C` | `#FDBA74` | Product orange: wordmark dot, eyebrows (light 5.0:1, dark 10.4:1) |
+| `brand` | = `accent` | = `accent` | Venue accent at runtime, adjusted for contrast (ADR-0023) |
 | `called` | `#1E3A8A` | `#93C5FD` | Called state; never branded |
 | `on-called` | `#FFFFFF` | `#1C1917` | Text on `called` (≥ 9.7:1) |
 | `waiting`, `no-show` | `#57534E` | `#A8A29E` | Status labels, always with a word |
-| `served` | `#14532D` | `#86EFAC` | Served and success (≥ 8.8:1) |
-| `warning` | `#78350F` | `#FCD34D` | Warnings, overdue calls (≥ 8.8:1) |
-| `danger` | `#991B1B` | `#FCA5A5` | Errors, destructive actions (≥ 8.1:1) |
-| `focus` | `#1E3A8A` | `#93C5FD` | 2 px focus ring, 2 px offset |
-| `primary-hover`, `primary-active` | `#9A3412`, `#7C2D12` | `#FED7AA`, `#FFEDD5` | `primary` under a pointer and while pressed; `on-primary` stays ≥ 4.5:1 (added 2026-12-29) |
-| `danger-hover`, `danger-active` | `#7F1D1D`, `#450A0A` | `#FECACA`, `#FEE2E2` | Destructive buttons under a pointer and while pressed (added 2026-12-29) |
-| `surface-hover`, `surface-active` | `#F5F5F4`, `#E7E5E4` | `#44403C`, `#57534E` | Secondary and ghost buttons, unselected switch segments; `fg` and `primary-text` stay ≥ 4.5:1 (added 2026-12-29) |
+| `served`, `served-subtle` | `#14532D`, `#F0FDF4` | `#86EFAC`, `#1D3121` | Served and success; text ≥ 8.7:1 on the pages, ≥ 9.8:1 on its soft background |
+| `warning`, `warning-subtle` | `#78350F`, `#FFFBEB` | `#FCD34D`, `#3A2C15` | Warnings, overdue calls; text ≥ 8.6:1 and ≥ 9.3:1 |
+| `danger`, `danger-subtle`, `danger-border` | `#991B1B`, `#FEF2F2`, `#FECACA` | `#FCA5A5`, `#3A1F1D`, `#7F1D1D` | Errors, destructive actions; text ≥ 7.6:1 |
+| `focus` | `#C2410C` | `#FDBA74` | 2 px focus ring, 2 px offset (≥ 3:1 on every surface) |
+| `primary-hover`, `primary-active` | `#292524`, `#44403C` | `#E7E5E4`, `#D6D3D1` | `primary` under a pointer and while pressed |
+| `danger-hover`, `danger-active` | `#7F1D1D`, `#450A0A` | `#FECACA`, `#FEE2E2` | Destructive buttons under a pointer and while pressed |
+| `surface-hover`, `surface-active` | `#F5F5F4`, `#E7E5E4` | `#292524`, `#44403C` | Secondary and ghost buttons, rows, tabs, switch segments |
 
 | Category | Values |
 |---|---|
-| Typography (Inter) | `display-xl` 96/1 800 · `display` 72/1 800 · `h1` 30/36 600, −0.025em · `h2` 20/28 600, −0.0125em · `title` 16/24 600 · `body` 16/24 400 · `body-strong` 16/24 600 · `label` 14/20 500 (labels, buttons, switches) · `small` 14/20 400 · `caption` 12/16 500; form fields stay at 16 px (iOS zooms into smaller ones); tabular numerals for numbers. Revised 2026-12-29: lighter and smaller headings and controls, after the shadcn/ui proportions |
+| Typography (Inter) | `display-xl` 96/1 800 · `display` 72/1 800 · `h1` 24/32 600, −0.025em, `h1-lg` 28/36 from `md` up · `h2` 16/24 600 · `title` 16/24 600 · `body` 16/24 400 · `body-strong` 16/24 600 · `label` 14/20 500 (labels, buttons, tabs) · `small` 14/20 400 (descriptions, tables) · `caption` 12/16 400 (hints, errors at 500, badges, column headers); form fields are 16 px on phones (iOS zooms into smaller ones) and 14 px from `md` up; tabular numerals for numbers |
 | Spacing | `space-1` 4 · `space-2` 8 · `space-3` 12 · `space-4` 16 · `space-6` 24 · `space-8` 32 · `space-12` 48 (px) |
-| Radius | `radius-sm` 8 · `radius-md` 16 · `radius-lg` 24 · `radius-full` 9999 (px); buttons are pills |
-| Elevation | None: borders before shadows |
+| Radius | `radius-sm` 6 (badges, segments) · `radius-md` 8 (buttons, inputs) · `radius-lg` 12 (cards, tables) · `radius-xl` 16 (sheets) · `radius-full` 9999 (px) |
+| Elevation | Borders first, with a faint shadow: `shadow-xs` on controls and cards, `shadow-sm` on the sign-in card, `shadow-lg` on menus and sheets |
 | Motion | 150–250 ms ease-out, state changes only; respects `prefers-reduced-motion` |
-| Touch targets | ≥ 44 px customer, ≥ 48 px staff, 56 px primary staff actions |
+| Touch targets | ≥ 44 px customer, ≥ 48 px staff dashboard, 56 px primary staff actions; admin and operator controls 44 px on phones and 36 px from `md` up (2026-12-29) |
+| Layout | A header row (wordmark, settings menu) and, signed in, a navigation row of its own from `md` up; on phones the navigation, language, theme and sign out are in a bottom-sheet menu. Lists on phones, tables from `md` up; long forms end in an action bar stuck to the bottom on phones |
 
 **Considered:** a single layer of semantic tokens only (simpler, but no shared scale behind the light, dark and brand variants).
 
@@ -114,7 +116,7 @@ Requirements:
 **Decision (2026-11-19):** **WCAG 2.2 AA**, plus **AAA contrast (7:1)** for key information on the customer status and called screens ([ADR-0026](adr/0026-accessibility-target-wcag-aa-plus-aaa-status-contrast.md); ROADMAP question 19). Venue accent colors are adjusted to meet it (§2).
 
 **Commitments:**
-- Touch targets ≥ 44×44 px (customer) and ≥ 48×48 px (staff), well above the AA minimum of 24 px.
+- Touch targets ≥ 44×44 px (customer) and ≥ 48×48 px (staff dashboard), well above the AA minimum of 24 px; admin and operator controls are 44 px on phones and 36 px from `md` up (§3.2).
 - Full keyboard support on admin.
 - Screen-reader announcements (`aria-live`) for position changes and "called".
 - No information conveyed by color alone.
@@ -243,3 +245,4 @@ Hi-fi variants (F-DESIGN-MOCKUPS decision 4):
 | 2026-11-20 | 8. Mockups | **Approved** by the product owner after the user test: [hi-fi mockups](https://claude.ai/artifact/VVwQpFVRfcrK9xxbyjLEiU) version 13, [design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1) version 2; token values in §3.2 | F-DESIGN-MOCKUPS |
 | 2026-12-29 | 1. Surfaces | Core Web Vitals targets (LCP, INP, CLS) for every surface; customer JS budget 250 KB; lab check in CI | ADR-0043; F-DESIGN-SYSTEM |
 | 2026-12-29 | 3.2 Tokens | Hover and pressed state colors; type scale revised (headings 600, `label` 14/500, smaller `h1`, `h2`, `title`, `caption`) after the product owner's review of the restyled screens | F-DESIGN-SYSTEM |
+| 2026-12-29 | 3.2 Tokens, layout | **Restyle approved** by the product owner: [restyle canvas](https://claude.ai/artifact/46t98eizdPz9CjKc9uidT8) after the shadcn/ui proportions, mobile first; white and stone surfaces, graphite `primary`, orange `accent`, soft status badges, faint shadows, 36 px desktop controls for admin screens, settings menu and a navigation row of its own | F-DESIGN-SYSTEM |
