@@ -1,5 +1,5 @@
 // Layer boundaries from CLAUDE.md:
-// core → application → infra → api / app. i18n is presentation-side.
+// core → application → infra → api / app. i18n and ui are presentation-side.
 // src/server/ is the composition root that wires them together (ADR-0015).
 // Paths are relative to the working directory, so the same rules also run
 // against tools/depcruise-fixtures (see its test).
@@ -84,6 +84,21 @@ module.exports = {
       severity: "error",
       from: { path: "^src/i18n/" },
       to: { path: "^src/(application|infra|api|app)/" },
+    },
+    {
+      name: "ui-imports-outer-layer",
+      comment:
+        "ui holds presentation components and may import only core and i18n (F-DESIGN-SYSTEM decision 1).",
+      severity: "error",
+      from: { path: "^src/ui/" },
+      to: { path: "^src/(application|infra|api|app|server)/" },
+    },
+    {
+      name: "ui-imported-outside-app",
+      comment: "Only app (pages and layouts) uses the ui components.",
+      severity: "error",
+      from: { path: "^src/", pathNot: "^src/(app|ui)/" },
+      to: { path: "^src/ui/" },
     },
     {
       name: "raw-transaction-outside-scoped-helpers",

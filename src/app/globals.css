@@ -1,9 +1,256 @@
 @import "tailwindcss";
 
 /*
- * Stage 1 screens are unstyled until F-DESIGN-SYSTEM. Tailwind's preflight
- * strips borders and outlines, so keep form controls visible, focusable and
- * at the staff target size (DESIGN.md §4: ≥ 48×48 px).
+ * Design tokens (DESIGN.md §3.2, ADR-0024), in two layers:
+ * - primitives: the palette, as plain custom properties (--palette-*), so
+ *   no utility class exists for them;
+ * - semantic tokens: the only colors components use (bg-surface, text-fg,
+ *   border-input, ...). Their values swap for dark mode and, for `brand`,
+ *   per venue at runtime (ADR-0023), so the utilities read them with
+ *   `@theme inline` and a subtree can override them.
+ * Tailwind's default palette and the scales outside DESIGN.md are removed,
+ * so lint reports any other class as unknown (F-DESIGN-SYSTEM decision 7).
+ * A unit test checks every token pair against its contrast target in both
+ * modes (tokens.test.ts).
+ */
+
+/* Dark mode: a chosen theme (data-theme, from the theme cookie) or, with no
+   choice, the system setting (DESIGN.md §5). */
+@custom-variant dark {
+  &:where([data-theme="dark"], [data-theme="dark"] *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(:root:not([data-theme]), :root:not([data-theme]) *) {
+      @slot;
+    }
+  }
+}
+
+:root {
+  --palette-cream: #fffbf5;
+  --palette-white: #ffffff;
+  --palette-stone-50: #fafaf9;
+  --palette-stone-200: #e7e5e4;
+  --palette-stone-400: #a8a29e;
+  --palette-stone-500: #78716c;
+  --palette-stone-600: #57534e;
+  --palette-stone-700: #44403c;
+  --palette-stone-800: #292524;
+  --palette-stone-900: #1c1917;
+  --palette-orange-300: #fdba74;
+  --palette-orange-700: #c2410c;
+  --palette-orange-800: #9a3412;
+  --palette-blue-300: #93c5fd;
+  --palette-blue-900: #1e3a8a;
+  --palette-green-300: #86efac;
+  --palette-green-900: #14532d;
+  --palette-amber-300: #fcd34d;
+  --palette-amber-900: #78350f;
+  --palette-red-300: #fca5a5;
+  --palette-red-800: #991b1b;
+}
+
+/* Light (default). */
+:root {
+  color-scheme: light;
+  --nq-bg: var(--palette-cream);
+  --nq-surface: var(--palette-white);
+  --nq-fg: var(--palette-stone-900);
+  --nq-muted: var(--palette-stone-600);
+  --nq-border: var(--palette-stone-200);
+  --nq-border-input: var(--palette-stone-500);
+  --nq-primary: var(--palette-orange-700);
+  --nq-on-primary: var(--palette-white);
+  --nq-primary-text: var(--palette-orange-800);
+  --nq-brand: var(--nq-primary);
+  --nq-on-brand: var(--nq-on-primary);
+  --nq-called: var(--palette-blue-900);
+  --nq-on-called: var(--palette-white);
+  --nq-waiting: var(--palette-stone-600);
+  --nq-no-show: var(--palette-stone-600);
+  --nq-served: var(--palette-green-900);
+  --nq-warning: var(--palette-amber-900);
+  --nq-danger: var(--palette-red-800);
+  --nq-focus: var(--palette-blue-900);
+}
+
+/* Dark: chosen, or following the system. Keep the two blocks identical
+   (tokens.test.ts checks it). */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --nq-bg: var(--palette-stone-900);
+  --nq-surface: var(--palette-stone-800);
+  --nq-fg: var(--palette-stone-50);
+  --nq-muted: var(--palette-stone-400);
+  --nq-border: var(--palette-stone-700);
+  --nq-border-input: var(--palette-stone-500);
+  --nq-primary: var(--palette-orange-300);
+  --nq-on-primary: var(--palette-stone-900);
+  --nq-primary-text: var(--palette-orange-300);
+  --nq-brand: var(--nq-primary-text);
+  --nq-on-brand: var(--nq-on-primary);
+  --nq-called: var(--palette-blue-300);
+  --nq-on-called: var(--palette-stone-900);
+  --nq-waiting: var(--palette-stone-400);
+  --nq-no-show: var(--palette-stone-400);
+  --nq-served: var(--palette-green-300);
+  --nq-warning: var(--palette-amber-300);
+  --nq-danger: var(--palette-red-300);
+  --nq-focus: var(--palette-blue-300);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    color-scheme: dark;
+    --nq-bg: var(--palette-stone-900);
+    --nq-surface: var(--palette-stone-800);
+    --nq-fg: var(--palette-stone-50);
+    --nq-muted: var(--palette-stone-400);
+    --nq-border: var(--palette-stone-700);
+    --nq-border-input: var(--palette-stone-500);
+    --nq-primary: var(--palette-orange-300);
+    --nq-on-primary: var(--palette-stone-900);
+    --nq-primary-text: var(--palette-orange-300);
+    --nq-brand: var(--nq-primary-text);
+    --nq-on-brand: var(--nq-on-primary);
+    --nq-called: var(--palette-blue-300);
+    --nq-on-called: var(--palette-stone-900);
+    --nq-waiting: var(--palette-stone-400);
+    --nq-no-show: var(--palette-stone-400);
+    --nq-served: var(--palette-green-300);
+    --nq-warning: var(--palette-amber-300);
+    --nq-danger: var(--palette-red-300);
+    --nq-focus: var(--palette-blue-300);
+  }
+}
+
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--nq-bg);
+  --color-surface: var(--nq-surface);
+  --color-fg: var(--nq-fg);
+  --color-muted: var(--nq-muted);
+  --color-border: var(--nq-border);
+  --color-border-input: var(--nq-border-input);
+  --color-primary: var(--nq-primary);
+  --color-on-primary: var(--nq-on-primary);
+  --color-primary-text: var(--nq-primary-text);
+  --color-brand: var(--nq-brand);
+  --color-on-brand: var(--nq-on-brand);
+  --color-called: var(--nq-called);
+  --color-on-called: var(--nq-on-called);
+  --color-waiting: var(--nq-waiting);
+  --color-no-show: var(--nq-no-show);
+  --color-served: var(--nq-served);
+  --color-warning: var(--nq-warning);
+  --color-danger: var(--nq-danger);
+  --color-focus: var(--nq-focus);
+
+  --font-*: initial;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+}
+
+@theme {
+  /* Type scale (Inter): size / line height / weight. */
+  --text-*: initial;
+  --text-display-xl: 6rem;
+  --text-display-xl--line-height: 1;
+  --text-display-xl--font-weight: 800;
+  --text-display: 4.5rem;
+  --text-display--line-height: 1;
+  --text-display--font-weight: 800;
+  --text-h1: 2rem;
+  --text-h1--line-height: 2.375rem;
+  --text-h1--font-weight: 700;
+  --text-h2: 1.5rem;
+  --text-h2--line-height: 1.875rem;
+  --text-h2--font-weight: 700;
+  --text-title: 1.25rem;
+  --text-title--line-height: 1.625rem;
+  --text-title--font-weight: 600;
+  --text-body: 1rem;
+  --text-body--line-height: 1.5rem;
+  --text-body--font-weight: 400;
+  --text-body-strong: 1rem;
+  --text-body-strong--line-height: 1.5rem;
+  --text-body-strong--font-weight: 600;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.25rem;
+  --text-small--font-weight: 400;
+  --text-caption: 0.8125rem;
+  --text-caption--line-height: 1.125rem;
+  --text-caption--font-weight: 500;
+
+  /* Spacing: the DESIGN.md scale only (4 · 8 · 12 · 16 · 24 · 32 · 48 px),
+     plus touch targets and icon sizes, named for what they are. */
+  --spacing: initial;
+  --spacing-*: initial;
+  --spacing-0: 0px;
+  --spacing-1: 0.25rem;
+  --spacing-2: 0.5rem;
+  --spacing-3: 0.75rem;
+  --spacing-4: 1rem;
+  --spacing-6: 1.5rem;
+  --spacing-8: 2rem;
+  --spacing-12: 3rem;
+  --spacing-touch: 2.75rem;
+  --spacing-touch-staff: 3rem;
+  --spacing-touch-primary: 3.5rem;
+  --spacing-icon: 1.25rem;
+  --spacing-icon-lg: 1.5rem;
+
+  /* Radius: buttons are pills. */
+  --radius-*: initial;
+  --radius-sm: 0.5rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-full: 9999px;
+
+  /* Elevation: none, borders before shadows. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+  --blur-*: initial;
+
+  /* Motion: 150–250 ms ease-out, state changes only. */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --animate-*: initial;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Stage 1 screens are unstyled until they are restyled with the ui
+ * components (F-DESIGN-SYSTEM steps 7 and 8). Tailwind's preflight strips
+ * borders, so keep form controls visible and at the staff target size
+ * (DESIGN.md §4: ≥ 48×48 px).
  */
 @layer base {
   input,
@@ -24,9 +271,5 @@
   }
   button:disabled {
     opacity: 0.6;
-  }
-  :focus-visible {
-    outline: 3px solid currentColor;
-    outline-offset: 2px;
   }
 }

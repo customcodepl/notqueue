@@ -48,6 +48,8 @@ describe("layer boundary rules", () => {
       "presentation-imports-infra: src/api/imports-infra.ts",
       "raw-transaction-outside-scoped-helpers: src/infra/uses-raw-transaction.ts",
       "server-imported-outside-entry-points: src/api/imports-server.ts",
+      "ui-imported-outside-app: src/api/imports-ui.ts",
+      "ui-imports-outer-layer: src/ui/imports-application.ts",
     ]);
   });
 });

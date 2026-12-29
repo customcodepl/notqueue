@@ -2,7 +2,15 @@ import { parseMarkdown } from "../markdown";
 import type { Finding, Repo } from "../repo";
 
 // src/app/ is exempt: its folders are Next.js routes.
-export const LAYERS = ["core", "application", "infra", "api", "server", "i18n"];
+export const LAYERS = [
+  "core",
+  "application",
+  "infra",
+  "api",
+  "server",
+  "i18n",
+  "ui",
+];
 
 /** Every folder directly under `src/<layer>/` is named as `folder/` in its README. */
 export function checkLayerReadmes(repo: Repo): Finding[] {
