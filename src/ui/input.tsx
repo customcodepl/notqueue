@@ -61,13 +61,19 @@ export function Choice({
 /** A group of controls with its legend. */
 export function Fieldset({
   legend,
+  legendClassName,
   className,
   children,
   ...props
-}: React.ComponentProps<"fieldset"> & { legend: React.ReactNode }) {
+}: React.ComponentProps<"fieldset"> & {
+  legend: React.ReactNode;
+  legendClassName?: string;
+}) {
   return (
     <fieldset className={cn("flex flex-col gap-2", className)} {...props}>
-      <legend className="mb-2 text-body-strong text-fg">{legend}</legend>
+      <legend className={cn("mb-2 text-body-strong text-fg", legendClassName)}>
+        {legend}
+      </legend>
       {children}
     </fieldset>
   );

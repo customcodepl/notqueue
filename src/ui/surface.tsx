@@ -8,7 +8,7 @@ export function Card({ className, ...props }: React.ComponentProps<"section">) {
   return (
     <section
       className={cn(
-        "flex flex-col gap-4 rounded-md border border-border bg-surface p-6",
+        "flex min-w-0 flex-col gap-4 rounded-md border border-border bg-surface p-6",
         className,
       )}
       {...props}

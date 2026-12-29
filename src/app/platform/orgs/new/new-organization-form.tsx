@@ -6,6 +6,10 @@ import { useState } from "react";
 
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 
+import { Button } from "@/ui/button";
+import { Fieldset, Input, NativeSelect } from "@/ui/input";
+import { Card, LiveMessage } from "@/ui/surface";
+
 import { callApi, errorMessageCode } from "../../../_auth/api-client";
 import { useHydrated } from "../../../_auth/use-hydrated";
 import { saveCreatedFlash } from "../../_console/created-flash";
@@ -86,113 +90,138 @@ export function NewOrganizationForm({
       aria-busy={busy}
       noValidate
     >
-      <p role="alert">{error}</p>
-      <fieldset className="flex flex-col gap-4">
-        <legend>{t("organizationSection")}</legend>
-        <Field id="name" label={t("name")} problem={fields.name}>
-          {(props) => (
-            <input
-              {...props}
-              name="name"
-              required
-              maxLength={120}
-              autoComplete="organization"
-            />
-          )}
-        </Field>
-      </fieldset>
-      <fieldset className="flex flex-col gap-4">
-        <legend>{t("venueSection")}</legend>
-        <Field
-          id="venueName"
-          label={t("venueName")}
-          problem={fields["venue.name"]}
+      <LiveMessage role="alert" tone="error">
+        {error}
+      </LiveMessage>
+      <Card>
+        <Fieldset
+          legend={t("organizationSection")}
+          legendClassName="text-title"
+          className="gap-4"
         >
-          {(props) => (
-            <input {...props} name="venueName" required maxLength={120} />
-          )}
-        </Field>
-        <Field
-          id="slug"
-          label={t("slug")}
-          hint={t("slugHint")}
-          problem={fields["venue.slug"]}
+          <Field id="name" label={t("name")} problem={fields.name}>
+            {(props) => (
+              <Input
+                {...props}
+                name="name"
+                required
+                maxLength={120}
+                autoComplete="organization"
+              />
+            )}
+          </Field>
+        </Fieldset>
+      </Card>
+      <Card>
+        <Fieldset
+          legend={t("venueSection")}
+          legendClassName="text-title"
+          className="gap-4"
         >
-          {(props) => (
-            <input
-              {...props}
-              name="slug"
-              required
-              minLength={3}
-              maxLength={50}
-              pattern="[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-            />
-          )}
-        </Field>
-        <Field
-          id="timezone"
-          label={t("timezone")}
-          problem={fields["venue.timezone"]}
+          <Field
+            id="venueName"
+            label={t("venueName")}
+            problem={fields["venue.name"]}
+          >
+            {(props) => (
+              <Input {...props} name="venueName" required maxLength={120} />
+            )}
+          </Field>
+          <Field
+            id="slug"
+            label={t("slug")}
+            hint={t("slugHint")}
+            problem={fields["venue.slug"]}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                name="slug"
+                required
+                minLength={3}
+                maxLength={50}
+                pattern="[a-z0-9][a-z0-9\-]{1,48}[a-z0-9]"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+              />
+            )}
+          </Field>
+          <Field
+            id="timezone"
+            label={t("timezone")}
+            problem={fields["venue.timezone"]}
+          >
+            {(props) => (
+              <NativeSelect
+                {...props}
+                name="timezone"
+                defaultValue={DEFAULT_TIME_ZONE}
+              >
+                {timeZones.map((zone) => (
+                  <option key={zone} value={zone}>
+                    {zone}
+                  </option>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+          <Field
+            id="defaultLocale"
+            label={t("defaultLocale")}
+            problem={undefined}
+          >
+            {(props) => (
+              <NativeSelect
+                {...props}
+                name="defaultLocale"
+                defaultValue={defaultLocale}
+              >
+                {languageOptions}
+              </NativeSelect>
+            )}
+          </Field>
+        </Fieldset>
+      </Card>
+      <Card>
+        <Fieldset
+          legend={t("adminSection")}
+          legendClassName="text-title"
+          className="gap-4"
         >
-          {(props) => (
-            <select {...props} name="timezone" defaultValue={DEFAULT_TIME_ZONE}>
-              {timeZones.map((zone) => (
-                <option key={zone} value={zone}>
-                  {zone}
-                </option>
-              ))}
-            </select>
-          )}
-        </Field>
-        <Field
-          id="defaultLocale"
-          label={t("defaultLocale")}
-          problem={undefined}
-        >
-          {(props) => (
-            <select
-              {...props}
-              name="defaultLocale"
-              defaultValue={defaultLocale}
-            >
-              {languageOptions}
-            </select>
-          )}
-        </Field>
-      </fieldset>
-      <fieldset className="flex flex-col gap-4">
-        <legend>{t("adminSection")}</legend>
-        <Field
-          id="adminEmail"
-          label={t("email")}
-          problem={fields["admin.email"]}
-        >
-          {(props) => (
-            <input
-              {...props}
-              name="adminEmail"
-              type="email"
-              inputMode="email"
-              autoComplete="off"
-              required
-              maxLength={320}
-            />
-          )}
-        </Field>
-        <Field id="adminLocale" label={t("emailLocale")} problem={undefined}>
-          {(props) => (
-            <select {...props} name="adminLocale" defaultValue={defaultLocale}>
-              {languageOptions}
-            </select>
-          )}
-        </Field>
-      </fieldset>
-      <button type="submit" disabled={busy || !hydrated}>
+          <Field
+            id="adminEmail"
+            label={t("email")}
+            problem={fields["admin.email"]}
+          >
+            {(props) => (
+              <Input
+                {...props}
+                name="adminEmail"
+                type="email"
+                inputMode="email"
+                autoComplete="off"
+                required
+                maxLength={320}
+              />
+            )}
+          </Field>
+          <Field id="adminLocale" label={t("emailLocale")} problem={undefined}>
+            {(props) => (
+              <NativeSelect
+                {...props}
+                name="adminLocale"
+                defaultValue={defaultLocale}
+              >
+                {languageOptions}
+              </NativeSelect>
+            )}
+          </Field>
+        </Fieldset>
+      </Card>
+      <Button type="submit" disabled={busy || !hydrated}>
         {t("create")}
-      </button>
+      </Button>
     </form>
   );
 }

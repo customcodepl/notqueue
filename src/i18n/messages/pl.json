@@ -189,7 +189,8 @@
       "name": "Nazwa",
       "status": "Status",
       "venues": "Lokale",
-      "members": "Członkowie"
+      "members": "Członkowie",
+      "actions": "Działania"
     },
     "status": "{status, select, active {Aktywna} suspended {Zawieszona} other {{status}}}",
     "venueStatus": "{status, select, active {Aktywny} suspended {Zawieszony} other {{status}}}",
@@ -199,8 +200,8 @@
     "adminSection": "Pierwszy administrator",
     "name": "Nazwa",
     "venueName": "Nazwa lokalu",
-    "slug": "Adres lokalu",
-    "slugHint": "Małe litery, cyfry i myślniki, od 3 do 50 znaków. Jest częścią adresu strony lokalu.",
+    "slug": "Nazwa w linku",
+    "slugHint": "Małe litery, cyfry i myślniki, od 3 do 50 znaków, np. pizzeria-centrum. Tworzy link do strony lokalu.",
     "timezone": "Strefa czasowa",
     "defaultLocale": "Język domyślny",
     "email": "Adres e-mail",

@@ -1,11 +1,14 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import Link from "next/link";
 
 import { isLocale } from "@/core/i18n/locale";
 import { timeZones } from "@/core/tenancy/time-zone";
 
+import { PageShell } from "@/ui/page-shell";
+import { TextLink } from "@/ui/text-link";
+
+import { ShellActions } from "../../../_shell/shell-actions";
 import { requireOperator } from "../../require-operator";
 import { NewOrganizationForm } from "./new-organization-form";
 
@@ -24,12 +27,18 @@ export default async function NewOrganizationPage() {
   const { platform, errors } = await getMessages();
 
   return (
-    <main className="mx-auto flex max-w-md flex-col gap-6 p-4">
-      <Link href="/platform">{t("toConsole")}</Link>
-      <h1>{t("newTitle")}</h1>
+    <PageShell
+      width="narrow"
+      homeHref="/app"
+      actions={<ShellActions signedIn />}
+    >
+      <TextLink href="/platform" className="self-start text-body">
+        {t("toConsole")}
+      </TextLink>
+      <h1 className="text-h1">{t("newTitle")}</h1>
       <NextIntlClientProvider messages={{ platform, errors }}>
         <NewOrganizationForm defaultLocale={locale} timeZones={timeZones()} />
       </NextIntlClientProvider>
-    </main>
+    </PageShell>
   );
 }

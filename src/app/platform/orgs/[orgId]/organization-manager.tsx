@@ -6,6 +6,11 @@ import { useState, useSyncExternalStore } from "react";
 
 import { LOCALES, type Locale } from "@/core/i18n/locale";
 
+import { Button } from "@/ui/button";
+import { Input, NativeSelect } from "@/ui/input";
+import { Card, LiveMessage, StatusBadge } from "@/ui/surface";
+import { Table, Td, Th } from "@/ui/table";
+
 import {
   callApi,
   errorMessageCode,
@@ -224,30 +229,41 @@ export function OrganizationManager({
   ));
 
   return (
-    <div className="flex flex-col gap-8">
-      <p role={shown?.error ? "alert" : "status"}>{shown?.text}</p>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="lg:col-span-2">
+        <LiveMessage
+          role={shown?.error ? "alert" : "status"}
+          tone={shown?.error ? "error" : "success"}
+        >
+          {shown?.text}
+        </LiveMessage>
+      </div>
 
-      <section aria-labelledby="status-title" className="flex flex-col gap-2">
-        <h2 id="status-title">{t("statusSection")}</h2>
-        <p>{t("status", { status })}</p>
-        <div>
-          <button
-            type="button"
-            disabled={disabled}
-            onClick={() =>
-              setStatus(status === "active" ? "suspended" : "active")
-            }
-          >
-            {status === "active" ? t("suspend") : t("reactivate")}
-          </button>
-        </div>
-      </section>
+      <Card aria-labelledby="status-title">
+        <h2 id="status-title" className="text-h2">
+          {t("statusSection")}
+        </h2>
+        <p className="text-body">
+          <StatusBadge tone={status === "active" ? "served" : "warning"}>
+            {t("status", { status })}
+          </StatusBadge>
+        </p>
+        <Button
+          variant={status === "active" ? "destructive" : "primary"}
+          className="self-start"
+          disabled={disabled}
+          onClick={() =>
+            setStatus(status === "active" ? "suspended" : "active")
+          }
+        >
+          {status === "active" ? t("suspend") : t("reactivate")}
+        </Button>
+      </Card>
 
-      <section
-        aria-labelledby="retention-title"
-        className="flex flex-col gap-2"
-      >
-        <h2 id="retention-title">{t("retentionSection")}</h2>
+      <Card aria-labelledby="retention-title">
+        <h2 id="retention-title" className="text-h2">
+          {t("retentionSection")}
+        </h2>
         <form
           method="post"
           onSubmit={(event) => void saveRetention(event)}
@@ -262,7 +278,7 @@ export function OrganizationManager({
             problem={problem("retention", "retentionDays")}
           >
             {(props) => (
-              <input
+              <Input
                 {...props}
                 key={retentionDays}
                 name="retentionDays"
@@ -276,152 +292,179 @@ export function OrganizationManager({
               />
             )}
           </Field>
-          <div>
-            <button type="submit" disabled={disabled}>
-              {t("save")}
-            </button>
-          </div>
+          <Button type="submit" className="self-start" disabled={disabled}>
+            {t("save")}
+          </Button>
         </form>
-      </section>
+      </Card>
 
-      <section aria-labelledby="venues-title" className="flex flex-col gap-4">
-        <h2 id="venues-title">{t("venuesSection")}</h2>
-        <ul className="flex flex-col gap-4">
-          {venues.map((venue) => (
-            <li key={venue.venueId} className="flex flex-col gap-1">
-              <h3>{venue.name}</h3>
-              <p>
-                {venue.slug} · {venue.timezone} ·{" "}
-                {t("venueStatus", { status: venue.status })}
-              </p>
-              <div>
-                <button
-                  type="button"
-                  disabled={disabled}
-                  onClick={() =>
-                    setVenueStatus(
-                      venue,
-                      venue.status === "active" ? "suspended" : "active",
-                    )
-                  }
-                >
-                  {venue.status === "active" ? t("suspend") : t("reactivate")}
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
+      <Card aria-labelledby="venues-title" className="lg:col-span-2">
+        <h2 id="venues-title" className="text-h2">
+          {t("venuesSection")}
+        </h2>
+        <Table>
+          <thead>
+            <tr>
+              <Th>{t("venueName")}</Th>
+              <Th>{t("slug")}</Th>
+              <Th>{t("timezone")}</Th>
+              <Th>{t("columns.status")}</Th>
+              <Th>
+                <span className="sr-only">{t("columns.actions")}</span>
+              </Th>
+            </tr>
+          </thead>
+          <tbody>
+            {venues.map((venue) => (
+              <tr key={venue.venueId}>
+                <Th scope="row">{venue.name}</Th>
+                <Td className="whitespace-nowrap">{venue.slug}</Td>
+                <Td>{venue.timezone}</Td>
+                <Td>
+                  <StatusBadge
+                    tone={venue.status === "active" ? "served" : "warning"}
+                  >
+                    {t("venueStatus", { status: venue.status })}
+                  </StatusBadge>
+                </Td>
+                <Td className="text-right">
+                  <Button
+                    variant="secondary"
+                    disabled={disabled}
+                    aria-label={`${
+                      venue.status === "active" ? t("suspend") : t("reactivate")
+                    }: ${venue.name}`}
+                    onClick={() =>
+                      setVenueStatus(
+                        venue,
+                        venue.status === "active" ? "suspended" : "active",
+                      )
+                    }
+                  >
+                    {venue.status === "active" ? t("suspend") : t("reactivate")}
+                  </Button>
+                </Td>
+              </tr>
+            ))}
+          </tbody>
+        </Table>
         <form
           method="post"
           onSubmit={(event) => void addVenue(event)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 border-t border-border pt-6"
           aria-labelledby="add-venue-title"
           aria-busy={busy}
           noValidate
         >
-          <h3 id="add-venue-title">{t("addVenue")}</h3>
-          <Field
-            id="venue-name"
-            label={t("venueName")}
-            problem={problem("venue", "name")}
-          >
-            {(props) => (
-              <input {...props} name="name" required maxLength={120} />
-            )}
-          </Field>
-          <Field
-            id="venue-slug"
-            label={t("slug")}
-            hint={t("slugHint")}
-            problem={problem("venue", "slug")}
-          >
-            {(props) => (
-              <input
-                {...props}
-                name="slug"
-                required
-                minLength={3}
-                maxLength={50}
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-              />
-            )}
-          </Field>
-          <Field
-            id="venue-timezone"
-            label={t("timezone")}
-            problem={problem("venue", "timezone")}
-          >
-            {(props) => (
-              <select
-                {...props}
-                name="timezone"
-                defaultValue={DEFAULT_TIME_ZONE}
-              >
-                {timeZones.map((zone) => (
-                  <option key={zone} value={zone}>
-                    {zone}
-                  </option>
-                ))}
-              </select>
-            )}
-          </Field>
-          <Field
-            id="venue-locale"
-            label={t("defaultLocale")}
-            problem={undefined}
-          >
-            {(props) => (
-              <select
-                {...props}
-                name="defaultLocale"
-                defaultValue={defaultLocale}
-              >
-                {languageOptions}
-              </select>
-            )}
-          </Field>
-          <div>
-            <button type="submit" disabled={disabled}>
-              {t("addVenue")}
-            </button>
+          <h3 id="add-venue-title" className="text-title">
+            {t("addVenue")}
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field
+              id="venue-name"
+              label={t("venueName")}
+              problem={problem("venue", "name")}
+            >
+              {(props) => (
+                <Input {...props} name="name" required maxLength={120} />
+              )}
+            </Field>
+            <Field
+              id="venue-slug"
+              label={t("slug")}
+              hint={t("slugHint")}
+              problem={problem("venue", "slug")}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  name="slug"
+                  required
+                  minLength={3}
+                  maxLength={50}
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
+                />
+              )}
+            </Field>
+            <Field
+              id="venue-timezone"
+              label={t("timezone")}
+              problem={problem("venue", "timezone")}
+            >
+              {(props) => (
+                <NativeSelect
+                  {...props}
+                  name="timezone"
+                  defaultValue={DEFAULT_TIME_ZONE}
+                >
+                  {timeZones.map((zone) => (
+                    <option key={zone} value={zone}>
+                      {zone}
+                    </option>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
+            <Field
+              id="venue-locale"
+              label={t("defaultLocale")}
+              problem={undefined}
+            >
+              {(props) => (
+                <NativeSelect
+                  {...props}
+                  name="defaultLocale"
+                  defaultValue={defaultLocale}
+                >
+                  {languageOptions}
+                </NativeSelect>
+              )}
+            </Field>
           </div>
+          <Button type="submit" className="self-start" disabled={disabled}>
+            {t("addVenue")}
+          </Button>
         </form>
-      </section>
+      </Card>
 
-      <section
-        aria-labelledby="invitations-title"
-        className="flex flex-col gap-4"
-      >
-        <h2 id="invitations-title">{t("invitationsSection")}</h2>
+      <Card aria-labelledby="invitations-title" className="lg:col-span-2">
+        <h2 id="invitations-title" className="text-h2">
+          {t("invitationsSection")}
+        </h2>
         {invitations.length === 0 ? (
-          <p>{t("noInvitations")}</p>
+          <p className="text-body text-muted">{t("noInvitations")}</p>
         ) : (
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col">
             {invitations.map((invitation) => (
-              <li key={invitation.invitationId} className="flex flex-col gap-2">
-                <p>
-                  {invitation.email}
-                  {invitation.expired && ` · ${t("expired")}`}
-                </p>
-                <div className="flex gap-2">
-                  <button
-                    type="button"
+              <li
+                key={invitation.invitationId}
+                className="flex flex-wrap items-center justify-between gap-3 border-b border-border py-4 first:pt-0 last:border-b-0"
+              >
+                <div className="flex flex-wrap items-center gap-2 text-body">
+                  <span className="break-all">{invitation.email}</span>
+                  {invitation.expired && (
+                    <StatusBadge tone="warning">{t("expired")}</StatusBadge>
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="secondary"
                     disabled={disabled}
                     onClick={() => resend(invitation)}
                     aria-label={t("resendLabel", { email: invitation.email })}
                   >
                     {t("resend")}
-                  </button>
-                  <button
-                    type="button"
+                  </Button>
+                  <Button
+                    variant="ghost"
                     disabled={disabled}
                     onClick={() => revoke(invitation)}
                     aria-label={t("revokeLabel", { email: invitation.email })}
                   >
                     {t("revoke")}
-                  </button>
+                  </Button>
                 </div>
               </li>
             ))}
@@ -430,47 +473,53 @@ export function OrganizationManager({
         <form
           method="post"
           onSubmit={(event) => void invite(event)}
-          className="flex flex-col gap-4"
+          className="flex flex-col gap-4 border-t border-border pt-6"
           aria-labelledby="invite-title"
           aria-busy={busy}
           noValidate
         >
-          <h3 id="invite-title">{t("inviteAdmin")}</h3>
-          <Field
-            id="invite-email"
-            label={t("email")}
-            problem={problem("invite", "email")}
-          >
-            {(props) => (
-              <input
-                {...props}
-                name="email"
-                type="email"
-                inputMode="email"
-                autoComplete="off"
-                required
-                maxLength={320}
-              />
-            )}
-          </Field>
-          <Field
-            id="invite-locale"
-            label={t("emailLocale")}
-            problem={undefined}
-          >
-            {(props) => (
-              <select {...props} name="locale" defaultValue={defaultLocale}>
-                {languageOptions}
-              </select>
-            )}
-          </Field>
-          <div>
-            <button type="submit" disabled={disabled}>
-              {t("send")}
-            </button>
+          <h3 id="invite-title" className="text-title">
+            {t("inviteAdmin")}
+          </h3>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field
+              id="invite-email"
+              label={t("email")}
+              problem={problem("invite", "email")}
+            >
+              {(props) => (
+                <Input
+                  {...props}
+                  name="email"
+                  type="email"
+                  inputMode="email"
+                  autoComplete="off"
+                  required
+                  maxLength={320}
+                />
+              )}
+            </Field>
+            <Field
+              id="invite-locale"
+              label={t("emailLocale")}
+              problem={undefined}
+            >
+              {(props) => (
+                <NativeSelect
+                  {...props}
+                  name="locale"
+                  defaultValue={defaultLocale}
+                >
+                  {languageOptions}
+                </NativeSelect>
+              )}
+            </Field>
           </div>
+          <Button type="submit" className="self-start" disabled={disabled}>
+            {t("send")}
+          </Button>
         </form>
-      </section>
+      </Card>
     </div>
   );
 }

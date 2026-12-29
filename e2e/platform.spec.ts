@@ -82,7 +82,7 @@ test.describe("onboarding", { tag: "@local" }, () => {
     await page.getByRole("link", { name: "Nowa organizacja" }).click();
     await page.getByLabel("Nazwa", { exact: true }).fill(name);
     await page.getByLabel("Nazwa lokalu").fill(`Lokal ${id}`);
-    await page.getByLabel("Adres lokalu").fill("Nie Tak");
+    await page.getByLabel("Nazwa w linku").fill("Nie Tak");
     await expect(page.getByLabel("Strefa czasowa")).toHaveValue(
       "Europe/Warsaw",
     );
@@ -91,12 +91,12 @@ test.describe("onboarding", { tag: "@local" }, () => {
     await expect(page.getByRole("main").getByRole("alert")).toHaveText(
       "Popraw zaznaczone pola.",
     );
-    await expect(page.getByLabel("Adres lokalu")).toHaveAttribute(
+    await expect(page.getByLabel("Nazwa w linku")).toHaveAttribute(
       "aria-invalid",
       "true",
     );
 
-    await page.getByLabel("Adres lokalu").fill(`e2e-${id}`);
+    await page.getByLabel("Nazwa w linku").fill(`e2e-${id}`);
     await page.getByRole("button", { name: "Utwórz organizację" }).click();
     await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
     await expect(page.getByRole("main").getByRole("status")).toHaveText(

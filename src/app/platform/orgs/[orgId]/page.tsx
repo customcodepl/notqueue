@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { NotFoundError } from "@/application/authz/errors";
@@ -11,7 +10,11 @@ import { resolveLocalizedText } from "@/core/i18n/localized-text";
 import { timeZones } from "@/core/tenancy/time-zone";
 import { isUuid, parseOrgId } from "@/core/tenancy/ids";
 import { organizationDetails } from "@/server/use-cases";
+import { PageShell } from "@/ui/page-shell";
+import { StatusBadge } from "@/ui/surface";
+import { TextLink } from "@/ui/text-link";
 
+import { ShellActions } from "../../../_shell/shell-actions";
 import { requireOperator } from "../../require-operator";
 import { OrganizationManager } from "./organization-manager";
 
@@ -51,14 +54,21 @@ export default async function OrganizationPage({
   const { organization } = details;
 
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-6 p-4">
-      <Link href="/platform">{t("toConsole")}</Link>
-      <h1>{organization.name}</h1>
-      <p>
-        {t("status", { status: organization.status })}
-        {" · "}
-        {t("membersCount", { count: details.memberCount })}
-      </p>
+    <PageShell homeHref="/app" actions={<ShellActions signedIn />}>
+      <TextLink href="/platform" className="self-start text-body">
+        {t("toConsole")}
+      </TextLink>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-h1 break-words">{organization.name}</h1>
+        <p className="flex flex-wrap items-center gap-2 text-body text-muted">
+          <StatusBadge
+            tone={organization.status === "active" ? "served" : "warning"}
+          >
+            {t("status", { status: organization.status })}
+          </StatusBadge>
+          {t("membersCount", { count: details.memberCount })}
+        </p>
+      </div>
       <NextIntlClientProvider messages={{ platform, errors }}>
         <OrganizationManager
           orgId={orgId}
@@ -84,6 +94,6 @@ export default async function OrganizationPage({
           }))}
         />
       </NextIntlClientProvider>
-    </main>
+    </PageShell>
   );
 }

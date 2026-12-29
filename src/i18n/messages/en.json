@@ -189,7 +189,8 @@
       "name": "Name",
       "status": "Status",
       "venues": "Venues",
-      "members": "Members"
+      "members": "Members",
+      "actions": "Actions"
     },
     "status": "{status, select, active {Active} suspended {Suspended} other {{status}}}",
     "venueStatus": "{status, select, active {Active} suspended {Suspended} other {{status}}}",
@@ -199,8 +200,8 @@
     "adminSection": "First admin",
     "name": "Name",
     "venueName": "Venue name",
-    "slug": "Venue address",
-    "slugHint": "Lowercase letters, digits and hyphens, 3 to 50 characters. It is part of the venue page's address.",
+    "slug": "Name in the link",
+    "slugHint": "Lowercase letters, digits and hyphens, 3 to 50 characters, e.g. pizzeria-centre. It makes the link to the venue's page.",
     "timezone": "Time zone",
     "defaultLocale": "Default language",
     "email": "Email address",
