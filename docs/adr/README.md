@@ -46,3 +46,4 @@ Decisions that affect more than one feature or the whole system and are costly t
 | [0040](0040-what-suspension-blocks.md) | What a suspended organization or venue blocks | superseded by 0041 | 2026-12-10 |
 | [0041](0041-suspension-answers-403-everywhere.md) | What a suspended organization or venue blocks, with one 403 answer | accepted | 2026-12-11 |
 | [0042](0042-code-review-by-a-reviewer-agent.md) | Code review by a reviewer agent before opening a pull request | accepted | 2026-12-11 |
+| [0043](0043-web-performance-budgets-checked-in-ci.md) | Web performance budgets, checked in a lab test in CI | accepted | 2026-12-29 |

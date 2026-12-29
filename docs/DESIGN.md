@@ -15,13 +15,17 @@ This document is the reference for every UI stage. The baseline definition of do
 | **Venue admin** | Desktop or laptop, sometimes a tablet | Occasional, deliberate configuration | Standard, dense-enough forms; clear save and validation states; per-language content editing; responsive down to tablet |
 | **Platform operator** | Desktop | Internal and infrequent | Functional over polished; tables and forms from the shared component set |
 
+**Performance targets** (every surface): the "good" Core Web Vitals thresholds at the 75th percentile: LCP ≤ 2.5 s, INP ≤ 200 ms, CLS ≤ 0.1, checked in CI by a lab test on a mid-range phone profile over 4G ([ADR-0043](adr/0043-web-performance-budgets-checked-in-ci.md)).
+
 **Customer-surface budgets:**
-- JS ≤ 100 KB gzip on the public pages.
-- LCP < 2.5 s on a mid-range phone over 4G.
+- JS ≤ 250 KB gzip per public page (revised 2026-12-29 from 100 KB, which the framework baseline alone exceeds; ADR-0043).
+- LCP ≤ 2.5 s on a mid-range phone over 4G.
 - The page must work inside the iOS camera → Safari and Android Lens / in-app browser flows.
 - Store the entry token locally so that re-scanning the QR code restores the status page.
 
-**Decision (2026-11-19):** the four surfaces, their principles and the customer-surface budgets as above.
+**Decision (2026-11-19):** the four surfaces, their principles and the customer-surface budgets as above. **Revised 2026-12-29:** Core Web Vitals targets for every surface and a JS budget of 250 KB ([ADR-0043](adr/0043-web-performance-budgets-checked-in-ci.md)).
+
+**Considered (2026-12-29):** keeping 100 KB (unreachable: Next.js 16 and React 19 load 170 KB before any app code).
 
 ---
 
@@ -233,4 +237,5 @@ Hi-fi variants (F-DESIGN-MOCKUPS decision 4):
 | 2026-11-19 | 7. Text expansion | Flexible layouts + pseudo-locale | |
 | 2026-11-19 | 8. Mockups | Low-fi sketches → hi-fi in a design tool, product brand in parallel; owner approves after a user test | ROADMAP question 14 |
 | 2026-11-19 | 2, 3.2 Product brand | Direction B, warm signal; "notqueue" final | ROADMAP question 15; F-DESIGN-MOCKUPS |
+| 2026-12-29 | 1. Surfaces | Core Web Vitals targets (LCP, INP, CLS) for every surface; customer JS budget 250 KB; lab check in CI | ADR-0043; F-DESIGN-SYSTEM |
 | 2026-11-20 | 8. Mockups | **Approved** by the product owner after the user test: [hi-fi mockups](https://claude.ai/artifact/VVwQpFVRfcrK9xxbyjLEiU) version 13, [design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1) version 2; token values in §3.2 | F-DESIGN-MOCKUPS |
