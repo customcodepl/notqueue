@@ -77,10 +77,13 @@ The customer-facing screens show the venue's identity. Staff, admin and operator
 | `warning` | `#78350F` | `#FCD34D` | Warnings, overdue calls (≥ 8.8:1) |
 | `danger` | `#991B1B` | `#FCA5A5` | Errors, destructive actions (≥ 8.1:1) |
 | `focus` | `#1E3A8A` | `#93C5FD` | 2 px focus ring, 2 px offset |
+| `primary-hover`, `primary-active` | `#9A3412`, `#7C2D12` | `#FED7AA`, `#FFEDD5` | `primary` under a pointer and while pressed; `on-primary` stays ≥ 4.5:1 (added 2026-12-29) |
+| `danger-hover`, `danger-active` | `#7F1D1D`, `#450A0A` | `#FECACA`, `#FEE2E2` | Destructive buttons under a pointer and while pressed (added 2026-12-29) |
+| `surface-hover`, `surface-active` | `#F5F5F4`, `#E7E5E4` | `#44403C`, `#57534E` | Secondary and ghost buttons, unselected switch segments; `fg` and `primary-text` stay ≥ 4.5:1 (added 2026-12-29) |
 
 | Category | Values |
 |---|---|
-| Typography (Inter) | `display-xl` 96/1 800 · `display` 72/1 800 · `h1` 32/38 700 · `h2` 24/30 700 · `title` 20/26 600 · `body` 16/24 400 · `body-strong` 16/24 600 · `small` 14/20 400 · `caption` 13/18 500; tabular numerals for numbers |
+| Typography (Inter) | `display-xl` 96/1 800 · `display` 72/1 800 · `h1` 30/36 600, −0.025em · `h2` 20/28 600, −0.0125em · `title` 16/24 600 · `body` 16/24 400 · `body-strong` 16/24 600 · `label` 14/20 500 (labels, buttons, switches) · `small` 14/20 400 · `caption` 12/16 500; form fields stay at 16 px (iOS zooms into smaller ones); tabular numerals for numbers. Revised 2026-12-29: lighter and smaller headings and controls, after the shadcn/ui proportions |
 | Spacing | `space-1` 4 · `space-2` 8 · `space-3` 12 · `space-4` 16 · `space-6` 24 · `space-8` 32 · `space-12` 48 (px) |
 | Radius | `radius-sm` 8 · `radius-md` 16 · `radius-lg` 24 · `radius-full` 9999 (px); buttons are pills |
 | Elevation | None: borders before shadows |
@@ -239,3 +242,4 @@ Hi-fi variants (F-DESIGN-MOCKUPS decision 4):
 | 2026-11-19 | 2, 3.2 Product brand | Direction B, warm signal; "notqueue" final | ROADMAP question 15; F-DESIGN-MOCKUPS |
 | 2026-11-20 | 8. Mockups | **Approved** by the product owner after the user test: [hi-fi mockups](https://claude.ai/artifact/VVwQpFVRfcrK9xxbyjLEiU) version 13, [design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1) version 2; token values in §3.2 | F-DESIGN-MOCKUPS |
 | 2026-12-29 | 1. Surfaces | Core Web Vitals targets (LCP, INP, CLS) for every surface; customer JS budget 250 KB; lab check in CI | ADR-0043; F-DESIGN-SYSTEM |
+| 2026-12-29 | 3.2 Tokens | Hover and pressed state colors; type scale revised (headings 600, `label` 14/500, smaller `h1`, `h2`, `title`, `caption`) after the product owner's review of the restyled screens | F-DESIGN-SYSTEM |

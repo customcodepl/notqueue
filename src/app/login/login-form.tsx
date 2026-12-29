@@ -106,7 +106,7 @@ export function LoginForm({
       <LiveMessage id={ERROR_ID} role="alert" tone="error">
         {text}
       </LiveMessage>
-      <label className="flex flex-col gap-2 text-body-strong text-fg">
+      <label className="flex flex-col gap-2 text-label text-fg">
         {t("email")}
         <Input
           ref={emailRef}
@@ -122,7 +122,7 @@ export function LoginForm({
           }
         />
       </label>
-      <label className="flex flex-col gap-2 text-body-strong text-fg">
+      <label className="flex flex-col gap-2 text-label text-fg">
         {t("password")}
         <Input
           name="password"

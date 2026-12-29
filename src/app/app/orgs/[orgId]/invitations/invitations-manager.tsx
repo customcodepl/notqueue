@@ -145,7 +145,7 @@ export function InvitationsManager({
           className="flex flex-col gap-6"
           aria-busy={busy}
         >
-          <label className="flex flex-col gap-2 text-body-strong text-fg">
+          <label className="flex flex-col gap-2 text-label text-fg">
             {t("email")}
             <Input
               name="email"
@@ -207,7 +207,7 @@ export function InvitationsManager({
               </ul>
             )}
           </Fieldset>
-          <label className="flex flex-col gap-2 text-body-strong text-fg">
+          <label className="flex flex-col gap-2 text-label text-fg">
             {t("language")}
             <NativeSelect name="locale" defaultValue={defaultLocale}>
               {LOCALES.map((locale) => (

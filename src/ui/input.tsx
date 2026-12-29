@@ -72,7 +72,7 @@ export function Fieldset({
 }) {
   return (
     <fieldset className={cn("flex flex-col gap-2", className)} {...props}>
-      <legend className={cn("mb-2 text-body-strong text-fg", legendClassName)}>
+      <legend className={cn("mb-2 text-label text-fg", legendClassName)}>
         {legend}
       </legend>
       {children}

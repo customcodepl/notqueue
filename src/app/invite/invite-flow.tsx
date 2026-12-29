@@ -317,7 +317,7 @@ function Ready({
               readOnly
               hidden
             />
-            <label className="flex flex-col gap-2 text-body-strong text-fg">
+            <label className="flex flex-col gap-2 text-label text-fg">
               {t("password")}
               <Input
                 name="password"

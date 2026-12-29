@@ -44,8 +44,10 @@ export function LocaleSwitcher() {
           aria-disabled={isPending || undefined}
           onClick={() => choose(locale)}
           className={cn(
-            "min-h-touch-staff rounded-full px-4 text-small text-fg",
-            "aria-[current=true]:bg-primary aria-[current=true]:text-on-primary",
+            "min-h-touch-staff rounded-full px-4 text-label transition-colors duration-150 ease-out",
+            locale === current
+              ? "bg-primary text-on-primary"
+              : "text-fg hover:bg-surface-hover active:bg-surface-active",
             "aria-disabled:opacity-60",
           )}
         >

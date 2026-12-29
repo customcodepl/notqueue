@@ -95,6 +95,14 @@ const PAIRS: Pair[] = [
   ["warning", PAGES, AAA],
   ["danger", PAGES, AAA],
   ["focus", PAGES, UI],
+  // Interaction states keep their labels readable while hovered or pressed.
+  [
+    "on-primary",
+    ["primary-hover", "primary-active", "danger-hover", "danger-active"],
+    AA,
+  ],
+  ["fg", ["surface-hover", "surface-active"], AA],
+  ["primary-text", ["surface-hover", "surface-active"], AA],
 ];
 
 describe("design tokens", () => {

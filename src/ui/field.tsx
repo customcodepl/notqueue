@@ -29,7 +29,7 @@ export function Field({
     undefined;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-body-strong text-fg">
+      <label htmlFor={id} className="text-label text-fg">
         {label}
       </label>
       {hint && (

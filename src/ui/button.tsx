@@ -11,16 +11,20 @@ import { cn } from "./cn";
 export const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 rounded-full px-6 py-2",
-    "text-center text-body-strong transition-colors duration-150 ease-out",
+    "text-center text-label transition-colors duration-150 ease-out",
     "disabled:pointer-events-none disabled:opacity-60",
   ],
   {
     variants: {
       variant: {
-        primary: "bg-primary text-on-primary hover:bg-primary-text",
-        secondary: "border border-border-input bg-surface text-fg hover:bg-bg",
-        ghost: "text-primary-text underline-offset-4 hover:underline",
-        destructive: "bg-danger text-on-primary",
+        primary:
+          "bg-primary text-on-primary hover:bg-primary-hover active:bg-primary-active",
+        secondary:
+          "border border-border-input bg-surface text-fg hover:bg-surface-hover active:bg-surface-active",
+        ghost:
+          "text-primary-text underline-offset-4 hover:bg-surface-hover hover:underline active:bg-surface-active",
+        destructive:
+          "bg-danger text-on-primary hover:bg-danger-hover active:bg-danger-active",
       },
       size: {
         customer: "min-h-touch",

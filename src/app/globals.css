@@ -31,6 +31,7 @@
   --palette-cream: #fffbf5;
   --palette-white: #ffffff;
   --palette-stone-50: #fafaf9;
+  --palette-stone-100: #f5f5f4;
   --palette-stone-200: #e7e5e4;
   --palette-stone-400: #a8a29e;
   --palette-stone-500: #78716c;
@@ -38,17 +39,24 @@
   --palette-stone-700: #44403c;
   --palette-stone-800: #292524;
   --palette-stone-900: #1c1917;
+  --palette-orange-100: #ffedd5;
+  --palette-orange-200: #fed7aa;
   --palette-orange-300: #fdba74;
   --palette-orange-700: #c2410c;
   --palette-orange-800: #9a3412;
+  --palette-orange-900: #7c2d12;
   --palette-blue-300: #93c5fd;
   --palette-blue-900: #1e3a8a;
   --palette-green-300: #86efac;
   --palette-green-900: #14532d;
   --palette-amber-300: #fcd34d;
   --palette-amber-900: #78350f;
+  --palette-red-100: #fee2e2;
+  --palette-red-200: #fecaca;
   --palette-red-300: #fca5a5;
   --palette-red-800: #991b1b;
+  --palette-red-900: #7f1d1d;
+  --palette-red-950: #450a0a;
 }
 
 /* Light (default). */
@@ -73,6 +81,12 @@
   --nq-warning: var(--palette-amber-900);
   --nq-danger: var(--palette-red-800);
   --nq-focus: var(--palette-blue-900);
+  --nq-primary-hover: var(--palette-orange-800);
+  --nq-primary-active: var(--palette-orange-900);
+  --nq-danger-hover: var(--palette-red-900);
+  --nq-danger-active: var(--palette-red-950);
+  --nq-surface-hover: var(--palette-stone-100);
+  --nq-surface-active: var(--palette-stone-200);
 }
 
 /* Dark: chosen, or following the system. Keep the two blocks identical
@@ -98,6 +112,12 @@
   --nq-warning: var(--palette-amber-300);
   --nq-danger: var(--palette-red-300);
   --nq-focus: var(--palette-blue-300);
+  --nq-primary-hover: var(--palette-orange-200);
+  --nq-primary-active: var(--palette-orange-100);
+  --nq-danger-hover: var(--palette-red-200);
+  --nq-danger-active: var(--palette-red-100);
+  --nq-surface-hover: var(--palette-stone-700);
+  --nq-surface-active: var(--palette-stone-600);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -122,6 +142,12 @@
     --nq-warning: var(--palette-amber-300);
     --nq-danger: var(--palette-red-300);
     --nq-focus: var(--palette-blue-300);
+    --nq-primary-hover: var(--palette-orange-200);
+    --nq-primary-active: var(--palette-orange-100);
+    --nq-danger-hover: var(--palette-red-200);
+    --nq-danger-active: var(--palette-red-100);
+    --nq-surface-hover: var(--palette-stone-700);
+    --nq-surface-active: var(--palette-stone-600);
   }
 }
 
@@ -162,6 +188,13 @@
   --color-warning: var(--nq-warning);
   --color-danger: var(--nq-danger);
   --color-focus: var(--nq-focus);
+  /* Interaction states: hover with a pointer, active while pressed. */
+  --color-primary-hover: var(--nq-primary-hover);
+  --color-primary-active: var(--nq-primary-active);
+  --color-danger-hover: var(--nq-danger-hover);
+  --color-danger-active: var(--nq-danger-active);
+  --color-surface-hover: var(--nq-surface-hover);
+  --color-surface-active: var(--nq-surface-active);
 
   --font-*: initial;
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -176,14 +209,16 @@
   --text-display: 4.5rem;
   --text-display--line-height: 1;
   --text-display--font-weight: 800;
-  --text-h1: 2rem;
-  --text-h1--line-height: 2.375rem;
-  --text-h1--font-weight: 700;
-  --text-h2: 1.5rem;
-  --text-h2--line-height: 1.875rem;
-  --text-h2--font-weight: 700;
-  --text-title: 1.25rem;
-  --text-title--line-height: 1.625rem;
+  --text-h1: 1.875rem;
+  --text-h1--line-height: 2.25rem;
+  --text-h1--font-weight: 600;
+  --text-h1--letter-spacing: -0.025em;
+  --text-h2: 1.25rem;
+  --text-h2--line-height: 1.75rem;
+  --text-h2--font-weight: 600;
+  --text-h2--letter-spacing: -0.0125em;
+  --text-title: 1rem;
+  --text-title--line-height: 1.5rem;
   --text-title--font-weight: 600;
   --text-body: 1rem;
   --text-body--line-height: 1.5rem;
@@ -191,11 +226,14 @@
   --text-body-strong: 1rem;
   --text-body-strong--line-height: 1.5rem;
   --text-body-strong--font-weight: 600;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
   --text-small: 0.875rem;
   --text-small--line-height: 1.25rem;
   --text-small--font-weight: 400;
-  --text-caption: 0.8125rem;
-  --text-caption--line-height: 1.125rem;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
   --text-caption--font-weight: 500;
 
   /* Spacing: the DESIGN.md scale only (4 · 8 · 12 · 16 · 24 · 32 · 48 px),

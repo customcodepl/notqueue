@@ -73,7 +73,7 @@ export default async function SignedInHome() {
                     <p className="text-body text-muted">{t("noVenues")}</p>
                   ) : (
                     <div className="flex flex-col gap-1">
-                      <p className="text-body-strong">{t("venues")}</p>
+                      <p className="text-label">{t("venues")}</p>
                       <ul className="list-disc pl-6 text-body">
                         {membership.venues.map((venue) => (
                           <li key={venue.venueId}>

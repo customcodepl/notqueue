@@ -47,8 +47,10 @@ export function ThemeSwitch({ current }: { current: Theme | undefined }) {
           <label
             key={choice}
             className={cn(
-              "flex min-h-touch-staff cursor-pointer items-center rounded-full px-4 text-small text-fg",
-              "has-checked:bg-primary has-checked:text-on-primary",
+              "flex min-h-touch-staff cursor-pointer items-center rounded-full px-4 text-label transition-colors duration-150 ease-out",
+              selected === choice
+                ? "bg-primary text-on-primary"
+                : "text-fg hover:bg-surface-hover active:bg-surface-active",
               "has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
             )}
           >
