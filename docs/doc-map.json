@@ -5,6 +5,7 @@
   "src/api/**": ["src/api/README.md"],
   "src/server/**": ["src/server/README.md"],
   "src/i18n/**": ["src/i18n/README.md"],
+  "src/ui/**": ["src/ui/README.md"],
   ".github/workflows/**": ["README.md"],
   ".github/scripts/**": ["README.md"],
   ".github/actions/**": ["README.md"],

@@ -57,7 +57,7 @@ The baseline definition of done has two levels. A check applies once the tool it
 - Operator console: create an organization and venue, invite the first admin; suspend and reactivate organizations and venues; set retention days. Invitation acceptance.
 - Audit log.
 
-The operator and login screens here use unstyled default components. They are aligned with the design system in a later stage.
+The operator and login screens here used unstyled default components until Stage 2, when F-DESIGN-SYSTEM restyled them with the design system.
 
 **Done when:** the operator creates a tenant, its admin accepts the invite and logs in, and the admin sees only their own organization. An automated suite proves that a second tenant's data is inaccessible through every endpoint.
 

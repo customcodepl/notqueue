@@ -53,7 +53,7 @@ The customer-facing screens show the venue's identity. Staff, admin and operator
 
 ### 3.2 Design tokens
 **Decision (2026-11-19):** Tailwind v4 `@theme` CSS variables in two layers ([ADR-0024](adr/0024-ui-foundation-shadcn-and-two-layer-tokens.md)). Components use semantic tokens only.
-- **Primitive tokens**: the palette and scales.
+- **Primitive tokens**: the palette and scales. In code (`src/app/globals.css`) the palette colors are plain `--palette-*` custom properties outside `@theme`, so no utility class exists for them; only the semantic tokens and the scales are `@theme` variables.
 - **Semantic tokens**: the color tokens in the table below: surfaces and text (`bg`, `surface`, `fg`, `muted`, `border`, `border-input`), the product color (`primary`, `on-primary`, `primary-text`), `brand` (set per venue at runtime), the called state (`called`, `on-called`), the statuses `waiting`, `served` (also used for success), `no-show`, `warning`, `danger`, and `focus`.
 
 **Values (approved with the mockups, 2026-11-20).** The source is the [notqueue design system](https://claude.ai/artifact/9697Y5HQEFTNeRETjUBkg1), version 2. This table is the repo copy and wins over it ([ADR-0028](adr/0028-mockups-in-artifacts-with-the-repo-as-source-of-truth.md)).

@@ -32,6 +32,7 @@ A queue entry is generic. It is either a **party** (party size, e.g. a restauran
 | Area | Choice | Why |
 |---|---|---|
 | Framework | Next.js (App Router), TypeScript, Tailwind CSS | Decided; one codebase for UI and API |
+| UI foundation | shadcn/ui-style components (`class-variance-authority`, `tailwind-merge`, `radix-ui` where a primitive is needed), Lucide icons, self-hosted Inter | Components we own, on the DESIGN.md tokens; no third-party asset CDNs ([ADR-0024](docs/adr/0024-ui-foundation-shadcn-and-two-layer-tokens.md), [ADR-0025](docs/adr/0025-self-hosted-fonts-and-ui-assets.md)) |
 | Hosting | Vercel (Hobby now, Pro before the first client), functions in `fra1` | No ops work, preview deploy per PR, EU region ([ADR-0002](docs/adr/0002-hosting-and-database.md); Hobby for now: [ADR-0010](docs/adr/0010-deploy-pipeline-without-staging-deployment.md)) |
 | Database | Supabase Postgres (`eu-central-1`; Free now, Pro before the first client) | Managed Postgres with RLS, same region as compute, self-hostable ([ADR-0002](docs/adr/0002-hosting-and-database.md)) |
 | ORM | Drizzle + node-postgres over the Supavisor transaction pooler | SQL-first, light on serverless, RLS policies and roles declared in schema ([ADR-0013](docs/adr/0013-database-access-with-node-postgres.md)) |
