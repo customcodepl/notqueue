@@ -1,4 +1,5 @@
 import { defineConfig, globalIgnores } from "eslint/config";
+import betterTailwind from "eslint-plugin-better-tailwindcss";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
 import prettier from "eslint-config-prettier/flat";
@@ -54,6 +55,46 @@ const eslintConfig = defineConfig([
           selector:
             "CallExpression[callee.property.name=/^toLocale(Date|Time)?String$/]",
           message: "Format dates and times with src/i18n/format.ts.",
+        },
+      ],
+    },
+  },
+  {
+    // Design tokens only (DESIGN.md §3.2, ADR-0024): the theme in globals.css
+    // defines only our colors and scales, so any other class is unknown, and
+    // arbitrary values would bypass it. An exception needs an eslint-disable
+    // comment with its reason (F-DESIGN-SYSTEM decision 7).
+    files: ["src/**/*.{ts,tsx}"],
+    plugins: { "better-tailwindcss": betterTailwind },
+    settings: {
+      "better-tailwindcss": { entryPoint: "src/app/globals.css" },
+    },
+    rules: {
+      "better-tailwindcss/no-unknown-classes": "error",
+      "better-tailwindcss/no-conflicting-classes": "error",
+      "better-tailwindcss/no-duplicate-classes": "error",
+      "better-tailwindcss/no-deprecated-classes": "error",
+      "better-tailwindcss/no-concatenated-classes": "error",
+      "better-tailwindcss/no-restricted-classes": [
+        "error",
+        {
+          restrict: [
+            {
+              pattern: String.raw`^(?:.*:)?!?-?[\w-]+-\[.+\]!?$`,
+              message:
+                "Arbitrary values bypass the design tokens: use a token (DESIGN.md §3.2).",
+            },
+            {
+              pattern: String.raw`^(?:.*:)?!?-?[\w-]+-\(.+\)!?$`,
+              message:
+                "Arbitrary variables bypass the design tokens: use a token (DESIGN.md §3.2).",
+            },
+            {
+              pattern: String.raw`^(?:.*:)?\[.+\]$`,
+              message:
+                "Arbitrary properties bypass the design tokens: use a token or the ui components.",
+            },
+          ],
         },
       ],
     },
